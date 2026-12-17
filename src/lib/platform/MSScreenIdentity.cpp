@@ -36,7 +36,7 @@ BOOL CALLBACK collectMonitor(HMONITOR monitor, HDC, LPRECT, LPARAM param)
     return TRUE;
   }
   DISPLAY_DEVICEW device = {};
-  device.cbSize = sizeof(device);
+  device.cb = sizeof(device);
   if (!EnumDisplayDevicesW(info.szDevice, 0, &device, 0)) {
     return TRUE;
   }
