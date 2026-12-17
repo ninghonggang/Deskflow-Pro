@@ -14,6 +14,8 @@
 #include "deskflow/Clipboard.h"
 #include "deskflow/ClipboardTypes.h"
 #include "deskflow/FileDrag.h"
+#include "deskflow/clipboard/ClipboardOrchestrator.h"
+#include "deskflow/clipboard/CapabilityRegistry.h"
 #include "deskflow/KeyTypes.h"
 #include "deskflow/MouseTypes.h"
 #include "server/Config.h"
@@ -366,6 +368,7 @@ private:
   void stopAllFileSenders(const char *failToken = nullptr);
   void cleanupFileClipboardForClient(BaseClientProxy *client);
   void updateLazyFileClipboard();
+  bool peerSupportsLazyFile(const BaseClientProxy *client) const;
   void syncClipboardsWhenMouseIdle();
   void syncClipboardsBeforeInput();
   void syncClipboards();
@@ -516,6 +519,9 @@ private:
   EventQueueTimer *m_receiveWatchdogTimer = nullptr;
   //! Cancel requests seen so far (the GUI's Cancel bumps it in fileclip).
   uint64_t m_lastTransferCancelSerial = 0;
+
+  deskflow::clipboard::CapabilityRegistry m_clipboardCapabilities;
+  deskflow::clipboard::ClipboardOrchestrator m_clipboardOrchestrator{m_clipboardCapabilities};
 
   // used in hello message sent to the client
   NetworkProtocol m_protocol = NetworkProtocol::Barrier;

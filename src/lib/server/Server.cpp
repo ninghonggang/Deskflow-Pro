@@ -15,6 +15,7 @@
 #include "deskflow/DeskflowException.h"
 #include "deskflow/FileClip.h"
 #include "deskflow/FileClipboard.h"
+#include "deskflow/clipboard/PlatformClipboardModule.h"
 #include "deskflow/IClipboard.h"
 #include "deskflow/IPlatformComputer.h"
 #include "deskflow/OptionTypes.h"
@@ -88,6 +89,10 @@ Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Com
   assert(m_primaryClient != nullptr);
   assert(config.isComputer(primaryClient->getName()));
   assert(m_computer != nullptr);
+
+  m_clipboardOrchestrator.registry().setLocalPrimaryCapabilities(
+      deskflow::clipboard::PlatformClipboardModule::localFileCapabilities()
+  );
 
   std::string primaryName = getName(primaryClient);
 
@@ -1681,7 +1686,7 @@ void Server::syncClipboards()
       if (ownerIsPrimary) {
         if (m_active == m_primaryClient) {
           // Our own files: the clipboard already holds them.
-        } else if (m_active->fileClipboardSupported()) {
+        } else if (peerSupportsLazyFile(m_active)) {
           if (clipboard.m_fileOfferSentTo != m_active || clipboard.m_fileOfferSentSeq != clipboard.m_clipboardSeqNum) {
             m_active->sendFileClipboardOffer(id, clipboard.m_clipboardSeqNum, clipboard.m_fileOffer.m_descriptor);
             clipboard.m_fileOfferSentTo = m_active;
@@ -1698,7 +1703,7 @@ void Server::syncClipboards()
         if (m_primaryPromiseId != id || m_primaryPromiseSeq != clipboard.m_clipboardSeqNum) {
           installPrimaryFilePromise(id);
         }
-      } else if (m_active->fileClipboardSupported() && getName(m_active) != clipboard.m_clipboardOwner) {
+      } else if (peerSupportsLazyFile(m_active) && getName(m_active) != clipboard.m_clipboardOwner) {
         // Another computer's files: relay the offer. (Streaming across two
         // clients is not needed for the two-computer setup and is refused on fetch.)
         if (clipboard.m_fileOfferSentTo != m_active || clipboard.m_fileOfferSentSeq != clipboard.m_clipboardSeqNum) {
@@ -2161,6 +2166,10 @@ bool Server::addClient(BaseClientProxy *client)
   m_clientSet.insert(client);
   m_clients.try_emplace(name, client);
 
+  if (client != m_primaryClient) {
+    m_clipboardOrchestrator.registerPeerCapabilities(name, client->fileClipboardSupported());
+  }
+
   // initialize client data
   int32_t x;
   int32_t y;
@@ -2187,26 +2196,23 @@ bool Server::addClient(BaseClientProxy *client)
 
 void Server::updateLazyFileClipboard()
 {
-  // The primary's clipboard is offered lazily while every peer understands
-  // protocol 1.9 offers. If any peer still needs the eager snapshot (files
-  // included), the primary must be able to read its file list again.
-  bool anyPeer = false;
-  bool allLazy = true;
+  std::vector<std::string> secondaryPeers;
+  secondaryPeers.reserve(m_clients.size());
   for (const auto &[name, client] : m_clients) {
     if (client == m_primaryClient) {
       continue;
     }
-    anyPeer = true;
-    if (!client->fileClipboardSupported()) {
-      allLazy = false;
-      break;
-    }
+    secondaryPeers.push_back(name);
   }
-  const bool lazy = anyPeer && allLazy;
-  if (lazy != deskflow::fileclip::lazyFileClipboard()) {
-    LOG_DEBUG("file clip: lazy file clipboard %s on the primary", lazy ? "enabled" : "disabled");
-    deskflow::fileclip::setLazyFileClipboard(lazy);
+  m_clipboardOrchestrator.syncLazyFileClipboard(secondaryPeers);
+}
+
+bool Server::peerSupportsLazyFile(const BaseClientProxy *client) const
+{
+  if (client == nullptr) {
+    return false;
   }
+  return m_clipboardOrchestrator.peerSupportsLazyFile(client->fileClipboardSupported(), getName(client));
 }
 
 bool Server::removeClient(BaseClientProxy *client)
@@ -2224,6 +2230,10 @@ bool Server::removeClient(BaseClientProxy *client)
   m_events->removeHandler(ClipboardChanged, client->getEventTarget());
 
   cleanupFileClipboardForClient(client);
+
+  if (client != m_primaryClient) {
+    m_clipboardOrchestrator.unregisterPeer(getName(client));
+  }
 
   // remove from list
   m_clients.erase(getName(client));
@@ -2496,7 +2506,7 @@ bool Server::handlePrimaryFileOffer(ClipboardID id, uint32_t seqNum, const std::
   }
 
   // If the pointer is already on an old peer, keep the eager behaviour for it.
-  if (m_active != m_primaryClient && !m_active->fileClipboardSupported()) {
+  if (m_active != m_primaryClient && !peerSupportsLazyFile(m_active)) {
     if (m_primaryClient->getClipboard(id, &clipboard.m_clipboard)) {
       clipboard.m_clipboardData = clipboard.m_clipboard.marshall();
       m_active->setClipboard(id, &clipboard.m_clipboard);

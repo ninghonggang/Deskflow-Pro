@@ -1,0 +1,176 @@
+---
+name: deskflow-pro-development
+description: >-
+  Deskflow-Pro 架构与编码规范：DDD 分层、端口-适配器、策略模式、分阶段插件注册。
+  在 Deskflow-Pro 仓库做剪贴板/文件传输/平台扩展/重构时使用；实现 Phase 1 端口化前必读。
+---
+
+# Deskflow-Pro 开发规范
+
+## 强制加载（用户约定）
+
+开发 Deskflow-Pro **必须**先阅读并遵守本 skill；实现过程中若规范与实情不符，可更新本 skill 或 `reference.md`，但**不得以方便为由绕过 skill 中的依赖规则、反模式与 Phase 边界**。
+
+权威架构：`docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md`。  
+行为语义（懒传、验收用例）：`docs/dev/clipboard_lazy_transfer.md`、`docs/dev/AI_HANDOVER.md`。  
+Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `build-pro/`，勿覆盖 TIS）。
+
+## 工作区边界（用户约定）
+
+我们现在所有的修改都是指Deskflow-Pro，Deskflow没有特别说明的情况下暂时不再修改了。
+
+- **只改**本仓库（`github.com/ninghonggang/Deskflow-Pro`）及本机 `Deskflow-Pro` 目录。
+- **默认不改** `ninghonggang/deskflow`、本机 `deskflow-src`、`/Applications/Deskflow-TIS.app`，除非用户明确要求。
+- 从稳定线同步代码：仅用户要求时 `rsync`/cherry-pick，且**不要**反向把 Pro 实验未经回归的改动写回稳定线。
+
+## 何时读本 skill
+
+- 新增/修改剪贴板、文件传输、协议 Proxy、平台 `*Computer`。
+- 引入 `IClipboardFilePort`、`CapabilityRegistry`、`ClipboardOrchestrator`。
+- 讨论 DDD、策略模式、插件化、开闭原则、Linux 文件能力。
+
+细节与模式对照表见 [reference.md](reference.md)。
+
+---
+
+## 1. 架构目标（一句话）
+
+**领域与编排不依赖 OS 与协议版本；OS/网络通过端口适配器注入；传输策略与能力由注册表决定，禁止散落的全局开关与 `#if` 业务分支。**
+
+---
+
+## 2. DDD 在本项目中的落点
+
+| DDD 概念 | Deskflow-Pro 对应 | 允许依赖 |
+|----------|-------------------|----------|
+| **限界上下文** | `Clipboard`（含 File 子域 `deskflow::fileclip`） | 不直接 include 平台头文件 |
+| **聚合** | `FileClipSession`（owner、seq、临时路径、校验、取消） | 端口接口 |
+| **领域服务** | `TransferPolicy`（文件 lazy / 非文件 eager） | 纯规则 + `ICapabilityRegistry` 只读 |
+| **应用服务** | `ClipboardOrchestrator`（从 `Server.cpp`/`Client.cpp` 抽出的用例） | 领域 + 端口 |
+| **端口** | `IClipboardFilePort`、`IFileClipTransport`、`IFileTransferUI` | 仅抽象 |
+| **适配器** | `OSX*Adapter`、`Win*Adapter`、`Network*1_9`、`Network*1_8` | 实现端口 |
+| **防腐层** | Proxy 层把线协议消息映射为端口调用 | 不反向暴露 wire 格式给 OS 层 |
+
+**依赖规则（强制）**
+
+```
+用例/Orchestrator → 端口接口 → 适配器
+适配器 ↛ 用例（禁止）
+平台 Adapter ↛ Server.cpp 私有状态（如 macOS phase 枚举）
+```
+
+**macOS 特例**：`LazyClipboardPhase` 等状态机只属于 **OSX Clipboard File Adapter** 内部实现，不得作为参数传到 `Server` 或通用领域类型。
+
+---
+
+## 3. 策略模式（Strategy）
+
+### 3.1 用在哪
+
+| 策略接口 | 变体 | 选择依据 |
+|----------|------|----------|
+| `IFileClipTransport` | 1.9 lazy（COFR/CFET） / 1.8 eager | `ICapabilityRegistry` 对 **每个 peer** 的协议位 |
+| `INonFileClipboardSync` | eager（保持现状） | 固定；** never **与文件共用 lazy 路径 |
+| `TransferPolicy` | lazy file / fallback eager | `all(peers, kProtoFileClipLazy)` **且** Primary/本机 `kPlatformFilePromise` |
+| `IClipboardFilePort` | OSX / Win / Linux / Stub | 编译期注册 + 运行时 `supports()` |
+
+### 3.2 写法要求
+
+- 在 **Orchestrator 或 Policy** 里选策略一次；下游只持有接口指针/引用。
+- **禁止**在 `Server.cpp` 深嵌套里同时判断 `fileClipboardSupported()`、`lazyFileClipboard()`、平台宏。
+- 新平台：新增 **Adapter 类 + 注册一行**，不改 Orchestrator 用例代码（开闭）。
+
+### 3.3 与现有代码的迁移顺序（Phase 1）
+
+1. 定义端口头文件（`src/lib/deskflow/clipboard/`）。
+2. 从 `OSXComputer`/`MSWindowsComputer` **搬迁**文件 lazy 逻辑到 Adapter，原类委托给 Adapter（薄包装）。
+3. 抽 `CapabilityRegistry`，握手后写入；替换“仅看 1.9”的判断。
+4. 抽 `ClipboardOrchestrator`，`Server`/`Client` 改为调用用例 API。
+5. 行为回归：`clipboard_lazy_transfer.md` A1–A15。
+
+---
+
+## 4. 插件模式（分阶段，勿跳步）
+
+### Phase 1–2：静态插件（当前目标）
+
+- **不是** `dlopen`；是 **链接期模块 + 注册表**（类似 Qt 插件元数据，但先用显式 `registerPlatformModules()`）。
+- 每个模块提供：`CapabilityDescriptor` + `IClipboardFilePortFactory`。
+- `ServerApp::createComputer()` 逐步改为：`Registry::createPlatformComputer()`，内部仍可为 `#if`，但 **能力位** 与 **文件端口** 由模块声明。
+
+### Phase 3：动态插件（仅设计评审通过后）
+
+- 共享 ABI 稳定的端口 vtable；独立 `.so`/`.dll`；签名与加载路径单独文档化。
+- **Phase 1 完成前禁止**引入动态加载，避免双重复杂度。
+
+### 插件契约检查清单
+
+- [ ] 模块只导出工厂 + 能力描述，不导出全局 mutable 状态
+- [ ] 缺能力时返回 **Stub**（明确 `supports() == false`），不 silent 失败
+- [ ] 模块不得写 `lazyFileClipboard()` 全局原子；改 `ICapabilityRegistry::effectivePolicy()`
+
+---
+
+## 5. 能力位（与架构文档一致）
+
+```
+kProtoFileClipLazy   = 1 << 0
+kPlatformFileRead    = 1 << 8
+kPlatformFilePromise = 1 << 9
+kPlatformPasteHook   = 1 << 10  // macOS 等
+```
+
+**`fileClipboardSupported()` 迁移**：对外语义改为 `registry.peerSupports(peer, kProtoFileClipLazy | requiredPlatformBits)`；协议 Proxy 只上报原始协议版本，**不**单独宣称“支持文件”。
+
+---
+
+## 6. 每次改动的开发流程
+
+### 6.1 动手前
+
+- [ ] 确认工作目录为 **Deskflow-Pro**（见上文边界约定）
+- [ ] 读架构 § 目标与 Phase；改动属于哪一 Phase，是否越界
+- [ ] 若动行为：对照 `clipboard_lazy_transfer.md` 决策表（文件 vs 非文件、弹窗时机）
+
+### 6.2 编码
+
+- [ ] 新类型放在正确层（端口头在 `deskflow/clipboard/`，Adapter 在 `platform/...`）
+- [ ] 单 PR 主题：一个端口或一个 Adapter，避免“顺便改 Server 排版”
+- [ ] 不提交 `translations/deskflow_*.ts`（除非用户明确要求）
+- [ ] 构建目录仅用 `build-pro/`
+
+### 6.3 完成后
+
+- [ ] 更新 `DESKFLOW_PRO_ARCHITECTURE.md` 若边界/模块名变化
+- [ ] 在 commit message 中写 **why**（端口化/能力/fix 行为）
+- [ ] Mac↔Win 相关：按 ops skill 构建部署；回归文件 ⌘V/Ctrl+V + 文本/图 eager
+
+---
+
+## 7. 反模式（禁止）
+
+| 反模式 | 后果 | 应做 |
+|--------|------|------|
+| 在 `Server.cpp` 加 macOS phase 分支 | 平台泄漏，Linux 无法复用 | Adapter 内状态机 |
+| 用 `lazyFileClipboard()` 单独判断 | 与平台能力脱节 | `TransferPolicy` + Registry |
+| `ClientProxy1_9::fileClipboardSupported()==true` 当 OS 能力 | Linux 误开 lazy | 能力位 |
+| 为省事改稳定线 `deskflow-src` | 破坏 TIS | 仅 Pro |
+| Phase 1 上 `dlopen` | 难调试、ABI 风险 | 静态注册表 |
+
+---
+
+## 8. 命名与文件约定
+
+| 类型 | 命名 | 位置示例 |
+|------|------|----------|
+| 端口 | `IClipboardFilePort` | `src/lib/deskflow/clipboard/IClipboardFilePort.h` |
+| 适配器 | `{Platform}ClipboardFileAdapter` | `src/lib/platform/osx/...` |
+| 用例编排 | `ClipboardOrchestrator` | `src/lib/deskflow/clipboard/` |
+| 能力 | `CapabilityRegistry` | 同目录 |
+| 测试 | 行为名 + 平台 | 优先回归用例编号 A1–A15 注释 |
+
+---
+
+## 9. 与模式理论的对照
+
+DDD / Strategy / Plugin 的通用定义及本项目映射表见 [reference.md](reference.md)。实现前若争论“该放哪一层”，以 reference 中的 **决策树** 为准。

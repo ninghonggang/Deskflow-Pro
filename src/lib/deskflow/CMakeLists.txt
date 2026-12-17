@@ -53,6 +53,21 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   FileClip.h
   FileClipboard.cpp
   FileClipboard.h
+  clipboard/CapabilityRegistry.cpp
+  clipboard/CapabilityRegistry.h
+  clipboard/CapabilityFlags.h
+  clipboard/ClipboardOrchestrator.cpp
+  clipboard/ClipboardOrchestrator.h
+  clipboard/ICapabilityRegistry.h
+  clipboard/IClipboardFilePort.h
+  clipboard/NullClipboardFilePort.h
+  clipboard/PlatformClipboardModule.cpp
+  clipboard/PlatformClipboardModule.h
+  clipboard/PlatformComputerFilePort.cpp
+  clipboard/PlatformComputerFilePort.h
+  clipboard/TransferPolicy.cpp
+  clipboard/TransferPolicy.h
+  clipboard/IFileClipTransport.h
   IApp.h
   IClient.h
   IClipboard.cpp

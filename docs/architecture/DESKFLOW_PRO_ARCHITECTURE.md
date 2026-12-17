@@ -146,3 +146,12 @@ macOS `LazyClipboardPhase`（`Normal` / `AwaitingRemotePaste` / `IgnoringOwnPast
 | 日期 | 说明 |
 |------|------|
 | 2026-12-16 | 初稿 |
+| 2026-12-16 | 增加开发规范 skill：`.cursor/skills/deskflow-pro-development/` |
+
+---
+
+## 7. 开发规范（Agent / 人工）
+
+- **仓库边界**：见 `AGENTS.md` — 默认只改 Deskflow-Pro，不改稳定线 `ninghonggang/deskflow`。
+- **DDD + 策略 + 静态插件**：`.cursor/skills/deskflow-pro-development/SKILL.md`；模式详解见同目录 `reference.md`。
+- **Phase 1 实施顺序**：见 `reference.md` §5。

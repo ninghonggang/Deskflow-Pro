@@ -1,0 +1,38 @@
+/*
+ * Deskflow -- mouse and keyboard sharing utility
+ * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
+ * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ */
+
+#pragma once
+
+#include "deskflow/clipboard/IClipboardFilePort.h"
+
+#include <vector>
+
+class MSWindowsComputer;
+
+namespace deskflow::clipboard {
+
+//! Windows file-clipboard port; delayed HDROP logic remains coordinated by MSWindowsComputer.
+class MSWindowsClipboardFileAdapter final : public IClipboardFilePort
+{
+public:
+  explicit MSWindowsClipboardFileAdapter(MSWindowsComputer *owner);
+
+  CapabilitySet capabilities() const override
+  {
+    return kLocalWinFileCapabilities;
+  }
+
+  bool getFilePaths(ClipboardID id, std::vector<std::string> &paths) const override;
+
+  bool setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch) override;
+
+  void clearFilePromise() override;
+
+private:
+  MSWindowsComputer *m_owner;
+};
+
+} // namespace deskflow::clipboard

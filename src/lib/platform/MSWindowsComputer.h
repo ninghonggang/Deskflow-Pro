@@ -28,6 +28,10 @@ class MSWindowsScreenSaver;
 class Thread;
 class MSWindowsDropTarget;
 
+namespace deskflow::clipboard {
+class MSWindowsClipboardFileAdapter;
+}
+
 //! Implementation of IPlatformComputer for Microsoft Windows
 class MSWindowsComputer : public PlatformComputer
 {
@@ -130,6 +134,10 @@ public:
   void setSequenceNumber(uint32_t) override;
   bool isPrimary() const override;
   std::string getSecureInputApp() const override;
+
+  bool fileClipGetPaths(ClipboardID id, std::vector<std::string> &paths) const;
+  bool fileClipSetPromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch);
+  void fileClipClearPromise();
 
 protected:
   // IPlatformComputer overrides
@@ -366,4 +374,8 @@ private:
 
   PrimaryKeyDownList m_primaryKeyDownList;
   MSWindowsPowerManager m_powerManager;
+
+  std::unique_ptr<deskflow::clipboard::MSWindowsClipboardFileAdapter> m_fileClipAdapter;
+
+  friend class deskflow::clipboard::MSWindowsClipboardFileAdapter;
 };

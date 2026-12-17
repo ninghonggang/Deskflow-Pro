@@ -8,6 +8,8 @@
 
 #include "platform/MSWindowsComputer.h"
 
+#include "platform/MSWindowsClipboardFileAdapter.h"
+
 #include "arch/Arch.h"
 #include "arch/win32/ArchMiscWindows.h"
 #include "arch/win32/XArchWindows.h"
@@ -186,6 +188,7 @@ MSWindowsComputer::MSWindowsComputer(bool isPrimary, bool useHooks, IEventQueue 
   assert(s_computer == nullptr);
 
   s_computer = this;
+  m_fileClipAdapter = std::make_unique<deskflow::clipboard::MSWindowsClipboardFileAdapter>(this);
   try {
     if (m_isPrimary && m_useHooks) {
       m_hook.loadLibrary();
@@ -563,6 +566,11 @@ bool MSWindowsComputer::getClipboard(ClipboardID, IClipboard *dst) const
 
 bool MSWindowsComputer::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const
 {
+  return m_fileClipAdapter->getFilePaths(id, paths);
+}
+
+bool MSWindowsComputer::fileClipGetPaths(ClipboardID id, std::vector<std::string> &paths) const
+{
   if (id != kClipboardClipboard) {
     return false;
   }
@@ -577,6 +585,11 @@ bool MSWindowsComputer::getClipboardFilePaths(ClipboardID id, std::vector<std::s
 }
 
 bool MSWindowsComputer::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
+{
+  return m_fileClipAdapter->setFilePromise(itemNames, std::move(fetch));
+}
+
+bool MSWindowsComputer::fileClipSetPromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
 {
   (void)itemNames;
   if (!OpenClipboard(m_window)) {
@@ -605,6 +618,11 @@ bool MSWindowsComputer::setFilePromise(const std::vector<std::string> &itemNames
 }
 
 void MSWindowsComputer::clearFilePromise()
+{
+  m_fileClipAdapter->clearFilePromise();
+}
+
+void MSWindowsComputer::fileClipClearPromise()
 {
   m_filePromiseActive = false;
   m_filePromiseRendering = false;

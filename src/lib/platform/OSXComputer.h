@@ -43,17 +43,13 @@ class IEventQueue;
 class Mutex;
 
 //! Implementation of IPlatformComputer for OS X
+namespace deskflow::clipboard {
+class OSXClipboardFileAdapter;
+}
+
 class OSXComputer : public PlatformComputer
 {
 public:
-  //! Win→Mac vs Mac→Win clipboard poll states (`clipboard_lazy_transfer.md` §10.4). Logged as `phase=`.
-  enum class LazyClipboardPhase : uint8_t
-  {
-    Normal,
-    AwaitingRemotePaste,
-    IgnoringOwnPasteboardWrite,
-  };
-
   OSXComputer(IEventQueue *events, bool isPrimary, bool enableLangSync = false);
 
   virtual ~OSXComputer();
@@ -280,12 +276,8 @@ private:
 
   // clipboard stuff
   bool m_ownClipboard;
-  LazyClipboardPhase m_lazyClipboardPhase = LazyClipboardPhase::Normal;
-  int64_t m_remoteOfferBaselineChangeCount = 0;
-  int64_t m_ownWriteChangeCount = 0;
-  int m_ignoreClipboardChangeCount = 0;
   EventQueueTimer *m_clipboardTimer;
-  void resetRemoteFileOfferState();
+  std::unique_ptr<deskflow::clipboard::OSXClipboardFileAdapter> m_fileClipAdapter;
 
   EventQueueTimer *m_axTimer;
 

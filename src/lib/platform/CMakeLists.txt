@@ -52,6 +52,8 @@ if(WIN32)
     MSWindowsClipboardRawConverter.h
     MSWindowsClipboardUTF16Converter.cpp
     MSWindowsClipboardUTF16Converter.h
+    MSWindowsClipboardFileAdapter.h
+    MSWindowsClipboardFileAdapter.cpp
     MSWindowsComputer.cpp
     MSWindowsComputer.h
     MSWindowsDebugOutputter.cpp
@@ -102,6 +104,8 @@ elseif(APPLE)
     OSXClipboardUTF16Converter.h
     OSXCocoaApp.h
     OSXCocoaApp.m
+    OSXClipboardFileAdapter.h
+    OSXClipboardFileAdapter.mm
     OSXComputer.h
     OSXComputer.mm
     OSXEventQueueBuffer.cpp
