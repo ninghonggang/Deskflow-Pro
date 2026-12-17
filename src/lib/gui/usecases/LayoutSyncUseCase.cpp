@@ -7,14 +7,18 @@
 
 #include "common/Settings.h"
 #include "config/ServerConfig.h"
+#include "gui/config/Computer.h"
+#include "deskflow/mesh/LayoutJsonCodec.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
 #include "deskflow/mesh/MeshPlanService.h"
-#include "deskflow/mesh/LayoutJsonCodec.h"
+#include "deskflow/mesh/ScreenLayout.h"
 #include "deskflow/mesh/SettingsLayoutStore.h"
 
 #include <QObject>
+#include <QSettings>
 
 #include <algorithm>
+#include <optional>
 
 namespace deskflow::gui::usecases {
 
@@ -45,6 +49,43 @@ bool applyLayoutToConfig(const deskflow::mesh::ScreenLayout &layout, ServerConfi
     changed = true;
   }
   return changed;
+}
+
+std::optional<deskflow::mesh::ScreenLayout> captureLayoutFromServerConfig(const ServerConfig &config)
+{
+  const auto &list = config.computers();
+  const int gridWidth = Settings::value(Settings::Server::GridWidth).toInt();
+  if (gridWidth <= 0) {
+    return std::nullopt;
+  }
+
+  deskflow::mesh::ScreenLayout layout;
+  layout.layoutId = QStringLiteral("mesh-default");
+  layout.displayName = QStringLiteral("Mesh group");
+  layout.authorityStableId = deskflow::mesh::localMeshHostStableId();
+  layout.revision = deskflow::mesh::SettingsLayoutStore().revision() + 1;
+
+  static constexpr int kDefaultCellW = 1920;
+  static constexpr int kDefaultCellH = 1080;
+
+  for (int i = 0; i < list.size(); ++i) {
+    const Computer &computer = list.at(i);
+    if (computer.isNull()) {
+      continue;
+    }
+    deskflow::mesh::ScreenPlacement placement;
+    placement.screenName = computer.name();
+    placement.isLocal = computer.isServer();
+    const int col = i % gridWidth;
+    const int row = i / gridWidth;
+    placement.virtualRect = QRect(col * kDefaultCellW, row * kDefaultCellH, kDefaultCellW, kDefaultCellH);
+    layout.placements.append(placement);
+  }
+
+  if (layout.placements.isEmpty()) {
+    return std::nullopt;
+  }
+  return layout;
 }
 
 } // namespace
@@ -90,6 +131,19 @@ QString LayoutSyncUseCase::meshLayoutSyncStatusText()
     return QObject::tr("等待布局权威同步…");
   }
   return QObject::tr("布局只读，已与权威同步（修订 %1）。").arg(revision);
+}
+
+bool LayoutSyncUseCase::persistAuthorityLayoutFromServerConfig(const ServerConfig &config)
+{
+  if (!deskflow::mesh::isLocalLayoutAuthority()) {
+    return false;
+  }
+  const auto layout = captureLayoutFromServerConfig(config);
+  if (!layout.has_value()) {
+    return false;
+  }
+  deskflow::mesh::SettingsLayoutStore().applyAuthorityLayout(*layout);
+  return true;
 }
 
 bool LayoutSyncUseCase::isLocalLayoutAuthority(const QString &authorityStableId)

@@ -36,8 +36,13 @@ bool ScreenLayoutUseCase::open(QWidget *parent, ServerConfig &config, CoreProces
     dialog.message(message);
   }
   const auto result = dialog.exec();
-  if (result == QDialog::Accepted && core.isStarted()) {
-    core.restart();
+  if (result == QDialog::Accepted) {
+    if (SymmetricMeshUseCase::isEnabled()) {
+      LayoutSyncUseCase::persistAuthorityLayoutFromServerConfig(config);
+    }
+    if (core.isStarted()) {
+      core.restart();
+    }
   }
   return result == QDialog::Accepted;
 }

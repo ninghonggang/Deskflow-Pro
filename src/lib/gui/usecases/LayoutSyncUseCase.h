@@ -18,6 +18,8 @@ public:
   static bool applyAuthorityLayoutJson(ServerConfig &config, const QString &layoutJson);
   /** Reload layout keys from disk, apply to ServerConfig; returns true if grid changed. */
   static bool reloadAuthorityLayoutFromSettings(ServerConfig &config);
+  /** Authority: snapshot grid → mesh layout store (bumps revision, notifies peers). */
+  static bool persistAuthorityLayoutFromServerConfig(const ServerConfig &config);
   [[nodiscard]] static bool isLocalLayoutAuthority(const QString &authorityStableId);
   [[nodiscard]] static QString meshLayoutSyncStatusText();
 };

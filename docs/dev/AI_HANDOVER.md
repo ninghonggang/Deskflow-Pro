@@ -170,16 +170,16 @@ bash tools/ai/pro-test.sh          # 或 pro-deploy.sh（含安装 Pro.app）
 |------|----------|
 | 双端「等待客户端」、无法跨屏 | 每机是否 **2× deskflow-core**（server + mesh-outbound）；`24800 LISTEN` |
 | Mac 出站一直「连接中」 | Win 是否在 Listen；`sshpass` 跑 `tools/ai/windows/restart-gui-mesh.ps1` |
-| `already connected` 抖动 | 同名 client 重复；待 **M0-4/M1-5** 顶替逻辑 |
 | `new client is unresponsive` | TLS 后 Hello 未完成；查两端 **core/gui 版本** 是否一致 → `win-deploy.sh` |
-| 布局越界无效 | 各机 `deskflow-server.conf` links 是否一致 → `bash tools/ai/sync-mesh-layout.sh`（过渡） |
+| 布局越界无效 | 权威机是否推送 **DLRV**；从机 GUI 是否收到 `meshAuthorityLayout` / `mesh-layout-notify`；`pairing/meshAuthorityLayoutJson` 修订是否递增；过渡脚本 `bash tools/ai/sync-mesh-layout.sh` |
+| `already connected` 抖动 | 同名 client / stableId 顶替（M1-5）；查 `replacing stale mesh peer` |
 | IPC `version mismatch` | 重装 `/Applications/Deskflow-Pro.app` + `pro-mac-start.sh --restart` |
 
 日志：`bash tools/ai/logs.sh --grep 'already connected|has connected|unresponsive|mesh-out'`；Mac：`--mac`。
 
 ## 6. 接手要点 / 下一步
 
-1. **Mesh 产品闭环（优先）**：按 `MESH_IMPLEMENTATION_TASKS.md` 完成 **M0** 真机签字，再 **M1→M2**。
+1. **Mesh 产品闭环（优先）**：代码已收口（`MESH_DEVELOPMENT_TRACKER.md`）；执行 **R1** 部署（`tools/ai/pro-deploy.sh` + Win `win-deploy.sh`）并勾选 **R1-1~R1-7**。
 2. **回归**：A4/A5/A3 中 Win→Mac 文件已于 2026-12-16 验收（§3.7）；若回退，先查 Mac 是否又往粘贴板写了 `public.file-url` provider（§13.5）。Win→Mac 若仍无反应，查 `adopting owner` + `installing lazy promise` + ⌘V 日志链（§13.1 竞态、§10.4 兑现路径）。若 Windows 粘贴仍失败：
    - 看 `core-interactive.log` 是否有 `WM_RENDERFORMAT ... render request without a paste`（说明手势未被识别——检查是否装了旧二进制 `8cfffcfed`，旧版会打 `paste input hooks` 且鼠标卡）；
    - 若无任何 `WM_RENDERFORMAT`，看目标应用是否根本没请求 CF_HDROP（用 `IsClipboardFormatAvailable`/简单程序验证）；

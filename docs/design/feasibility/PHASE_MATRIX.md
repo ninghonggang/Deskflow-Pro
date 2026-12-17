@@ -20,9 +20,9 @@
 | UDP 24801 `findServer` | ✅ 已有 | 🟡 增强 announce | 🟡 | **[DECISION]** 是否 server 主动广播 |
 | TLS + fingerprint | ✅ | ✅ | ✅ | — |
 | 多 RemoteHost 逗号列表 | ✅ 上游 | 🟡 Pro 默认化 | 🟡 | — |
-| 对称「每台 listen + dial」 | 🟡 | 🟡 | 🟡 | **G2**；MA+3b-α；进度 **`MESH_DEVELOPMENT_TRACKER.md`** |
+| 对称「每台 listen + dial」 | 🔧 | 🔧 | 🔧 | **G2** 代码收口；**R1** 真机 `MESH_DEVELOPMENT_TRACKER.md` |
 | Mesh 策略/拓扑端口（DDD） | ✅ | ✅ | ✅ | `MeshConnectionStrategyRegistry`、`ITopologyPort` |
-| 屏幕 stableId + 布局同步 | — | — | 🔧 | **W-01/W-02** · `MESH_PRODUCT_SPEC.md` |
+| 屏幕 stableId + 布局同步 | ✅ | ✅ | ✅ | **W-01/W-02** 已落地；待 R1 verified |
 | 长密钥配对 | 🟡 GUI ✅ | 🟡 core | 🟡 | **USER_GOALS G5**；core 组密钥校验可后补，不挡 G1 |
 | 主界面「设备拓扑」 | ✅ UI-1b | — | — | **USER_GOALS G3** |
 | 任意机作键鼠 primary | — | — | 🔧 | **USER_GOALS G1**；`IInputRouter` + Server 待接 |
