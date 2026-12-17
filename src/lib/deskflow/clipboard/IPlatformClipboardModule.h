@@ -9,6 +9,8 @@
 #include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/IClipboardFilePort.h"
 
+#include <memory>
+
 class IPlatformComputer;
 
 namespace deskflow::clipboard {
