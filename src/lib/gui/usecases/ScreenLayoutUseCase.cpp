@@ -7,9 +7,10 @@
 #include "config/ServerConfig.h"
 #include "core/CoreProcess.h"
 #include "dialogs/ServerConfigDialog.h"
-#include "theme/UiThemeRegistry.h"
+#include "usecases/ScreenLayoutPresentation.h"
 
 #include <QDialog>
+#include <QtGlobal>
 
 namespace deskflow::gui::usecases {
 
@@ -17,7 +18,7 @@ bool ScreenLayoutUseCase::open(QWidget *parent, ServerConfig &config, CoreProces
 {
   ServerConfigDialog dialog(parent, config);
   dialog.setWindowTitle(QObject::tr("屏幕与布局"));
-  theme::UiThemeRegistry::active().applyTo(&dialog);
+  ScreenLayoutPresentation::apply(dialog);
   if (!message.isEmpty()) {
     dialog.message(message);
   }

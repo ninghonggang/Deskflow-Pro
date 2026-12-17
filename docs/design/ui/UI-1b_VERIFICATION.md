@@ -34,4 +34,5 @@ bash tools/ai/logs.sh --mac        # 无 FATAL assistive
 |-------|------|
 | 3a | core 侧组密钥校验、发现增强 |
 | 3b | 对称 mesh（每台 listen+互连），届时可去掉菜单内「角色」 |
-| 布局页视觉 | `screen-layout-preview.html` 全面换肤（`ComputerSetupView` 仍在 `ServerConfigDialog`） |
+| 布局页多 profile | 设计稿有下拉；**未冻结**，未做 |
+| 布局页视觉 | **UI-1c 已做**：深色网格 QSS、中文 Tab/提示、`ScreenLayoutPresentation` |

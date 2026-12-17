@@ -114,7 +114,7 @@ flowchart TB
 | 界面 | 效果图 | Qt 目标 | Phase |
 |------|--------|---------|-------|
 | 主窗连接仪表盘 | `prototypes/main-window-preview.html` | 扩 `MainWindow.ui` + UseCase | **UI-1** |
-| 屏幕布局 | `prototypes/screen-layout-preview.html` | 强化 `ServerConfigDialog` / 或独立 `ScreenLayoutDialog` 壳包装 `ComputerSetupView` | **UI-1** |
+| 屏幕布局 | `prototypes/screen-layout-preview.html` | `ServerConfigDialog` + `ScreenLayoutPresentation` / `ScreenLayoutUseCase` | **UI-1c** |
 | 长密钥配对 | 待补 HTML v1 | 新 `PairingWizardDialog` + `IPairingPort` | **UI-2**（可与 3a 对齐） |
 | 品牌 QSS | `visual-compare.html` B | `ProBrandTheme` | **UI-1** |
 

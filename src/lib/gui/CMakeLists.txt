@@ -126,6 +126,8 @@ add_library(${target} STATIC
   usecases/ConnectionDashboardUseCase.h
   usecases/ScreenLayoutUseCase.cpp
   usecases/ScreenLayoutUseCase.h
+  usecases/ScreenLayoutPresentation.cpp
+  usecases/ScreenLayoutPresentation.h
   usecases/PairingUseCase.cpp
   usecases/PairingUseCase.h
   usecases/ProConnectionPanelUseCase.cpp

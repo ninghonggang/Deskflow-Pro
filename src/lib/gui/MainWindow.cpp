@@ -648,6 +648,7 @@ void MainWindow::settingsChanged(const QString &key)
 void MainWindow::serverConfigSaving()
 {
   m_serverConfig.commit();
+  refreshProConnectionUi();
 }
 
 void MainWindow::trayIconActivated(QSystemTrayIcon::ActivationReason reason)

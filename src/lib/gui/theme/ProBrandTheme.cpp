@@ -53,4 +53,32 @@ void ProBrandTheme::applyTo(QWidget *root) const
   root->setStyleSheet(stylesheet());
 }
 
+QString ProBrandTheme::screenLayoutStylesheet()
+{
+  return QStringLiteral(
+      "QDialog#ServerConfigDialog { background-color: #F1F5F9; }"
+      "QTabWidget::pane { border: 1px solid #94A3B8; background: #F1F5F9; top: -1px; }"
+      "QTabBar::tab { padding: 8px 14px; margin-right: 2px; color: #64748B; }"
+      "QTabBar::tab:selected { background: #F1F5F9; color: #0F172A; font-weight: 600; "
+      "border: 1px solid #94A3B8; border-bottom: none; border-top-left-radius: 6px; border-top-right-radius: 6px; }"
+      "QLabel#lblScreenLayoutHint { color: #475569; font-size: 13px; }"
+      "RemoveComputerWidget#lblRemoveComputer, NewComputerWidget#lblNewComputer {"
+      "  background: #FFFFFF; border: 2px dashed #94A3B8; border-radius: 8px; min-width: 48px; min-height: 48px; }"
+      "ComputerSetupView#computerSetupView {"
+      "  background-color: #1E293B; border-radius: 8px; border: 1px solid #334155; }"
+      "ComputerSetupView#computerSetupView::item { color: #E2E8F0; }"
+      "ComputerSetupView#computerSetupView::item:selected { background-color: rgba(56, 189, 248, 0.25); }"
+      "QPushButton#btnScreenLayoutApply { background-color: #2563EB; color: #FFFFFF; border-radius: 6px; "
+      "padding: 8px 16px; border: 1px solid #1D4ED8; }"
+  );
+}
+
+void ProBrandTheme::applyScreenLayout(QWidget *root) const
+{
+  if (!root) {
+    return;
+  }
+  root->setStyleSheet(stylesheet() + screenLayoutStylesheet());
+}
+
 } // namespace deskflow::gui::theme

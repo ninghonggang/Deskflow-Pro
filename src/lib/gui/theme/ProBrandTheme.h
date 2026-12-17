@@ -18,6 +18,8 @@ public:
   void applyTo(QWidget *root) const override;
 
   [[nodiscard]] static QString stylesheet();
+  [[nodiscard]] static QString screenLayoutStylesheet();
+  void applyScreenLayout(QWidget *root) const;
 };
 
 } // namespace deskflow::gui::theme
