@@ -156,6 +156,10 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/SettingsLayoutStore.h
   mesh/LayoutBroadcastService.cpp
   mesh/LayoutBroadcastService.h
+  mesh/LayoutJsonCodec.cpp
+  mesh/LayoutJsonCodec.h
+  mesh/MeshLayoutAuthority.cpp
+  mesh/MeshLayoutAuthority.h
   pairing/PairingGroupKey.cpp
   pairing/PairingGroupKey.h
 )

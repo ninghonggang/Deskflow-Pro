@@ -6,9 +6,8 @@
 #include "usecases/LayoutSyncUseCase.h"
 
 #include "config/ServerConfig.h"
-#include "deskflow/mesh/IScreenIdentity.h"
+#include "deskflow/mesh/MeshLayoutAuthority.h"
 #include "deskflow/mesh/SettingsLayoutStore.h"
-#include "platform/ScreenIdentityFactory.h"
 
 #include <algorithm>
 
@@ -57,15 +56,13 @@ bool LayoutSyncUseCase::applyCachedAuthorityLayout(ServerConfig &config)
 
 bool LayoutSyncUseCase::isLocalLayoutAuthority(const QString &authorityStableId)
 {
+  if (!deskflow::mesh::isLocalLayoutAuthority()) {
+    return false;
+  }
   if (authorityStableId.isEmpty()) {
-    return false;
+    return true;
   }
-  const auto identity = createScreenIdentity();
-  if (!identity) {
-    return false;
-  }
-  const QString localId = deskflow::mesh::hostStableIdFromCatalog(identity->localScreenCatalog());
-  return !localId.isEmpty() && localId == authorityStableId;
+  return deskflow::mesh::localMeshHostStableId() == authorityStableId;
 }
 
 } // namespace deskflow::gui::usecases

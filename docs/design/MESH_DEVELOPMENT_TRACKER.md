@@ -87,8 +87,8 @@
 |----|------|------|------|------|
 | M2-1 | `ScreenLayout` / `ILayoutStore` | `done` | `ScreenLayout.h`、`SettingsLayoutStore` | 2026-12-17 |
 | M2-2 | 协议 `kMsgDLayoutRevision` / `kMsgCLayoutPull` | `done` | `ProtocolTypes`、`protocol_reference` | 2026-12-17 |
-| M2-3 | `LayoutBroadcastService` | `partial` | codec 已有；**Server 收发待接** | 2026-12-17 |
-| M2-4 | 消费 `layoutAuthority*` | `partial` | `LayoutSyncUseCase`、`layoutAuthorityStableId` | 2026-12-17 |
+| M2-3 | `LayoutBroadcastService` | `done` | `MeshLayoutRevisionPublisher`、LPUL/DLRV 收发 | 2026-12-17 |
+| M2-4 | 消费 `layoutAuthority*` | `partial` | core 写 Settings；**GUI reload 待接** | 2026-12-17 |
 | M2-5 | 布局 → `ServerConfig` 编译 | `done` | `LayoutSyncUseCase::applyCached…` | 2026-12-17 |
 | M2-6 | 布局页权威/只读 UI | `todo` | Pro 布局页 | — |
 | M2-7 | sync 脚本降为灾难恢复 | `partial` | `ensurePeerInGrid` 仍为 bootstrap | 2026-12-17 |

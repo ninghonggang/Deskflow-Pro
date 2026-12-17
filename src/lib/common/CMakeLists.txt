@@ -30,6 +30,8 @@ add_library(common STATIC
   Settings.cpp
   MeshWireHooks.cpp
   MeshWireHooks.h
+  MeshLayoutWireHooks.cpp
+  MeshLayoutWireHooks.h
   QSettingsProxy.cpp
   QSettingsProxy.h
   UrlConstants.h

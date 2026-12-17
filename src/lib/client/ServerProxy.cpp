@@ -15,7 +15,9 @@
 #include "deskflow/ClipboardChunk.h"
 #include "deskflow/DeskflowException.h"
 #include "deskflow/OptionTypes.h"
+#include "common/MeshLayoutWireHooks.h"
 #include "deskflow/ProtocolTypes.h"
+#include "deskflow/mesh/LayoutBroadcastService.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "io/IStream.h"
@@ -222,7 +224,15 @@ ServerProxy::ConnectionResult ServerProxy::parseMessage(const uint8_t *code)
 {
   using enum ConnectionResult;
 
-  if (memcmp(code, kMsgDMouseMove, 4) == 0) {
+  if (memcmp(code, kMsgDLayoutRevision, 4) == 0) {
+    quint64 revision = 0;
+    QString json;
+    if (deskflow::mesh::LayoutBroadcastService::readRevision(m_stream, revision, json)) {
+      deskflow::mesh::wire::applyLayoutJsonIfConfigured(json);
+    }
+  }
+
+  else if (memcmp(code, kMsgDMouseMove, 4) == 0) {
     mouseMove();
   }
 

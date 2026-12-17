@@ -26,6 +26,7 @@
 #include "server/ClientListener.h"
 #include "server/ClientProxy.h"
 #include "server/ClientProxyUnknown.h"
+#include "server/MeshLayoutRevisionPublisher.h"
 #include "server/PrimaryClient.h"
 
 #include <algorithm>
@@ -347,6 +348,7 @@ void Server::adoptClient(BaseClientProxy *client)
     }
   }
   LOG_DEBUG("client \"%s\" has connected", getName(client).c_str());
+  deskflow::mesh::publishLayoutRevisionIfAuthority(client, QString::fromStdString(getName(client)));
   ipcSendConnectionState(deskflow::core::ConnectionState::Connected);
   sendConnectedClientsIpc();
 

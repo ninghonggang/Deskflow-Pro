@@ -11,7 +11,11 @@
 #include "base/IEventQueue.h"
 #include "base/Log.h"
 #include "deskflow/DeskflowException.h"
+#include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
+#include "server/MeshLayoutRevisionPublisher.h"
+
+#include <QString>
 #include "io/IStream.h"
 
 #include <cstring>
@@ -179,6 +183,12 @@ bool ClientProxy1_0::parseMessage(const uint8_t *code)
     return recvGrabClipboard();
   } else if (memcmp(code, kMsgDClipboard, 4) == 0) {
     return recvClipboard();
+  } else if (memcmp(code, kMsgCLayoutPull, 4) == 0) {
+    uint32_t requestedRevision = 0;
+    if (ProtocolUtil::readf(getStream(), "%4i", &requestedRevision)) {
+      deskflow::mesh::handleLayoutPullRequest(this, QString::fromStdString(getName()), requestedRevision);
+    }
+    return true;
   }
   return false;
 }

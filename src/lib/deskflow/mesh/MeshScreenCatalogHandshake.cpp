@@ -5,7 +5,14 @@
 
 #include "deskflow/mesh/MeshScreenCatalogHandshake.h"
 
+#include "base/Log.h"
+#include "common/MeshLayoutWireHooks.h"
 #include "common/MeshWireHooks.h"
+#include "deskflow/mesh/LayoutBroadcastService.h"
+#include "deskflow/mesh/LayoutJsonCodec.h"
+#include "deskflow/mesh/MeshLayoutAuthority.h"
+#include "deskflow/mesh/MeshPlanService.h"
+#include "deskflow/mesh/SettingsLayoutStore.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/mesh/IScreenIdentity.h"
 #include "deskflow/mesh/ScreenCatalogCodec.h"
@@ -36,6 +43,23 @@ void sendLocalCatalog(deskflow::IStream *stream)
 void registerMeshClientWireHooks()
 {
   wire::setSendScreenCatalog(&sendLocalCatalog);
+
+  wire::setApplyLayoutJson([](const QString &json) {
+    const auto layout = LayoutJsonCodec::parse(json);
+    if (!layout.has_value()) {
+      return;
+    }
+    SettingsLayoutStore().applyAuthorityLayout(*layout);
+    LOG_INFO("mesh layout: applied DLRV revision %llu", static_cast<unsigned long long>(layout->revision));
+  });
+
+  wire::setRequestLayoutPull([](deskflow::IStream *stream) {
+    if (!MeshPlanService::isMeshGroupConfigured() || isLocalLayoutAuthority()) {
+      return;
+    }
+    LayoutBroadcastService::writeLayoutPull(stream, 0);
+    LOG_DEBUG("mesh layout: sent LPUL");
+  });
 }
 
 MeshCatalogConsumeResult tryConsumeClientScreenCatalog(deskflow::IStream *stream, int16_t clientMinor)

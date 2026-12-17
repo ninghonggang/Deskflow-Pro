@@ -26,6 +26,7 @@
 #include "deskflow/clipboard/PlatformClipboardModule.h"
 #include "deskflow/IPlatformComputer.h"
 #include "deskflow/PacketStreamFilter.h"
+#include "common/MeshLayoutWireHooks.h"
 #include "common/MeshWireHooks.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ProtocolTypes.h"
@@ -174,6 +175,9 @@ void Client::refuseConnection(deskflow::core::ConnectionRefusal reason, const ch
 void Client::handshakeComplete()
 {
   m_ready = true;
+  if (m_stream != nullptr) {
+    deskflow::mesh::wire::requestLayoutPullIfConfigured(m_stream);
+  }
   m_computer->enable();
   if (m_relativeMouseMoves && !m_hasRelativeRestorePosition) {
     saveRelativeRestorePosition();
