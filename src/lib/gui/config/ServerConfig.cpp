@@ -262,6 +262,27 @@ void ServerConfig::addClient(const QString &clientName)
   m_computers.addComputerByPriority(Computer(clientName));
 }
 
+void ServerConfig::addClientAdjacent(const QString &clientName, const int deltaColumn, const int deltaRow)
+{
+  updateServerName();
+  const auto computerName = Settings::value(Settings::Core::ComputerName).toString();
+  int serverIndex = -1;
+  if (!findComputerName(computerName, serverIndex)) {
+    if (!fixNoServer(computerName, serverIndex)) {
+      addClient(clientName);
+      return;
+    }
+  }
+
+  const int target = adjacentComputerIndex(serverIndex, deltaColumn, deltaRow);
+  if (target >= 0 && target < m_computers.size() && m_computers[target].isNull()) {
+    m_computers[target] = Computer(clientName);
+    return;
+  }
+
+  addClient(clientName);
+}
+
 void ServerConfig::setConfigFile(const QString &configFile) const
 {
   Settings::setValue(Settings::Server::ExternalConfigFile, configFile);

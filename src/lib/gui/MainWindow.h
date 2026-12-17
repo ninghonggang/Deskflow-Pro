@@ -19,6 +19,7 @@
 #include "usecases/ProConnectionPanelUseCase.h"
 #include "config/ServerConfig.h"
 #include "gui/core/CoreProcess.h"
+#include "gui/core/MeshOutboundProcess.h"
 #include "gui/core/NetworkMonitor.h"
 #include "net/Fingerprint.h"
 
@@ -182,6 +183,7 @@ private:
   bool m_clientErrorVisible = false;
   ServerConfig m_serverConfig;
   deskflow::gui::CoreProcess m_coreProcess;
+  deskflow::gui::MeshOutboundProcess m_meshOutbound;
   QSet<QString> m_ignoredClients;
   bool m_newClientPromptShowing = false;
   bool m_serverConfigDialogVisible = false;
@@ -213,6 +215,9 @@ private:
   QAction *m_actionRestartCore = nullptr;
   QAction *m_actionStopCore = nullptr;
   QAction *m_actionShowHelp = nullptr;
+  QAction *m_actMeshListenFallback = nullptr;
+  QAction *m_actMeshJoinFallback = nullptr;
+  QAction *m_actMeshConnectFallback = nullptr;
 
   // Deskflow-Pro main window (design: main-window-preview.html)
   QWidget *m_proShell = nullptr;
@@ -230,6 +235,7 @@ private:
   QStringList m_groupPeerNames;
   QString m_lastDiscoveredHost;
   bool m_discoveryUiActive = false;
+  QString m_meshActiveScreen;
 
   // Network monitoring
   NetworkMonitor *m_networkMonitor = nullptr;

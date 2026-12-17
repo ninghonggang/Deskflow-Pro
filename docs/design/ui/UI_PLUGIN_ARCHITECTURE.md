@@ -145,7 +145,7 @@ sequenceDiagram
 1. **UI-1**：`ProBrandTheme` + 主窗布局 +「屏幕布局…」入口（逻辑仍 `ComputerSetupView`）
 2. **Phase 1**：`pro-test` / A1–A15（与 UI-1 并行时 UI 不改 wire）
 3. **UI-2 / 3a**：`LongKeyPairingStrategy` + 向导 + `IDiscoveryTransport` 增强
-4. **3b**：`SymmetricListenAndDialStrategy` 在 core `MeshOrchestrator`
+4. **3b（as-built）**：`SymmetricListenAndDialStrategy` 规划在 `deskflow/mesh/`；**运行时**由 `SymmetricMeshUseCase` + `MeshOutboundProcess` 执行 listen+dial；`MeshOrchestrator` 迁入 core 为后续收敛项。
 
 ---
 

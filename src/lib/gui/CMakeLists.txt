@@ -42,6 +42,8 @@ add_library(${target} STATIC
   config/ServerConfig.h
   core/CoreProcess.cpp
   core/CoreProcess.h
+  core/MeshOutboundProcess.cpp
+  core/MeshOutboundProcess.h
   core/NetworkMonitor.cpp
   core/NetworkMonitor.h
   dialogs/AboutDialog.cpp
@@ -132,6 +134,10 @@ add_library(${target} STATIC
   usecases/PairingUseCase.h
   usecases/ProConnectionPanelUseCase.cpp
   usecases/ProConnectionPanelUseCase.h
+  usecases/SymmetricMeshUseCase.cpp
+  usecases/SymmetricMeshUseCase.h
+  usecases/MeshLayoutUseCase.cpp
+  usecases/MeshLayoutUseCase.h
   pairing/IPairingStrategy.h
   pairing/PairingKeyFormat.cpp
   pairing/PairingKeyFormat.h
@@ -153,4 +159,6 @@ target_link_libraries(${target}
     platform
     net
     Qt6::Widgets
+  PRIVATE
+    app
 )

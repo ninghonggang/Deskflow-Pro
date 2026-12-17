@@ -1,0 +1,33 @@
+/*
+ * Deskflow-Pro — secondary deskflow-core client for symmetric mesh (3b-α)
+ * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ */
+
+#pragma once
+
+#include <QObject>
+#include <QProcess>
+
+namespace deskflow::gui {
+
+class MeshOutboundProcess : public QObject
+{
+  Q_OBJECT
+
+public:
+  explicit MeshOutboundProcess(QObject *parent = nullptr);
+
+  [[nodiscard]] bool isRunning() const;
+  void start(const QString &settingsFilePath);
+  void stop();
+
+Q_SIGNALS:
+  void logLine(const QString &line);
+
+private:
+  void attachProcess(QProcess *process);
+
+  QProcess *m_process = nullptr;
+};
+
+} // namespace deskflow::gui

@@ -39,7 +39,7 @@ fi
 log "unit tests"
 CTEST_BIN="$(dirname "$CMAKE")/ctest"
 "$CTEST_BIN" --test-dir "$BUILD/src/unittests" \
-  -R 'ClipboardCapabilityTests|ClipboardModuleRegistryTests|FileClipboardTests|FileClipTests|PairingKeyFormatTests' \
+  -R 'ClipboardCapabilityTests|ClipboardModuleRegistryTests|FileClipboardTests|FileClipTests|PairingKeyFormatTests|MeshOrchestratorTests|PairingGroupKeyTests' \
   --output-on-failure
 
 if [ -d "$BUILD/bin/Deskflow.app" ]; then

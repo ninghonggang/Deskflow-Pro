@@ -24,7 +24,8 @@ class ProConnectionPanelUseCase
 {
 public:
   static void applyTitleMeta(QLabel *label, const QString &screenName, const QString &ipSummary);
-  static void applyHeaderMeta(QLabel *label, bool inputFocusLocal, bool tlsEnabled);
+  static void applyHeaderMeta(QLabel *label, bool groupConnected, bool tlsEnabled,
+                              const QString &activeScreenName = QString());
   static void applyDiscoveryLine(QLabel *label, const QString &lastPeerHost, bool discoveryActive);
   static void rebuildTopology(QWidget *host, const QString &localScreenName, const QStringList &configuredPeers);
   static void rebuildPeerList(QVBoxLayout *layout, const QList<ProPeerRow> &peers);

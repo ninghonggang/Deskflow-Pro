@@ -1,6 +1,6 @@
 # 可落地性矩阵（复核）
 
-状态：**草案** — 供 AI 施工前自检；**不**替代用户对产品方向的确认。
+状态：工程自检表；**产品方向以 `USER_GOALS.md` 为准**。Phase 标签不阻塞 G1/G2 实现。
 
 ## 图例
 
@@ -15,15 +15,15 @@
 
 | 能力 | Phase 1（当前） | Phase 3a | Phase 3b | 阻断项 |
 |------|-----------------|----------|----------|--------|
-| 剪贴板文件 lazy | ✅ 已实现主体 | ✅ | ✅ | **A1–A15 真机** |
+| 剪贴板文件 lazy | ✅ 已实现主体 | ✅ | ✅ | **A1–A15 真机**（与 mesh **并行**，非开工闸门） |
 | `CapabilityRegistry` / Adapters | ✅ | ✅ | ✅ | Server 仍有厚编排 🟡 |
 | UDP 24801 `findServer` | ✅ 已有 | 🟡 增强 announce | 🟡 | **[DECISION]** 是否 server 主动广播 |
 | TLS + fingerprint | ✅ | ✅ | ✅ | — |
 | 多 RemoteHost 逗号列表 | ✅ 上游 | 🟡 Pro 默认化 | 🟡 | — |
-| 对称「每台都是 server」 | 📋 | 📋 | 🔴 | **[DECISION]** hub 选举 vs 全 mesh |
-| 长密钥配对 | 📋 | 🟢 | 🟡 | **UI-2 GUI 已落地**；wire/core 组密钥仍 Phase 3a |
-| 主界面「设备拓扑」 | 📋 | 🟡 | 🟡 | **已冻结**：主窗+布局页 · `UI_PLUGIN_ARCHITECTURE` |
-| 任意机作键鼠 primary | 📋 | 📋 | 🔴 | 依赖 3b + `IInputRouter` |
+| 对称「每台 listen + dial」 | 🟡 | 🟡 | 🟡 | **USER_GOALS G2**；脚手架 + 3b-α GUI outbound 已有；core 闭环进行中 |
+| 长密钥配对 | 🟡 GUI ✅ | 🟡 core | 🟡 | **USER_GOALS G5**；core 组密钥校验可后补，不挡 G1 |
+| 主界面「设备拓扑」 | ✅ UI-1b | — | — | **USER_GOALS G3** |
+| 任意机作键鼠 primary | — | — | 🔧 | **USER_GOALS G1**；`IInputRouter` + Server 待接 |
 | client↔client 文件中继 | 📋 | 📋 | 🔴 | `clipboard_lazy_transfer` 未定义 |
 | Linux 文件端口 | 🟡 Phase 2 | 🟡 | 🟡 | 独立 Phase 2 |
 
@@ -59,4 +59,4 @@ flowchart LR
   P3a --> P3b
 ```
 
-**Agent 默认**：在用户确认主界面方案前，**只做 P1A/P1B，不改 `MainWindow` 布局范式**。
+**Agent 默认**：按 `USER_GOALS.md` §6 推进 **G1/G2**；P1 剪贴板与 mesh **并行**。

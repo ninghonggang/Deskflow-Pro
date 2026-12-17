@@ -690,6 +690,8 @@ void CoreProcess::onCoreIpcMessageReceived(const QString &command, const QString
     Q_EMIT peerFingerprint(args);
   } else if (command == "missingKeyboardLayouts") {
     Q_EMIT missingKeyboardLayouts(args);
+  } else if (command == "activeComputer") {
+    Q_EMIT activeComputerChanged(args);
   } else if (command == "clipboardSending") {
     bool ok = false;
     const auto bytes = args.section(',', 0, 0).toLongLong(&ok);

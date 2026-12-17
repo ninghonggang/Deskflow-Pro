@@ -121,6 +121,24 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   ipc/CoreIpc.h
   ipc/CoreIpcServer.cpp
   ipc/CoreIpcServer.h
+  mesh/IInputRouter.h
+  mesh/IMeshConnectionStrategy.h
+  mesh/INodeRegistry.h
+  mesh/LocalInputRouter.cpp
+  mesh/LocalInputRouter.h
+  mesh/MeshRuntime.cpp
+  mesh/MeshRuntime.h
+  mesh/MeshOrchestrator.cpp
+  mesh/MeshOrchestrator.h
+  mesh/MeshTypes.h
+  mesh/StaticNodeRegistry.cpp
+  mesh/StaticNodeRegistry.h
+  mesh/StarHubStrategy.cpp
+  mesh/StarHubStrategy.h
+  mesh/SymmetricListenAndDialStrategy.cpp
+  mesh/SymmetricListenAndDialStrategy.h
+  pairing/PairingGroupKey.cpp
+  pairing/PairingGroupKey.h
 )
 
 target_link_libraries(${lib_name}

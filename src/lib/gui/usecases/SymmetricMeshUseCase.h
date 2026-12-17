@@ -1,0 +1,35 @@
+/*
+ * Deskflow-Pro
+ * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ */
+
+#pragma once
+
+#include "config/ServerConfig.h"
+#include "deskflow/mesh/MeshTypes.h"
+
+#include <QString>
+
+namespace deskflow::gui {
+class CoreProcess;
+class MeshOutboundProcess;
+} // namespace deskflow::gui
+
+namespace deskflow::gui::usecases {
+
+class SymmetricMeshUseCase
+{
+public:
+  [[nodiscard]] static bool isEnabled();
+  /** G2: server mode + peer in layout grid before core start. */
+  static void prepareSymmetricStart(deskflow::gui::CoreProcess &coreProcess, ServerConfig &serverConfig);
+  [[nodiscard]] static deskflow::mesh::MeshRuntimePlan currentPlan();
+  /** When mesh is on, primary core should always listen (server). */
+  static void applyPrimaryServerMode(deskflow::gui::CoreProcess &coreProcess);
+  /** Writes an isolated ini for the outbound client core instance. */
+  [[nodiscard]] static QString writeOutboundClientSettings(const QString &peerHost);
+  static void startOutboundIfNeeded(deskflow::gui::CoreProcess &primaryCore, deskflow::gui::MeshOutboundProcess &outbound);
+  static void stopOutbound(deskflow::gui::MeshOutboundProcess &outbound);
+};
+
+} // namespace deskflow::gui::usecases

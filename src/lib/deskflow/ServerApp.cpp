@@ -19,6 +19,7 @@
 #include "deskflow/DisplayException.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/mesh/MeshRuntime.h"
 #include "net/SocketException.h"
 #include "net/SocketMultiplexer.h"
 #include "net/TCPSocketFactory.h"
@@ -490,8 +491,8 @@ Server *ServerApp::openServer(ServerConfig &config, PrimaryClient *primaryClient
 {
   auto *server = new Server(config, primaryClient, m_serverComputer, getEvents());
   try {
-    getEvents()->addHandler(EventTypes::ServerComputerSwitched, server, [this](const auto &) {
-      handleComputerSwitched();
+    getEvents()->addHandler(EventTypes::ServerComputerSwitched, server, [this](const auto &e) {
+      handleComputerSwitched(e);
     });
 
   } catch (std::bad_alloc &ba) {
@@ -502,9 +503,15 @@ Server *ServerApp::openServer(ServerConfig &config, PrimaryClient *primaryClient
   return server;
 }
 
-void ServerApp::handleComputerSwitched() const
+void ServerApp::handleComputerSwitched(const Event &event) const
 {
-  // do nothing
+  const auto *info = static_cast<const Server::SwitchToComputerInfo *>(event.getData());
+  if (info == nullptr) {
+    return;
+  }
+  const auto screen = QString::fromStdString(info->m_computer);
+  deskflow::mesh::notifyActiveScreenFromCore(screen);
+  ipcSendToClient(QStringLiteral("activeComputer"), screen);
 }
 
 std::unique_ptr<ISocketFactory> ServerApp::getSocketFactory() const

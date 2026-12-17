@@ -1,45 +1,45 @@
 ---
-description: Deskflow-Pro 设计与技术决策须用户确认；设计先于实现
+description: Deskflow-Pro 以 USER_GOALS 为唯一产品闸门；设计文档服务于实现
 alwaysApply: true
 ---
 
-# Deskflow-Pro 设计治理（强制）
+# Deskflow-Pro 设计治理
 
-## 决策权
+## 唯一产品闸门
 
-- **设计方向**（产品范围、主界面信息架构、多机拓扑用户体验、视觉风格）与 **技术方向**（协议是否改、是否引入新传输层、是否 QML/非 Qt Widgets）的**关键点必须由用户确认**后，方可写入「已冻结」设计章节或开工实现。
-- **已冻结（2026-12-17，勿擅自推翻）**：主窗+独立屏幕布局页、品牌色 B、`LongKeyPairingStrategy`、对称 mesh 方向、UI/连接域端口+插件化（见 `UI_PLUGIN_ARCHITECTURE.md`）。
-- Agent **不得**擅自变更上述冻结项；其余（密钥轮换、布局 profile、hub 选举细节）须用户确认。
-- 未确认项在设计文档中标记 **`[DECISION: 待用户确认]`**，实现时按 **最小占位 / 不改行为** 处理。
+- **实施真源**：`docs/design/USER_GOALS.md`（G1–G8）。用户目标已确认，Agent **直接编码推进 G1/G2**，不得以 Phase、矩阵、对话里的「待确认」为由停步。
+- **冲突时**：`USER_GOALS.md` > `docs/design/README.md` 冻结表 > 产品/架构 **草案** 段落。草案中的 `[DECISION: 待用户确认]` **对 Agent 无效**，除非 `USER_GOALS.md` §4 Out of scope。
 
-## 文档真源（开发前必读）
+## 已定型（勿擅自推翻）
+
+主窗 + 独立屏幕布局页、品牌色 B、长密钥配对、`SymmetricListenAndDialStrategy` 方向、Qt Widgets + 24800、DDD/静态策略插件（`UI_PLUGIN_ARCHITECTURE.md`）。
+
+## 文档阅读顺序（开发前）
 
 | 顺序 | 路径 |
 |------|------|
-| 1 | `docs/design/README.md`（索引与冻结状态） |
-| 2 | `docs/design/DESKFLOW_PRO_PRODUCT_DESIGN.md`（产品 + 流程 + 可落地性） |
-| 3 | `docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md`（架构 §8 mesh） |
-| 4 | `docs/design/ui/MAIN_WINDOW_REDESIGN.md`（主界面线框与 Qt 落点） |
-| 5 | `.cursor/skills/deskflow-pro-development/SKILL.md`（编码边界） |
+| 1 | `docs/design/USER_GOALS.md` |
+| 2 | `docs/design/README.md` |
+| 3 | `docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md` §8 |
+| 4 | `docs/design/ui/MAIN_WINDOW_REDESIGN.md` |
+| 5 | `.cursor/skills/deskflow-pro-development/SKILL.md` |
 
-剪贴板行为：`docs/dev/clipboard_lazy_transfer.md`（**已确认**，非新设计）。
+剪贴板行为语义：`docs/dev/clipboard_lazy_transfer.md`。
 
-## 设计交付规范（对齐施耐利 AI Studio / MOMX DesignCraft 习惯）
+## Agent 禁止行为
 
-- **架构图 / 业务流程图**：Mermaid，放在 `docs/design/` 或 `docs/architecture/`。
-- **界面**：`docs/design/ui/` 内 ASCII 线框 + 可选 `docs/design/prototypes/*.html`（HTML 仅为 **效果图/评审**，非产品运行时）。
-- **可施工标准**：每屏有 **状态表、控件清单、与 `MainWindow.cpp` / Settings 的映射**；Phase 标注（1 / 3a / 3b）。
-- **设计审**：大块 UI/架构改动前，在对话中请用户确认「冻结段落」或更新 `docs/design/README.md` 的冻结表。
+- 再要求用户确认 **G1–G8** 或冻结表已有项。
+- 用「未完成 A1–A15」「未完成 3a」「设计评审」**阻止** mesh / 对等键鼠实现（A1–A15 与 mesh **并行回归**）。
+- 用「无冻结 UI」阻止 **已冻结** 主窗/布局增量；未在 USER_GOALS 的 UI 大饼勿擅自扩 scope。
+- 擅自改为 QML、MWB 双端口、或覆盖 Deskflow-TIS 安装。
 
-## 与外部技能包的关系
+## 允许行为
 
-- 可参考 `~/.cursor/skills/designcraft-guide`、`schnelle-ui-design` 的 **文档结构、线框、AI Studio handoff** 写法；**不**照搬 Web/shadcn 栈（本产品 GUI 为 **Qt Widgets**）。
-- MOMX 的 `momx-design-before-code` 精神等价：**无冻结 UI 规格，不改 `src/lib/gui/` 主流程**（紧急 bugfix 除外，且须说明）。
+- 为实现 G1/G2 修改 `src/lib/deskflow/`、`Server.cpp`/`ClientApp`、GUI UseCase、双 `deskflow-core` 实例。
+- 修订 skill / 矩阵 / 产品草案，使其与 `USER_GOALS.md` 一致。
+- 首期 Out of scope（多 profile、密钥轮换等）做占位或不做，**不问用户**。
 
-## Phase 与实现闸门
+## 交付规范（简）
 
-| Phase | 允许编码 |
-|-------|----------|
-| 1 剪贴板端口化 | A1–A15 验收闭环；GUI 仅 **已冻结** 的主界面增量 |
-| 3a 发现/配对 | 用户确认拓扑与配对 UX 后 |
-| 3b 对称 server+client | 3a 冻结 + 设计评审 |
+- 线框/效果图：`docs/design/ui/`、`docs/design/prototypes/`（HTML 非运行时）。
+- 大块 UI 变更应对照效果图 B；不必每次对话「冻结段落」——以 USER_GOALS 为准。

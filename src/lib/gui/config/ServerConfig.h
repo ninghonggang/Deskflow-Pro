@@ -56,6 +56,8 @@ public:
   QString configFile() const;
   bool useExternalConfig() const;
   void addClient(const QString &clientName);
+  /** Place peer in grid cell adjacent to local server (falls back to addClient). */
+  void addClientAdjacent(const QString &clientName, int deltaColumn, int deltaRow);
 
 private:
   void recall();

@@ -23,10 +23,10 @@ QLabel *makeSectionTitle(QWidget *parent, const QString &text)
   return label;
 }
 
-QLabel *makeTopologyNode(QWidget *parent, const QString &title, const QString &subtitle, bool primary)
+QLabel *makeTopologyNode(QWidget *parent, const QString &title, const QString &subtitle)
 {
   auto *node = new QLabel(parent);
-  node->setObjectName(primary ? QStringLiteral("lblProTopologyPrimary") : QStringLiteral("lblProTopologyPeer"));
+  node->setObjectName(QStringLiteral("lblProTopologyNode"));
   node->setAlignment(Qt::AlignCenter);
   node->setText(QStringLiteral("<b>%1</b><br><span style='color:#64748B;font-weight:400;font-size:12px'>%2</span>")
                     .arg(title.toHtmlEscaped(), subtitle.toHtmlEscaped()));
@@ -60,13 +60,21 @@ void ProConnectionPanelUseCase::applyTitleMeta(QLabel *label, const QString &scr
   label->setText(QObject::tr("本机 %1 · %2").arg(screenName, ipSummary));
 }
 
-void ProConnectionPanelUseCase::applyHeaderMeta(QLabel *label, bool inputFocusLocal, bool tlsEnabled)
+void ProConnectionPanelUseCase::applyHeaderMeta(QLabel *label, bool groupConnected, bool tlsEnabled,
+                                               const QString &activeScreenName)
 {
   if (!label) {
     return;
   }
-  const auto focus = inputFocusLocal ? QObject::tr("输入焦点：本机") : QObject::tr("输入焦点：对端");
-  label->setText(tlsEnabled ? QObject::tr("%1 · TLS").arg(focus) : focus);
+  QString line =
+      groupConnected ? QObject::tr("组内对等 · 已连接") : QObject::tr("组内对等 · 配对后越过屏幕边缘即可切换操作设备");
+  if (!activeScreenName.trimmed().isEmpty()) {
+    line += QObject::tr(" · 当前操作 %1").arg(activeScreenName.trimmed());
+  }
+  if (tlsEnabled) {
+    line += QStringLiteral(" · TLS");
+  }
+  label->setText(line);
 }
 
 void ProConnectionPanelUseCase::applyDiscoveryLine(QLabel *label, const QString &lastPeerHost, bool discoveryActive)
@@ -108,7 +116,7 @@ void ProConnectionPanelUseCase::rebuildTopology(QWidget *host, const QString &lo
   layout->addStretch();
 
   const auto platformLabel = deskflow::platform::isMac() ? QObject::tr("Mac") : QObject::tr("本机");
-  layout->addWidget(makeTopologyNode(host, platformLabel, localScreenName, true));
+  layout->addWidget(makeTopologyNode(host, platformLabel, localScreenName));
 
   int shown = 0;
   constexpr int kMaxPeerNodes = 4;
@@ -129,7 +137,7 @@ void ProConnectionPanelUseCase::rebuildTopology(QWidget *host, const QString &lo
     layout->addWidget(link, 0, Qt::AlignVCenter);
     const auto nodeTitle =
         peer.startsWith(QStringLiteral("DESKTOP"), Qt::CaseInsensitive) ? QObject::tr("Windows") : QObject::tr("组内设备");
-    layout->addWidget(makeTopologyNode(host, nodeTitle, peer, false));
+    layout->addWidget(makeTopologyNode(host, nodeTitle, peer));
   }
 
   layout->addStretch();

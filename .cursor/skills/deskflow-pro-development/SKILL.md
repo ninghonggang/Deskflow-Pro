@@ -9,10 +9,10 @@ description: >-
 
 ## 强制加载（用户约定）
 
-开发 Deskflow-Pro **必须**先阅读并遵守本 skill；实现过程中若规范与实情不符，可更新本 skill 或 `reference.md`，但**不得以方便为由绕过 skill 中的依赖规则、反模式与 Phase 边界**。
+开发 Deskflow-Pro **必须**先阅读并遵守本 skill；实现过程中若规范与实情不符，可更新本 skill 或 `reference.md`，但**不得以方便为由绕过 skill 中的依赖规则与反模式**。Phase 标签不阻碍 `USER_GOALS.md` G1/G2。
 
 权威架构：`docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md`。  
-产品设计/UI（须用户确认后冻结）：`docs/design/README.md`、`.cursor/rules/deskflow-pro-design-governance.mdc`。  
+产品目标真源：`docs/design/USER_GOALS.md`；索引 `docs/design/README.md`；治理 `.cursor/rules/deskflow-pro-design-governance.mdc`。  
 行为语义（懒传、验收用例）：`docs/dev/clipboard_lazy_transfer.md`、`docs/dev/AI_HANDOVER.md`。  
 Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `build-pro/`，勿覆盖 TIS）。
 
@@ -100,10 +100,10 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 - 新模块：`registerXxxClipboardModule()` + `createFilePort()`；禁止在用例层写 OS 分支。
 - `ServerApp::createComputer()` 仍可 `#if` 选 `IPlatformComputer`；**文件能力**只来自模块注册表。
 
-### Phase 3：动态插件（仅设计评审通过后）
+### Phase 3：动态插件（Out of scope 首期）
 
-- 共享 ABI 稳定的端口 vtable；独立 `.so`/`.dll`；签名与加载路径单独文档化。
-- **Phase 1 完成前禁止**引入动态加载，避免双重复杂度。
+- 共享 ABI 稳定的端口 vtable；独立 `.so`/`.dll`；见 `USER_GOALS.md` §4。
+- **动态 `dlopen` 首期不做**；与 G1/G2 mesh 无关。
 
 ### GUI / 连接 / 配对（与剪贴板并列）
 

@@ -78,10 +78,14 @@ PairingJoinResult LongKeyPairingStrategy::joinPeer(const PairingJoinRequest &req
     return result;
   }
 
+  Settings::setValue(Settings::Pairing::GroupKey, key);
   Settings::setValue(Settings::Pairing::LastPeerHost, request.peerAddress.trimmed());
   Settings::setValue(Settings::Pairing::LastPeerScreenName, request.peerScreenName.trimmed());
   Settings::setValue(Settings::Client::RemoteHost, request.peerAddress.trimmed());
   Settings::setValue(Settings::Pairing::StrategyId, strategyId());
+  if (!Settings::value(Settings::Pairing::SymmetricMeshEnabled).isValid()) {
+    Settings::setValue(Settings::Pairing::SymmetricMeshEnabled, true);
+  }
   Settings::save();
 
   result.ok = true;

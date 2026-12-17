@@ -42,8 +42,8 @@ void ScreenLayoutPresentation::apply(QDialog &dialog)
     );
     if (isClient) {
       text += QObject::tr(
-          "\n\n提示：组内多机相对位置通常在「输入源」电脑上配置（如 Mac）。"
-          "本机为客户端且网格里只有一台时，请在对端打开「屏幕布局」添加其它电脑；"
+          "\n\n提示：组内多机的相对位置需在已连接的一侧编辑网格（对称交付前常为带监听的一侧，如 Mac）。"
+          "本机网格里只有一台时，请在组内另一台打开「屏幕布局」添加电脑；"
           "Windows「扩展显示器」在 Deskflow 里对应增加一台 screen 名（拖入网格）。"
       );
     }

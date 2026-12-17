@@ -23,6 +23,9 @@
 #include "usecases/PairingUseCase.h"
 #include "usecases/ProConnectionPanelUseCase.h"
 #include "usecases/ScreenLayoutUseCase.h"
+#include "usecases/SymmetricMeshUseCase.h"
+
+#include "deskflow/mesh/MeshRuntime.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
@@ -313,7 +316,7 @@ void MainWindow::setupProMainWindow()
   m_btnProPeerAdd = new QPushButton(tr("+ 添加设备\n长密钥配对，组内设备平级加入"), panelConnection);
   m_btnProPeerAdd->setObjectName(QStringLiteral("btnProPeerAdd"));
   connect(m_btnProPeerAdd, &QPushButton::clicked, this, [this] {
-    deskflow::gui::usecases::PairingUseCase::open(this, m_coreProcess);
+    deskflow::gui::usecases::PairingUseCase::open(this, m_coreProcess, m_serverConfig);
   });
   connLayout->addWidget(connTitle);
   connLayout->addWidget(peerScrollHost, 1);
@@ -343,7 +346,7 @@ void MainWindow::setupProMainWindow()
   m_btnAddDevice = new QPushButton(tr("添加设备…"), toolbar);
   m_btnAddDevice->setObjectName(QStringLiteral("btnAddDevice"));
   connect(m_btnAddDevice, &QPushButton::clicked, this, [this] {
-    deskflow::gui::usecases::PairingUseCase::open(this, m_coreProcess);
+    deskflow::gui::usecases::PairingUseCase::open(this, m_coreProcess, m_serverConfig);
   });
 
   m_btnProSettings = new QPushButton(tr("设置…"), toolbar);
@@ -372,18 +375,18 @@ void MainWindow::setupProMainWindow()
 
   ui->_2->insertWidget(0, m_proShell);
 
-  auto *actInputLocal = new QAction(tr("本机作为组内输入源"), this);
-  connect(actInputLocal, &QAction::triggered, this, [this] { ui->rbModeServer->setChecked(true); });
-  auto *actInputRemote = new QAction(tr("使用对端键鼠"), this);
-  connect(actInputRemote, &QAction::triggered, this, [this] { ui->rbModeClient->setChecked(true); });
+  m_actMeshListenFallback = new QAction(tr("在组内发布本机屏幕（监听）…"), this);
+  connect(m_actMeshListenFallback, &QAction::triggered, this, [this] { ui->rbModeServer->setChecked(true); });
+  m_actMeshJoinFallback = new QAction(tr("加入组内对端…"), this);
+  connect(m_actMeshJoinFallback, &QAction::triggered, this, [this] { ui->rbModeClient->setChecked(true); });
   auto *actGroupRules = new QAction(tr("组内切换与热键…"), this);
   connect(actGroupRules, &QAction::triggered, this, [this] { showConfigureServer(QString()); });
-  auto *actGroupConnect = new QAction(tr("连接组内设备…"), this);
-  connect(actGroupConnect, &QAction::triggered, this, &MainWindow::showConfigureClient);
-  m_menuEdit->insertAction(m_actionSettings, actInputRemote);
-  m_menuEdit->insertAction(m_actionSettings, actInputLocal);
+  m_actMeshConnectFallback = new QAction(tr("连接组内设备…"), this);
+  connect(m_actMeshConnectFallback, &QAction::triggered, this, &MainWindow::showConfigureClient);
+  m_menuEdit->insertAction(m_actionSettings, m_actMeshJoinFallback);
+  m_menuEdit->insertAction(m_actionSettings, m_actMeshListenFallback);
   m_menuEdit->insertSeparator(m_actionSettings);
-  m_menuEdit->insertAction(m_actionSettings, actGroupConnect);
+  m_menuEdit->insertAction(m_actionSettings, m_actMeshConnectFallback);
   m_menuEdit->insertAction(m_actionSettings, actGroupRules);
 
   setMinimumSize(880, 420);
@@ -468,8 +471,12 @@ void MainWindow::refreshProConnectionUi()
   const auto ips = ui->lblIpAddresses->text();
   deskflow::gui::usecases::ProConnectionPanelUseCase::applyTitleMeta(m_lblProTitleMeta, screenName, ips);
 
-  const bool inputLocal = m_coreProcess.mode() != CoreMode::Client || !m_coreProcess.isStarted();
-  deskflow::gui::usecases::ProConnectionPanelUseCase::applyHeaderMeta(m_lblProHeaderMeta, inputLocal, m_secureSocket);
+  const bool groupConnected =
+      m_coreProcess.isStarted() &&
+      (m_coreProcess.connectionState() == ConnectionState::Connected || m_meshOutbound.isRunning());
+  deskflow::gui::usecases::ProConnectionPanelUseCase::applyHeaderMeta(
+      m_lblProHeaderMeta, groupConnected, m_secureSocket, m_meshActiveScreen
+  );
 
   deskflow::gui::usecases::ConnectionDashboardViewModel model;
   model.state = m_coreProcess.connectionState();
@@ -492,6 +499,17 @@ void MainWindow::refreshProConnectionUi()
   deskflow::gui::usecases::ProConnectionPanelUseCase::applyDiscoveryLine(
       m_lblDiscoveryMeta, lastHost, m_discoveryUiActive
   );
+
+  const bool mesh = deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled();
+  if (m_actMeshListenFallback) {
+    m_actMeshListenFallback->setVisible(!mesh);
+  }
+  if (m_actMeshJoinFallback) {
+    m_actMeshJoinFallback->setVisible(!mesh);
+  }
+  if (m_actMeshConnectFallback) {
+    m_actMeshConnectFallback->setVisible(!mesh);
+  }
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -508,6 +526,12 @@ void MainWindow::connectSlots()
 
   connect(&m_coreProcess, &CoreProcess::error, this, &MainWindow::coreProcessError);
   connect(&m_coreProcess, &CoreProcess::logLine, this, &MainWindow::handleLogLine);
+  connect(&m_meshOutbound, &MeshOutboundProcess::logLine, this, &MainWindow::handleLogLine);
+  connect(&m_coreProcess, &CoreProcess::activeComputerChanged, this, [this](const QString &name) {
+    m_meshActiveScreen = name;
+    deskflow::mesh::runtimeInputRouter().onActiveScreenChanged(name);
+    refreshProConnectionUi();
+  });
   connect(
       &m_coreProcess, &CoreProcess::processStateChanged, this, &MainWindow::coreProcessStateChanged,
       Qt::QueuedConnection
@@ -676,6 +700,9 @@ void MainWindow::serverConfigSaving()
 {
   m_serverConfig.commit();
   refreshProConnectionUi();
+  if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() && m_coreProcess.isStarted()) {
+    m_coreProcess.restart();
+  }
 }
 
 void MainWindow::trayIconActivated(QSystemTrayIcon::ActivationReason reason)
@@ -709,6 +736,16 @@ void MainWindow::coreProcessError(CoreProcess::Error error)
 
 void MainWindow::startCore()
 {
+  deskflow::gui::usecases::SymmetricMeshUseCase::prepareSymmetricStart(m_coreProcess, m_serverConfig);
+  if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
+    QSignalBlocker serverBlocker(ui->rbModeServer);
+    QSignalBlocker clientBlocker(ui->rbModeClient);
+    ui->rbModeServer->setChecked(true);
+    ui->rbModeClient->setChecked(false);
+    m_coreProcess.setMode(CoreMode::Server);
+    Settings::setValue(Settings::Core::CoreMode, Settings::CoreMode::Server);
+  }
+
   // No Mode Set
   if (m_coreProcess.mode() == CoreMode::None) {
     qDebug().noquote() << "skipping core start, no mode set";
@@ -738,6 +775,7 @@ void MainWindow::startCore()
 void MainWindow::stopCore()
 {
   qDebug() << "stopping core process";
+  deskflow::gui::usecases::SymmetricMeshUseCase::stopOutbound(m_meshOutbound);
   m_coreProcess.stop();
   m_actionStartCore->setVisible(true);
   m_actionRestartCore->setVisible(false);
@@ -1036,6 +1074,14 @@ void MainWindow::applyConfig()
     m_serverStartSuggestedIP = ip;
   }
 
+  deskflow::gui::usecases::SymmetricMeshUseCase::prepareSymmetricStart(m_coreProcess, m_serverConfig);
+  if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
+    QSignalBlocker serverBlocker(ui->rbModeServer);
+    QSignalBlocker clientBlocker(ui->rbModeClient);
+    ui->rbModeServer->setChecked(true);
+    ui->rbModeClient->setChecked(false);
+  }
+
   coreModeToggled(true);
 }
 
@@ -1281,6 +1327,11 @@ void MainWindow::coreProcessStateChanged(ProcessState state)
       messages::showFirstServerStartMessage(this);
       Settings::setValue(Settings::Gui::ShownServerFirstStartMessage, true);
     }
+    deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
+  }
+
+  if (state == Stopped) {
+    deskflow::gui::usecases::SymmetricMeshUseCase::stopOutbound(m_meshOutbound);
   }
 
   if (state == Started || state == Starting || state == RetryPending) {

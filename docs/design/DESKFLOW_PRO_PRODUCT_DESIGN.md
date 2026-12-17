@@ -115,9 +115,9 @@ flowchart LR
 
 | 主题 | 结论 |
 |------|------|
-| Phase 1 剪贴板 + 部署 | ✅ 可继续 `pro-test` / A1–A15；与主界面改版 **可并行** 但 UI 大改需冻结 |
-| 主界面 Qt 重设计 | 🟡 线框与映射已写；**布局范式待用户选**（见 Ask） |
-| Phase 3 mesh | 🔴 仅架构草案；**hub / 配对 / 是否改线协议** 待确认 |
+| Phase 1 剪贴板 + 部署 | ✅ `pro-test` / A1–A15 与 mesh **并行** |
+| 主界面 Qt 重设计 | ✅ 已冻结，见 `USER_GOALS.md` G3/G4 |
+| Phase 3 mesh | 🟡 按 `USER_GOALS.md` G1/G2 实施；hub 首期=字典序最小 screen 名 |
 | AI Studio HTML 效果图 | ✅ 作评审；`prototypes/main-window-preview.html` |
 | 照搬 MWB 双端口 15100/15101 | 🔴 **不建议** Agent 擅自做；与 24800 生态冲突 |
 
@@ -151,8 +151,9 @@ flowchart LR
 
 1. **主窗 + 独立屏幕布局页** — 是  
 2. **对称多机** — 是（core Phase 3b；GUI 先只读连接态）  
-3. **配对** — **长密钥**（MWB 式）  
-4. **视觉** — **方案 B** 品牌色  
-5. **实现** — DDD + 策略 + **可替换静态插件**（`docs/design/ui/UI_PLUGIN_ARCHITECTURE.md`）
+3. **对等键鼠** — 组内节点**不分主次**；在任意一台前用本机鼠标键盘即可操作组网内各 Deskflow-Pro（光标在哪台、哪台捕获，越界按屏幕布局路由；见架构 §8 `IInputRouter`）。**交付在 3b**；过渡拓扑仍可能单链路监听+接入。  
+4. **配对** — **长密钥**（MWB 式）  
+5. **视觉** — **方案 B** 品牌色  
+6. **实现** — DDD + 策略 + **可替换静态插件**（`docs/design/ui/UI_PLUGIN_ARCHITECTURE.md`）
 
 未冻结：密钥轮换是否首版、布局多 profile 是否首版。

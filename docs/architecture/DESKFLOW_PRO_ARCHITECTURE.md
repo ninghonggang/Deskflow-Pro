@@ -207,7 +207,7 @@ flowchart LR
 2. **3b 对称进程**：每台 `deskflow-core` 同时 server+client；hub 选举（静态配置 → 最低 screen 名 / 手动 pin）。
 3. **3c 全 mesh 剪贴板中继**：`FileClipSession` 支持 **非 primary 的 client↔client** 路径（架构 §2.1 第 5 点）。
 
-**与 Phase 1/2 边界**：未完成 A1–A15 **不得**上 3b/3c；3a 可与 **多地址发现** 单独交付。
+**与 Phase 1 关系**（2026-12-17 修订）：`USER_GOALS.md` G1/G2 **优先**；A1–A15 与 mesh 开发 **并行回归**，不得以 A1–A15 未完成而停止对等键鼠实现。3a 发现/组密钥可增强入组，**不阻塞** G1。
 
 ### 8.5 非目标（首版 mesh）
 

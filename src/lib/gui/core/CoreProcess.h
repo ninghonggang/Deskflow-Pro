@@ -110,6 +110,7 @@ Q_SIGNALS:
   //! A file transfer failed; \p direction is "sending" or "receiving",
   //! \p reason one of source_unavailable / verify_failed / timeout / disconnected / superseded / cancelled / failed.
   void clipboardFailed(const QString &peer, const QString &direction, const QString &reason);
+  void activeComputerChanged(const QString &screenName);
 
 private Q_SLOTS:
   void onProcessFinished(int exitCode, QProcess::ExitStatus);
