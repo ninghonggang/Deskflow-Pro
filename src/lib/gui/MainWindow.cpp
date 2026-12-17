@@ -471,9 +471,14 @@ void MainWindow::refreshProConnectionUi()
   const auto ips = ui->lblIpAddresses->text();
   deskflow::gui::usecases::ProConnectionPanelUseCase::applyTitleMeta(m_lblProTitleMeta, screenName, ips);
 
-  const bool groupConnected =
-      m_coreProcess.isStarted() &&
-      (m_coreProcess.connectionState() == ConnectionState::Connected || m_meshOutbound.isRunning());
+  const bool meshEnabled = deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled();
+  const bool groupConnected = meshEnabled
+                                  ? (m_coreProcess.isStarted() &&
+                                     (m_coreProcess.connectionState() == ConnectionState::Connected ||
+                                      m_coreProcess.connectionState() == ConnectionState::Listening) &&
+                                     m_meshOutbound.isPeerConnected())
+                                  : (m_coreProcess.isStarted() &&
+                                     m_coreProcess.connectionState() == ConnectionState::Connected);
   deskflow::gui::usecases::ProConnectionPanelUseCase::applyHeaderMeta(
       m_lblProHeaderMeta, groupConnected, m_secureSocket, m_meshActiveScreen
   );
@@ -486,6 +491,9 @@ void MainWindow::refreshProConnectionUi()
   model.connectedPeerCount =
       m_coreProcess.connectionState() == ConnectionState::Connected ? qMax(m_groupPeerNames.size(), topologyPeers.size())
                                                                     : topologyPeers.size();
+  model.symmetricMesh = meshEnabled;
+  model.meshOutboundRunning = m_meshOutbound.isRunning();
+  model.meshOutboundConnected = m_meshOutbound.isPeerConnected();
   deskflow::gui::usecases::ConnectionDashboardUseCase::apply(m_lblProConnectionBadge, model);
 
   deskflow::gui::usecases::ProConnectionPanelUseCase::rebuildTopology(m_topologyHost, screenName, topologyPeers);
@@ -500,15 +508,14 @@ void MainWindow::refreshProConnectionUi()
       m_lblDiscoveryMeta, lastHost, m_discoveryUiActive
   );
 
-  const bool mesh = deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled();
   if (m_actMeshListenFallback) {
-    m_actMeshListenFallback->setVisible(!mesh);
+    m_actMeshListenFallback->setVisible(!meshEnabled);
   }
   if (m_actMeshJoinFallback) {
-    m_actMeshJoinFallback->setVisible(!mesh);
+    m_actMeshJoinFallback->setVisible(!meshEnabled);
   }
   if (m_actMeshConnectFallback) {
-    m_actMeshConnectFallback->setVisible(!mesh);
+    m_actMeshConnectFallback->setVisible(!meshEnabled);
   }
 }
 
@@ -527,6 +534,7 @@ void MainWindow::connectSlots()
   connect(&m_coreProcess, &CoreProcess::error, this, &MainWindow::coreProcessError);
   connect(&m_coreProcess, &CoreProcess::logLine, this, &MainWindow::handleLogLine);
   connect(&m_meshOutbound, &MeshOutboundProcess::logLine, this, &MainWindow::handleLogLine);
+  connect(&m_meshOutbound, &MeshOutboundProcess::peerConnectionChanged, this, [this] { refreshProConnectionUi(); });
   connect(&m_coreProcess, &CoreProcess::activeComputerChanged, this, [this](const QString &name) {
     m_meshActiveScreen = name;
     deskflow::mesh::runtimeInputRouter().onActiveScreenChanged(name);
@@ -537,6 +545,11 @@ void MainWindow::connectSlots()
       Qt::QueuedConnection
   );
   connect(&m_coreProcess, &CoreProcess::connectionStateChanged, this, &MainWindow::coreConnectionStateChanged);
+  connect(&m_coreProcess, &CoreProcess::coreIpcConnected, this, [this] {
+    if (m_coreProcess.mode() == CoreMode::Server && m_coreProcess.isStarted()) {
+      deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
+    }
+  });
   connect(&m_coreProcess, &CoreProcess::secureSocket, this, &MainWindow::secureSocket);
   connect(
       &m_coreProcess, &CoreProcess::daemonIpcClientConnectionFailed, this, &MainWindow::daemonIpcClientConnectionFailed
@@ -1341,7 +1354,6 @@ void MainWindow::coreProcessStateChanged(ProcessState state)
       messages::showFirstServerStartMessage(this);
       Settings::setValue(Settings::Gui::ShownServerFirstStartMessage, true);
     }
-    deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
   }
 
   if (state == Stopped) {

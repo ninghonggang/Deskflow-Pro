@@ -9,12 +9,9 @@
 #include "config/ServerConfig.h"
 #include "core/CoreProcess.h"
 #include "core/MeshOutboundProcess.h"
-#include "usecases/MeshLayoutUseCase.h"
-#include "deskflow/mesh/LocalInputRouter.h"
-#include "deskflow/mesh/MeshOrchestrator.h"
-#include "deskflow/mesh/StaticNodeRegistry.h"
-#include "deskflow/mesh/SymmetricListenAndDialStrategy.h"
-#include "deskflow/pairing/PairingGroupKey.h"
+#include "ports/ITopologyPort.h"
+#include "deskflow/mesh/MeshGroupRegistryBuilder.h"
+#include "deskflow/mesh/MeshPlanService.h"
 
 #include <QDir>
 #include <QSettings>
@@ -24,43 +21,11 @@ namespace deskflow::gui::usecases {
 
 namespace {
 
-void migrateLegacyPeerFromClientSettings()
+QString meshOutboundSettingsPath()
 {
-  if (!Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed().isEmpty()) {
-    return;
-  }
-  const auto remote = Settings::value(Settings::Client::RemoteHost).toString().trimmed();
-  if (!remote.isEmpty()) {
-    Settings::setValue(Settings::Pairing::LastPeerHost, remote);
-    return;
-  }
-  const auto recent = Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
-  if (!recent.isEmpty()) {
-    Settings::setValue(Settings::Pairing::LastPeerHost, recent.first());
-  }
-}
-
-QString peerHostFromSettings()
-{
-  const auto paired = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
-  if (!paired.isEmpty()) {
-    return paired;
-  }
-  return Settings::value(Settings::Client::RemoteHost).toString().trimmed();
-}
-
-QString localScreenFromSettings()
-{
-  return Settings::value(Settings::Core::ComputerName).toString();
-}
-
-QString peerScreenFromSettings()
-{
-  const auto paired = Settings::value(Settings::Pairing::LastPeerScreenName).toString().trimmed();
-  if (!paired.isEmpty()) {
-    return paired;
-  }
-  return QString();
+  const auto dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+  QDir().mkpath(dir);
+  return dir + QStringLiteral("/mesh-outbound-client.ini");
 }
 
 void copySecurityAndIdentity(QSettings &dest, const QSettings &src)
@@ -76,49 +41,25 @@ void copySecurityAndIdentity(QSettings &dest, const QSettings &src)
   }
 }
 
-QString meshOutboundSettingsPath()
+QString peerScreenFromSettings()
 {
-  const auto dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-  QDir().mkpath(dir);
-  return dir + QStringLiteral("/mesh-outbound-client.ini");
+  const auto registry = deskflow::mesh::MeshGroupRegistryBuilder::buildFromSettings();
+  if (!registry.groupPeers().isEmpty()) {
+    return registry.groupPeers().first().screenName;
+  }
+  return {};
 }
 
 } // namespace
 
 bool SymmetricMeshUseCase::isEnabled()
 {
-  const auto meshFlag = Settings::value(Settings::Pairing::SymmetricMeshEnabled);
-  if (meshFlag.isValid() && !meshFlag.toBool()) {
-    return false;
-  }
-
-  migrateLegacyPeerFromClientSettings();
-
-  const bool pairedGroup = deskflow::pairing::hasConfiguredGroupKey();
-  if (pairedGroup && (!Settings::value(Settings::Pairing::SymmetricMeshEnabled).isValid())) {
-    Settings::setValue(Settings::Pairing::SymmetricMeshEnabled, true);
-  }
-
-  return pairedGroup || !peerHostFromSettings().isEmpty();
+  return deskflow::mesh::MeshPlanService::isMeshGroupConfigured();
 }
 
 deskflow::mesh::MeshRuntimePlan SymmetricMeshUseCase::currentPlan()
 {
-  if (!isEnabled()) {
-    return {};
-  }
-
-  const auto peerHost = peerHostFromSettings();
-  const auto peerScreen = peerScreenFromSettings().isEmpty() ? peerHost : peerScreenFromSettings();
-
-  deskflow::mesh::StaticNodeRegistry registry(
-      localScreenFromSettings(),
-      {deskflow::mesh::MeshPeerEndpoint{peerScreen, peerHost, deskflow::mesh::kDefaultDeskflowPort}}
-  );
-  deskflow::mesh::SymmetricListenAndDialStrategy strategy;
-  deskflow::mesh::LocalInputRouter router(localScreenFromSettings());
-  deskflow::mesh::MeshOrchestrator orchestrator(strategy, registry, router);
-  return orchestrator.runtimePlan();
+  return deskflow::mesh::MeshPlanService::runtimePlan();
 }
 
 void SymmetricMeshUseCase::applyPrimaryServerMode(deskflow::gui::CoreProcess &coreProcess)
@@ -138,11 +79,10 @@ void SymmetricMeshUseCase::prepareSymmetricStart(deskflow::gui::CoreProcess &cor
   }
 
   applyPrimaryServerMode(coreProcess);
-  // Primary core listens; outbound client dials the peer (symmetric mesh).
   Settings::setValue(Settings::Client::AutoServerDiscovery, false);
 
   const auto peerScreen = peerScreenFromSettings();
-  if (MeshLayoutUseCase::ensurePeerInGrid(serverConfig, peerScreen)) {
+  if (deskflow::gui::ports::topologyPort().ensurePeerInServerGrid(serverConfig, peerScreen)) {
     serverConfig.commit();
     Settings::save();
     qInfo("mesh layout: added peer %s to server grid", qPrintable(peerScreen));

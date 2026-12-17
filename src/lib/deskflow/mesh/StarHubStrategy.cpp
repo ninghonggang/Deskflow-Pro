@@ -11,6 +11,11 @@ StarHubStrategy::StarHubStrategy(QString hubScreenName) : m_hubScreenName(std::m
 {
 }
 
+QString StarHubStrategy::strategyId() const
+{
+  return QStringLiteral("star-hub");
+}
+
 MeshRuntimePlan StarHubStrategy::buildPlan(const INodeRegistry &registry) const
 {
   MeshRuntimePlan plan;

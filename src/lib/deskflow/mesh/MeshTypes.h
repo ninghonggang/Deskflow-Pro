@@ -19,6 +19,8 @@ struct MeshPeerEndpoint
   QString screenName;
   QString host;
   quint16 port = kDefaultDeskflowPort;
+  /** Host-level stable id (catalog handshake); empty until known (M1). */
+  QString stableId;
 };
 
 /** One outbound TCP link the local GUI/core should maintain toward a group peer. */

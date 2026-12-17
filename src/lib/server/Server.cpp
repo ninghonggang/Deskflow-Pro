@@ -314,12 +314,23 @@ void Server::adoptClient(BaseClientProxy *client)
     return;
   }
 
-  // add client to client list
+  // add client to client list (replace stale socket for same screen name — symmetric mesh outbound)
   if (!addClient(client)) {
-    // can only have one computer with a given name at any given time
-    LOG_WARN("a client with name \"%s\" is already connected", getName(client).c_str());
-    closeClient(client, kMsgEBusy);
-    return;
+    const std::string name = getName(client);
+    const auto existing = m_clients.find(name);
+    if (existing != m_clients.end()) {
+      LOG_WARN("replacing stale client connection for \"%s\"", name.c_str());
+      closeClient(existing->second, kMsgEUnknown);
+      if (!addClient(client)) {
+        LOG_WARN("failed to adopt client \"%s\" after replacing stale connection", name.c_str());
+        closeClient(client, kMsgEBusy);
+        return;
+      }
+    } else {
+      LOG_WARN("a client with name \"%s\" is already connected", name.c_str());
+      closeClient(client, kMsgEBusy);
+      return;
+    }
   }
   LOG_DEBUG("client \"%s\" has connected", getName(client).c_str());
   ipcSendConnectionState(deskflow::core::ConnectionState::Connected);

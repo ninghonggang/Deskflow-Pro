@@ -100,12 +100,18 @@ flowchart TB
 
 ### 3.5 对称连接 `IMeshConnectionStrategy`（Phase 3b）
 
+| 实现 | strategyId | 说明 |
+|------|------------|------|
+| `SymmetricListenAndDialStrategy` | `symmetric-listen-dial` | 每台 24800 listen + 对组内 peer outbound（默认） |
+| `StarHubStrategy`（经 Registry 包装） | `star-hub` | 单 hub listen + 非 hub outbound（降级） |
+
+注册：`MeshConnectionStrategyRegistry`（与 `PairingModuleRegistry` 同型）；计划由 `MeshPlanService` 组装；GUI **`SymmetricMeshUseCase` 不 new 具体策略**。
+
+### 3.6 拓扑 `ITopologyPort`
+
 | 实现 | 说明 |
 |------|------|
-| `SymmetricListenAndDialStrategy` | 每台 24800 listen + 对组内 peer outbound（用户已选对称） |
-| `StarHubStrategy` | 保留作降级/测试 |
-
-由 `MeshOrchestrator`（core 侧，非 GUI）选择；GUI 只读 `IConnectionStatusPort`。
+| `ServerConfigTopologyPort` | `ensurePeerInServerGrid` → `ServerConfig` links（bootstrap，W-02 后接 `ILayoutStore`） |
 
 ---
 

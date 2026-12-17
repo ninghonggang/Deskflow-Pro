@@ -50,9 +50,13 @@ HEAD_SHA="$(git rev-parse HEAD)"
 CUR_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 [ "$CUR_BRANCH" = "$BRANCH" ] || die "current branch is '$CUR_BRANCH', expected '$BRANCH'"
 if [ -n "$(git status --porcelain -- src)" ]; then
-  die "uncommitted changes under src/ — commit them before deploying (CI builds the pushed commit)"
+  if [ "${DESKFLOW_ALLOW_DIRTY_SRC:-0}" != 1 ]; then
+    die "uncommitted changes under src/ — commit them before deploying (CI builds the pushed commit), or set DESKFLOW_ALLOW_DIRTY_SRC=1"
+  fi
+  log "WARNING: dirty src/ — Windows CI will still build the pushed commit, not local edits"
 fi
-log "branch=$CUR_BRANCH head=$HEAD_SHA"
+eval "$(bash "$ROOT/tools/ai/build-fingerprint.sh" --export)"
+log "branch=$CUR_BRANCH head=$HEAD_SHA fingerprint=${DESKFLOW_BUILD_SHA_SHORT} dirty=${DESKFLOW_BUILD_DIRTY}"
 
 if ! lsof -nP -iTCP:24800 -sTCP:LISTEN >/dev/null 2>&1; then
   log "Mac is not listening on 24800 — trying tools/ai/pro-mac-start.sh"

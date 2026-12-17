@@ -28,7 +28,8 @@
 - 与 Windows 客户端在同一局域网（能 ssh 通，用户 `nhg`；密码默认内置在脚本里，可用 `DESKFLOW_WIN_PASS=...` 覆盖）。
 - **Windows IP（DHCP）**：不要记死某个地址。`tools/ai/win-deploy.sh` / `logs.sh` 在未设置 `DESKFLOW_WIN_HOST` 时，会从本机 `deskflow-core server` 的 **ESTABLISHED** 连接用 `tools/ai/resolve-win-host.sh`（`lsof`）解析对端 IP；也可 `bash tools/ai/resolve-win-host.sh --print`。历史台账见上级目录 `001-Deskflow/CLIENTS.md`。日志里的 `accepted client connection` 通常**不带 IP**，以 TCP 对端为准。
 - Windows 上存在计划任务 `deskflowcore` / `deskflowgui`，且 `C:\Program Files\Deskflow\` 可写（脚本用它们重启两端进程）。
-- 已 push 到 `origin main`（`ninghonggang/Deskflow-Pro`）；CI 只构建**已推送的 commit**，所以工作区 `src/` 的改动必须先 commit。`win-deploy.sh` 会在检测到 `src/` 有未提交改动时直接报错退出。
+- 已 push 到 `origin/main`（`ninghonggang/Deskflow-Pro`）；CI 只构建**已推送的 commit**，所以工作区 `src/` 的改动须先 commit。`win-deploy.sh` 在 `src/` 脏时默认退出；仅诊断时可 `DESKFLOW_ALLOW_DIRTY_SRC=1`（Windows 仍跑远端 CI 产物，不是本地未提交代码）。
+- **同版本核对（R1-1）**：`pro-deploy.sh` 在 Mac 写入 `/Applications/Deskflow-Pro.app/Contents/Resources/build-fingerprint.txt`（`DESKFLOW_BUILD_SHA*`）；部署后 Mac/Win 日志与脚本输出的 **12 位 SHA** 须与本次 push 的 `HEAD` 一致。`bash tools/ai/build-fingerprint.sh` 可单独查看。
 - 命令行运行需要终端网络/文件权限（Cursor 若弹出命令审批，选择允许/always allow；沙箱模式可能拦 ssh，需切到普通终端模式）。
 
 典型 AI 工作流：
@@ -161,9 +162,25 @@ bash tools/ai/pro-test.sh          # 或 pro-deploy.sh（含安装 Pro.app）
 - Mac 侧关键日志（Win→Mac）：`file offer: … offered`、`installing lazy promise`、`registered … remote file(s) in memory`、⌘V 时 `⌘V with a pending remote file offer`、`primary pasted, fetching`、`fulfilled paste with … file URL(s)`；勿再期望跨屏时的 `provideDataForType`（已废弃）。过期请求 `asked for stale offer`。
 - Windows 侧关键日志：`file promise: registered delayed CF_HDROP`、`WM_RENDERFORMAT format=15`、`render request without a paste, keeping the offer`（被门控拒）、`paste requested ... fetching`、`rendered N file(s), SetClipboardData=...`（放行成功）、`cancelled by peer ... reason=`（`Superseded=1` 表示被新剪贴板覆盖）。
 
+### 5.4 对称 mesh（G1/G2）故障树
+
+规格：`docs/design/MESH_PRODUCT_SPEC.md`；**任务状态**：`docs/design/MESH_DEVELOPMENT_TRACKER.md`（Release **R1**、Epic M0/M1）；验收口径：`MESH_IMPLEMENTATION_TASKS.md`。
+
+| 现象 | 优先检查 |
+|------|----------|
+| 双端「等待客户端」、无法跨屏 | 每机是否 **2× deskflow-core**（server + mesh-outbound）；`24800 LISTEN` |
+| Mac 出站一直「连接中」 | Win 是否在 Listen；`sshpass` 跑 `tools/ai/windows/restart-gui-mesh.ps1` |
+| `already connected` 抖动 | 同名 client 重复；待 **M0-4/M1-5** 顶替逻辑 |
+| `new client is unresponsive` | TLS 后 Hello 未完成；查两端 **core/gui 版本** 是否一致 → `win-deploy.sh` |
+| 布局越界无效 | 各机 `deskflow-server.conf` links 是否一致 → `bash tools/ai/sync-mesh-layout.sh`（过渡） |
+| IPC `version mismatch` | 重装 `/Applications/Deskflow-Pro.app` + `pro-mac-start.sh --restart` |
+
+日志：`bash tools/ai/logs.sh --grep 'already connected|has connected|unresponsive|mesh-out'`；Mac：`--mac`。
+
 ## 6. 接手要点 / 下一步
 
-1. **回归**：A4/A5/A3 中 Win→Mac 文件已于 2026-12-16 验收（§3.7）；若回退，先查 Mac 是否又往粘贴板写了 `public.file-url` provider（§13.5）。Win→Mac 若仍无反应，查 `adopting owner` + `installing lazy promise` + ⌘V 日志链（§13.1 竞态、§10.4 兑现路径）。若 Windows 粘贴仍失败：
+1. **Mesh 产品闭环（优先）**：按 `MESH_IMPLEMENTATION_TASKS.md` 完成 **M0** 真机签字，再 **M1→M2**。
+2. **回归**：A4/A5/A3 中 Win→Mac 文件已于 2026-12-16 验收（§3.7）；若回退，先查 Mac 是否又往粘贴板写了 `public.file-url` provider（§13.5）。Win→Mac 若仍无反应，查 `adopting owner` + `installing lazy promise` + ⌘V 日志链（§13.1 竞态、§10.4 兑现路径）。若 Windows 粘贴仍失败：
    - 看 `core-interactive.log` 是否有 `WM_RENDERFORMAT ... render request without a paste`（说明手势未被识别——检查是否装了旧二进制 `8cfffcfed`，旧版会打 `paste input hooks` 且鼠标卡）；
    - 若无任何 `WM_RENDERFORMAT`，看目标应用是否根本没请求 CF_HDROP（用 `IsClipboardFormatAvailable`/简单程序验证）；
    - 若出现 `rendered N file(s)` 而 Mac 没收到 `CFET`，查网络/协议版本协商（`minor>=9`）与 `ServerProxy1_9::fetchFilePathsFor` 日志。

@@ -204,10 +204,12 @@ flowchart LR
 **实现分期**（Phase 3 子阶段）：
 
 1. **3a 发现/配对**：组密钥、mDNS、server 列表双向刷新；仍单 logical server（一台 elected hub）。
-2. **3b 对称进程**：每台 `deskflow-core` 同时 server+client；hub 选举（静态配置 → 最低 screen 名 / 手动 pin）。
+2. **3b 对称进程**：每台 `deskflow-core` 同时 server+client；hub 选举（静态配置 → 最低 **stableId** / 手动 pin）；**产品级闭环**见 `docs/design/MESH_PRODUCT_SPEC.md`。
 3. **3c 全 mesh 剪贴板中继**：`FileClipSession` 支持 **非 primary 的 client↔client** 路径（架构 §2.1 第 5 点）。
 
 **与 Phase 1 关系**（2026-12-17 修订）：`USER_GOALS.md` G1/G2 **优先**；A1–A15 与 mesh 开发 **并行回归**，不得以 A1–A15 未完成而停止对等键鼠实现。3a 发现/组密钥可增强入组，**不阻塞** G1。
+
+**施工任务清单**：`docs/design/MESH_IMPLEMENTATION_TASKS.md`（Epic M0 连接闭环 → M1 stableId → M2 布局同步）。
 
 ### 8.5 非目标（首版 mesh）
 

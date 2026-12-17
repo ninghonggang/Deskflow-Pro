@@ -34,7 +34,7 @@
 | 线协议 | **TCP 24800**（首版不拆 ShareMouse 式第二输入端口） |
 | 发现 | UDP 24801 / 可选 mDNS；**同组密钥** 才组网 |
 | 对称实现路径 | 允许 **每机多个 deskflow-core**（`--new-instance`）→ 再收敛单进程双角色 |
-| 布局权威（hub 配置源） | **首期默认**：组成员中 **screen 名字典序最小** 的那台存 authoritative `ServerConfig`；对端同步为后续 3a 增强，**不阻塞 G1** |
+| 布局权威（hub 配置源） | **首期默认**：组成员中 **stableId 字典序最小**（迁移期兼容 screen 名）存 authoritative 布局；同步语义见 **`MESH_PRODUCT_SPEC.md` W-02**；M0 过渡可用手动 `sync-mesh-layout.sh` |
 | 代码结构 | 端口 + Strategy + UseCase（`UI_PLUGIN_ARCHITECTURE.md`）；**纪律是为了可改，不是不干活** |
 
 ---
@@ -65,10 +65,11 @@
 
 ## 6. 实施顺序（Agent 默认执行，无须再问）
 
-1. **闭环 G1/G2**：`IInputRouter` + Server 越界、双机对称启停、Mac↔Win 验收  
-2. **增强入组**：core 组密钥校验、`IDiscoveryTransport`（不挡 1）  
-3. **剪贴板回归**：`clipboard_lazy_transfer.md` A1–A15 与 1 并行  
-4. **3c**：非 primary 的 client↔client 文件中继（G7 完整多机剪贴板）
+1. **闭环 G1/G2（R1）**：`MESH_DEVELOPMENT_TRACKER` Epic **M0** → Release R1 verified  
+2. **W-01 / W-02**：Epic **M1** stableId → **M2** 布局同步（ShareMouse 级体验，非抄协议）  
+3. **增强入组**：core 组密钥校验、`IDiscoveryTransport`（与 M0 并行不挡 R1）  
+4. **剪贴板回归**：Epic **M5** + `clipboard_lazy_transfer.md` A1–A15  
+5. **3c**：非 primary client↔client 文件中继（G7）
 
 ---
 
@@ -80,9 +81,13 @@
 | G1 路由 | `Server` 切屏 → `MeshRuntime` / `IInputRouter` + IPC `activeComputer`；双机各 **Server+outbound** |
 | G4 布局 | `MeshLayoutUseCase` 镜像相邻格；配对/启动自动 `addClientAdjacent` |
 | G5 密钥 | GUI 长密钥；`PairingGroupKey` 读 settings；入组写入 `pairing/groupKey` |
-| G3 | 对称开启时隐藏「编辑」降级菜单 |
+| G3 | 对称开启时隐藏「编辑」降级菜单；Pro **入站/出站** 双徽章（见 `MESH_PRODUCT_SPEC.md` §6） |
 | G7 | 自动化：`tools/ai/pro-test.sh`（含剪贴板 + mesh 单测）；**A1–A15 真机** 仍建议双机抽测 |
 | 架构 §8 core 编排器 | `MeshOrchestrator` 在 **plan 层** + GUI 执行；未合并为单进程双角色 |
+| **G1/G2 真机闭环** | **进行中**：`MESH_DEVELOPMENT_TRACKER.md` §Release R1、Epic **M0** |
+| **架构（DDD/策略/插件）** | **MA 已完成**：`MESH_DEVELOPMENT_TRACKER.md` §Epic MA |
+| **ShareMouse 对齐** | `MESH_GLOBAL_PLAN.md` / `MESH_PRODUCT_SPEC.md`（情报：WorkBuddy `ShareMouse-Intel/`，非运行时） |
+| **任务状态** | **只维护** [`MESH_DEVELOPMENT_TRACKER.md`](./MESH_DEVELOPMENT_TRACKER.md) |
 
 ## 7. 效果图与线框（视觉真源）
 

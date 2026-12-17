@@ -137,6 +137,17 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/StarHubStrategy.h
   mesh/SymmetricListenAndDialStrategy.cpp
   mesh/SymmetricListenAndDialStrategy.h
+  mesh/MeshConnectionStrategyRegistry.cpp
+  mesh/MeshConnectionStrategyRegistry.h
+  mesh/MeshGroupRegistryBuilder.cpp
+  mesh/MeshGroupRegistryBuilder.h
+  mesh/MeshPlanService.cpp
+  mesh/MeshPlanService.h
+  mesh/IScreenIdentity.h
+  mesh/ScreenCatalogEntry.h
+  mesh/ScreenCatalogCodec.cpp
+  mesh/ScreenCatalogCodec.h
+  mesh/ScreenIdentityUtil.cpp
   pairing/PairingGroupKey.cpp
   pairing/PairingGroupKey.h
 )

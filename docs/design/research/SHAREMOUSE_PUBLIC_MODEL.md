@@ -2,7 +2,7 @@
 
 > **说明**：本文仅基于 [ShareMouse 官方文档/FAQ](https://www.sharemouse.com/doc/) 与 Deskflow 自有 `docs/dev/protocol_reference.md`。**不对** ShareMouse 安装包做反编译或逆向；商用闭源软件的逆向可能违反许可与当地法律。
 >
-> **对照研究（非产品真源）**：本机 `WorkBuddy/.../ShareMouse-Reverse/` 含 Monitor Manager（`MonMan`）、`updatemonitor:%@` / `sublayoutchanged` 等线命令字符串，用于理解「布局变更会广播到组内」；Pro 对称 mesh 当前仍用各机 `deskflow-server.conf` **手动/配对时补格**，尚未实现 ShareMouse 式实时 `updatemonitor` 同步。
+> **对照研究（非产品真源）**：本机 `WorkBuddy/.../ShareMouse-Reverse/` 与 `ShareMouse-Intel/`（`FACTS.md`、`GAP-ANALYSIS.md`）用于理解布局广播与稳定屏 ID；**实施规格**见 [`../MESH_PRODUCT_SPEC.md`](../MESH_PRODUCT_SPEC.md)，**任务**见 [`../MESH_IMPLEMENTATION_TASKS.md`](../MESH_IMPLEMENTATION_TASKS.md)。Pro 当前仍用各机 `deskflow-server.conf` **手动/配对时补格**，W-02 完成后由权威布局推送替代。
 
 ## 用户目标（已冻结）
 

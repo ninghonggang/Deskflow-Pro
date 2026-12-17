@@ -1172,6 +1172,28 @@ extern const char *const kMsgDSecureInputNotification;
  */
 extern const char *const kMsgDLanguageSynchronisation;
 
+/**
+ * @brief Physical screen catalog with stable IDs (mesh W-01)
+ *
+ * **Message Code**: `"DSCA"`
+ * **Direction**: Secondary → Primary
+ * **Format**: `"DSCA%2i"` then @em n times `"<stableId>%4i%4i%4i%4i%1i"`
+ * **Since**: Deskflow-Pro protocol 1.9 (mesh)
+ *
+ * Sent after HelloBack; entries use length-prefixed UTF-8 stableId strings.
+ * @see kMsgCScreenCatalogAck
+ */
+extern const char *const kMsgDScreenCatalog;
+
+/**
+ * @brief Acknowledge screen catalog
+ *
+ * **Message Code**: `"SCAK"`
+ * **Direction**: Primary → Secondary
+ * **Format**: `"SCAK%1i"` — @c 1 if accepted
+ */
+extern const char *const kMsgCScreenCatalogAck;
+
 /** @} */ // end of protocol_system group
 
 /** @} */ // end of protocol_data group

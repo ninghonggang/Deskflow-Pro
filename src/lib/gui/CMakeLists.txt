@@ -149,6 +149,8 @@ add_library(${target} STATIC
   pairing/PairingModuleRegistry.h
   ports/IPairingPort.cpp
   ports/IPairingPort.h
+  ports/ServerConfigTopologyPort.cpp
+  ports/ITopologyPort.h
   dialogs/PairingWizardDialog.cpp
   dialogs/PairingWizardDialog.h
 )

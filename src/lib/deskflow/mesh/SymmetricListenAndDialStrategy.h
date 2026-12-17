@@ -12,6 +12,7 @@ namespace deskflow::mesh {
 class SymmetricListenAndDialStrategy final : public IMeshConnectionStrategy
 {
 public:
+  [[nodiscard]] QString strategyId() const override;
   [[nodiscard]] MeshRuntimePlan buildPlan(const INodeRegistry &registry) const override;
 
 private:

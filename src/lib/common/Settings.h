@@ -110,6 +110,8 @@ public:
     inline static const auto LastPeerScreenName = QStringLiteral("pairing/lastPeerScreenName");
     /** Phase 3b-α: each node listens and dials peer (ShareMouse-style). Default on when peer host is set. */
     inline static const auto SymmetricMeshEnabled = QStringLiteral("pairing/symmetricMeshEnabled");
+    /** IMeshConnectionStrategy::strategyId(), e.g. symmetric-listen-dial / star-hub */
+    inline static const auto MeshConnectionStrategyId = QStringLiteral("pairing/meshConnectionStrategyId");
   };
   struct Server
   {
@@ -337,6 +339,7 @@ private:
     , Pairing::LastPeerHost
     , Pairing::LastPeerScreenName
     , Pairing::SymmetricMeshEnabled
+    , Pairing::MeshConnectionStrategyId
     , Server::ClipboardSizeLimit
     , Server::DefaultLockToComputerState
     , Server::DisableLockToComputer

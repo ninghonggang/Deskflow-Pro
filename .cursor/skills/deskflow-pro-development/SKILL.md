@@ -108,7 +108,8 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 ### GUI / 连接 / 配对（与剪贴板并列）
 
 - 主界面与配对：**已冻结** IA 与品牌色见 `docs/design/ui/MAIN_WINDOW_REDESIGN.md`；架构见 `docs/design/ui/UI_PLUGIN_ARCHITECTURE.md`。
-- **禁止写死**：配对、发现、主题、mesh 策略须为 **端口 + 可替换 Strategy/Module**（`IPairingPort`、`IDiscoveryTransport`、`IUiThemePort`、`IMeshConnectionStrategy`）。
+- **禁止写死**：配对、发现、主题、mesh 策略须为 **端口 + 可替换 Strategy/Module**（`IPairingPort`、`IDiscoveryTransport`、`IUiThemePort`、`MeshConnectionStrategyRegistry`）。
+- **Mesh 任务状态**：开发与 Agent 更新 `docs/design/MESH_DEVELOPMENT_TRACKER.md`（真源），验收口径见 `MESH_IMPLEMENTATION_TASKS.md`。
 - `MainWindow` / 布局对话框 **只调用应用层 UseCase**，不嵌入密钥生成、UDP、对称连接逻辑。
 
 ### 插件契约检查清单

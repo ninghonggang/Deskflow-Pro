@@ -1,0 +1,246 @@
+# Deskflow-Pro 对称 Mesh 产品规格（ShareMouse 能力对齐）
+
+> **状态**：**实施规格**（2026-12-17，复核后冻结段落）  
+> **效力**：在 **G1/G2** 实现细节上补充 `USER_GOALS.md`；与 `USER_GOALS.md` 冲突时以 USER_GOALS 为准。  
+> **外部情报**：WorkBuddy `ShareMouse-Intel/`（`FACTS.md`、`GAP-ANALYSIS.md`、`PROTOCOL.md`）仅作能力语义参考；**线协议仍用 Deskflow 24800 + 消息表**，不复刻 ShareMouse CRLF 文本命令。  
+> **禁止**：反编译 ShareMouse 安装包写入运行时；闭源逆向不作为产品真源（见 `research/SHAREMOUSE_PUBLIC_MODEL.md`）。
+
+---
+
+## 1. 复核结论（As-Built · 2026-12-17）
+
+### 1.1 已达成的能力
+
+| 项 | 证据 | 对应 G |
+|----|------|--------|
+| 对称 listen + outbound GUI | `SymmetricMeshUseCase`、`MeshOutboundProcess`（`--new-instance`） | G2 |
+| Mesh 计划层 | `MeshOrchestrator`、`MeshOrchestratorTests` | G2 |
+| **策略注册表** | `MeshConnectionStrategyRegistry`；`MeshPlanService` | G2 / 治理 |
+| **拓扑端口** | `ITopologyPort` / `ServerConfigTopologyPort` | G4 bootstrap |
+| Active primary 钩子 | `IInputRouter` / `LocalInputRouter`；`ServerApp` → `notifyActiveScreenFromCore` | G1（部分） |
+| 配对与密钥 | `PairingGroupKey`、`symmetricMeshEnabled`、`lastPeerHost` | G5 |
+| 主窗双路连接态（Pro） | `ConnectionDashboardUseCase` 入站/出站徽章；`MeshOutboundProcess::peerConnectionChanged` | G3 |
+| 入站同名顶替 | `Server::adoptClient` 替换 stale 同屏名连接 | G2 |
+| TLS | 现有 Deskflow 握手 | 领先 ShareMouse 明文默认（`SM-SEC-001`） |
+
+任务状态见 **[`MESH_DEVELOPMENT_TRACKER.md`](./MESH_DEVELOPMENT_TRACKER.md)**。
+
+### 1.2 阻断 G1 真机验收的缺口（必须先闭环）
+
+| # | 现象 | 根因（代码/运维） | 严重度 |
+|---|------|-------------------|--------|
+| B-01 | 两端底栏「等待客户端」、无法跨屏 | **入站**未出现稳定 barrier client（`client "…" has connected`） | P0 |
+| B-02 | `a client with name "…" is already connected` 抖动 | 双 core 同名 client；**代码已 screenName 顶替**（M0-4），待 R1 verified；长期靠 M1 stableId | P0→缓解 |
+| B-03 | `new client is unresponsive` | TLS 已建立，Hello/HelloBack 或 DINF 链路未完成（握手超时 `ClientProxyUnknown`） | P0 |
+| B-04 | mesh-outbound 未启或半瘫 | Mac **GUI/Core 版本不一致** → IPC mismatch；Win **未 deploy** 最新 GUI | P0 |
+| B-05 | Win 24800 间歇无 Listen | 运维杀 core、`startCoreWithGui` 缺失、或 GUI stop 主 core | P0 |
+| B-06 | 布局不一致仍试图切换 | 各机独立 `deskflow-server.conf`；`layoutAuthorityScreenName` **未消费**（仅选举，无同步） | P0（跨屏）/ P1（产品） |
+
+### 1.3 架构债务（须在 R2 前偿还）
+
+| 项 | 状态 | 跟踪 |
+|----|------|------|
+| `layoutAuthorityScreenName` 未消费 | `todo` | M2-4 |
+| 拓扑仅 bootstrap（`ITopologyPort`→`ServerConfig`） | `partial` | M2 替换为 `ILayoutStore` |
+| 无屏幕 stableId / `kMsgDScreenCatalog` | `todo` | M1 |
+| 顶替仅 screenName，非 stableId | `partial` | M1-5 |
+| 全局 `LocalInputRouter` 未绑多屏几何 | `todo` | M3-2 |
+| GUI 硬编码策略 | **已清** | MA-6（`MeshPlanService`） |
+
+---
+
+## 2. 产品目标（闭环定义）
+
+**G1/G2 产品级可用** = 在 **Mac + Windows 各装同版本 Deskflow-Pro**、**同组密钥**、**布局一致** 前提下：
+
+1. **入站**：每台 Server 日志出现对端屏名 **`has connected`**，且 **长时间不抖落**（无 B-02/B-03 循环）。
+2. **出站**：每台 mesh-outbound 日志 **`connected to server`**，UI **「出站已连接」**。
+3. **越界**：在 **任意一侧** 桌前，鼠标越过布局邻接边，日志 `switch` / `activeComputer` 变化，对端有输入注入。
+4. **剪贴板**：越界成功后 **文本** 双向粘贴不退化（回归 `clipboard_lazy_transfer.md` 子集）。
+5. **可运维**：`pro-mac-start.sh`、`win-deploy.sh`、`logs.sh --errors` 可复现诊断。
+
+首期 **不要求** ShareMouse 全 40 命令；**要求** 上列 5 条在双机稳定复现。
+
+---
+
+## 3. 能力优化清单（相对现状 · 已写入实施范围）
+
+### 3.1 P0 — 连接与运维（Epic M0）
+
+| ID | 优化项 | 设计要点 | 主要落点 |
+|----|--------|----------|----------|
+| O-01 | **同版本双端部署纪律** | Mac `build-pro` 安装包与 Win `win-deploy` 同源提交；禁止混跑不同 git 前缀 core/gui | `AI_HANDOVER.md`、`pro-deploy.sh` |
+| O-02 | **Client 身份与顶替** | screenName 顶替 **done**；stableId 顶替 **M1-5** | `Server.cpp` |
+| O-03 | **握手可观测 + 超时诊断** | mesh-out 独立日志级别、GUI 展示「入站/出站」与 StatusBar 一致 | `MeshOutboundProcess`、`StatusBar.cpp`、`ConnectionDashboardUseCase` |
+| O-04 | **Win 自启 Core** | `gui/startCoreWithGui=true`；禁用 orphan `deskflowcore` 计划任务（已脚本化） | `deploy-final.ps1` |
+| O-05 | **布局一致（过渡）** | 权威机导出 `deskflow-server.conf` links → `sync-mesh-layout.sh` **文档化为验收步骤**，直至 W-02 上线 | `tools/ai/sync-mesh-layout.sh` |
+
+### 3.2 P0 — 协议纪律（Epic M7 · W-07）
+
+| ID | 优化项 | 设计要点 |
+|----|--------|----------|
+| O-10 | 线协议定宽整数 | 新消息仅用 `qint32`/`quint32`/`quint16`；禁止 wire 层 `long`/`int`/`size_t`（对齐 `SM-PIT-001`） |
+| O-11 | 先登记后编码 | `docs/dev/protocol_reference.md` 先于 `ProtocolTypes.*` 变更 |
+
+### 3.3 P1 — 架构与体验
+
+| ID | 优化项 | 设计要点 |
+|----|--------|----------|
+| O-20 | **消费 layoutAuthority** | 权威节点推送布局（W-02），替代纯本地启发式 |
+| O-21 | **SwitchCondition 策略** | 角落/全屏/最大化（ShareMouse `SM-FEA-010/011` 语义） |
+| O-22 | **主机状态门闸** | 睡眠/锁屏时 `acceptsRemoteInput() == false`（W-03） |
+| O-23 | **Panic 键** | Esc / 可配置，夺回本地 primary（W-04） |
+| O-24 | **深色模式广播** | 只广播不代改 Win 系统主题（**D-04 默认 a**） |
+| O-25 | 单进程双角色收敛 | 保留 `--new-instance` 过渡，路线图收敛降低 TCC/IPC 成本 |
+
+### 3.4 保持领先（勿退步）
+
+- 组密钥 + TLS + 指纹（`PAIRING_AND_SECURITY.md`）
+- `ICapabilityRegistry` 与剪贴板懒传
+- DDD：业务不进 `Server.cpp` 深嵌套；新增用 **端口 + Strategy + UseCase**
+
+---
+
+## 4. 功能补充清单（ShareMouse → Deskflow-Pro）
+
+图例：✅已有 · 🔧本期要做 · 📋后续 · ⛔首期不做
+
+| GAP | ShareMouse 参考 | 首期 | 说明 |
+|-----|-----------------|------|------|
+| G-01 | `SM-CMD-010`~`020` 布局 | 🔧 **W-02** | 最大护城河；用 1.9 消息而非文本行 |
+| G-02 | `SM-CMD-014` stableId | 🔧 **W-01** | W-02 前置 |
+| G-03 | `SyncPCState_*` | 📋 W-03 | P1 |
+| G-04 | `synckbd` | ✅ | 已有 `kMsgDLanguageSynchronisation` |
+| G-05 | `godark` | 📋 W-05 | 广播为主 |
+| G-06 | `rc_*` | ⛔ **D-02 out of scope** | |
+| G-07 | Panic | 📋 W-04 | |
+| G-10 | ClbHotkey | ⛔ **D-01 首期不做** | 避免 Cmd+V 冲突 |
+| G-13 | 切换条件 | 📋 | `SwitchCondition` |
+| G-14~16 | manualswitch / monitorhk / autopos | 📋 | 布局成熟后 |
+| G-19~20 | 组密码 / TLS | ✅ | 领先 |
+
+---
+
+## 5. 核心设计（W-01 / W-02 冻结草案）
+
+### 5.1 W-01 屏幕稳定 ID
+
+**端口** — `src/lib/deskflow/mesh/IScreenIdentity.h`：
+
+- `localScreenStableIds()`：本机每块物理屏的稳定 ID 列表。
+- `screenNameForStableId(id)`：当前会话映射（拔屏返回空）。
+- `virtualGeometryForStableId(id)`：虚拟桌面 `QRect`（逻辑像素）。
+
+**适配器**（仅 platform，禁止泄漏进 `Server.cpp` 业务分支）：
+
+- macOS：`OSXScreenIdentity` — `CGDisplayCreateUUIDFromDisplayID`（规范化 UUID 字符串）。
+- Windows：`MSScreenIdentity` — `EnumDisplayDevices` → `DeviceID`（文档化规范化规则）。
+
+**模型扩展**：
+
+- `MeshPeerEndpoint` 增加 `QString stableId`（主机级，可空直到握手）。
+- `MeshTypes.h` 后续增加 `ScreenPlacement`（W-02）。
+
+**线协议（推荐 · 待编码前登记）** — **方案 A**（独立消息，不污染 `DINF` 兼容性）：
+
+| 消息 | 方向 | 载荷（定宽 + 长度前缀 UTF-8） |
+|------|------|--------------------------------|
+| `kMsgDScreenCatalog` | Client → Server（HelloBack 后） | `quint16 n` + n×(`stableId`, `qint32 x,y,w,h`, `quint8 flags`) |
+| `kMsgCScreenCatalogAck` | Server → Client | `quint8 accepted` |
+
+- **计算机名**（`computerName`）仍用于 barrier 兼容与 UI；**去重主键**逐步改为 `stableId` + 顶替策略。
+- **顶替**：同一 `stableId` 新连接 → 关闭旧 socket，而非 `kMsgEBusy`（修复 B-02）。
+
+**权威选举（对齐 USER_GOALS D-03a）**：
+
+- `layoutAuthorityStableId` = 组内 **stableId 字典序最小** 的节点（迁移期可同时保留 `layoutAuthorityScreenName`）。
+
+### 5.2 W-02 显示器布局数据与同步
+
+**领域模型** — `src/lib/deskflow/mesh/ScreenLayout.h`：
+
+```text
+ScreenPlacement { stableId, screenName, QRect virtualRect, primaryAxis, isLocal }
+ScreenLayout    { layoutId, displayName, QVector<ScreenPlacement>, authorityStableId }
+ILayoutStore    { layouts(), upsert(), remove(), applyAuthorityLayout() }
+```
+
+**实现分层**：
+
+| 层 | 职责 |
+|----|------|
+| `ILayoutStore` | 持久化（首版：`QLayoutStore` → JSON 或复用 `ServerConfig` 投影） |
+| `LayoutSyncUseCase`（gui） | 读 IPC/设置，调 `ILayoutStore`，触发 core reload |
+| `LayoutBroadcastService`（net 适配） | 收发下列消息，**不含 OS 分支** |
+
+**线协议（1.9 · 登记后实现）**：
+
+| 消息 | 方向 | 语义 |
+|------|------|------|
+| `kMsgDLayoutRevision` | Authority → all | 全量 `ScreenLayout` + `quint64 revision` |
+| `kMsgCLayoutPull` | Joiner → Authority | 请求当前 revision |
+| `kMsgCInputSwitchHint` | any → group | 显式切换意图（对应 `SM-CMD-010` 语义，可选首期简化） |
+
+**与 legacy `deskflow-server.conf`**：
+
+- 权威机 **生成** links/grid；非权威机 **应用** 同一拓扑（防腐：layout → `ServerConfig` 编译器，单次入口）。
+- `MeshLayoutUseCase::ensurePeerInGrid` 降级为 **无布局缓存时的 bootstrap**，W-02 完成后仅用于首配对。
+
+**切换判定（P1）**：
+
+- `src/lib/deskflow/mesh/input/SwitchCondition.h` + 注册表（`CornerCondition`、`FullScreenCondition`…），`IInputRouter` 询问策略，禁止 `Server` 内 `if` 链。
+
+### 5.3 决策记录（GAP §5）
+
+| ID | 决策 | 本产品默认 | 备注 |
+|----|------|------------|------|
+| D-01 | 剪贴板热键 | **不做** | 与粘贴语义冲突 |
+| D-02 | `rc_*` 远控 | **out of scope** | |
+| D-03 | 布局权威 | **(a) 单权威** | stableId 字典序最小；见 USER_GOALS §3 |
+| D-04 | Win 深色代改 | **(a) 只广播** | |
+
+---
+
+## 6. UI / 可观测性（产品级）
+
+| 表面 | 规则 |
+|------|------|
+| Pro 连接徽章 | 对称 mesh：**入站状态 · 出站状态**；仅当入站 Connected/Listening **且** 出站已连接时，头部显示「组内对等 · 已连接」 |
+| StatusBar | 与徽章一致；Listening 时禁止显示「已连接」类文案 |
+| 屏幕布局页 | 权威机可编辑；非权威只读 +「向权威同步」状态（W-02 后） |
+| 诊断 | 导出：core 版本、入站 client 列表、出站 `connected to server` 时间戳 |
+
+---
+
+## 7. 验收与回归
+
+| 级别 | 内容 |
+|------|------|
+| 自动 | `bash tools/ai/pro-test.sh`（含 `MeshOrchestratorTests` + 新增 layout/identity 单测） |
+| 双机 M0 | `MESH_IMPLEMENTATION_TASKS.md` → **M0 关门清单** |
+| 剪贴板 | 跨屏成功后 Mac↔Win 文本；文件 lazy 抽测 |
+| 部署 | `pro-deploy.sh` 或 Mac 本地 + `win-deploy.sh` |
+
+---
+
+## 8. 文档关系
+
+```text
+USER_GOALS.md (G1–G8 真源)
+    ↓
+MESH_GLOBAL_PLAN.md (全局：ShareMouse 语义落点、五支柱、R1–R4)
+    ↓
+MESH_PRODUCT_SPEC.md (本文 · mesh 闭环与 ShareMouse 对齐)
+    ↓
+MESH_DEVELOPMENT_TRACKER.md (任务状态真源)
+    ↓
+MESH_IMPLEMENTATION_TASKS.md (验收口径)
+    ↓
+docs/dev/protocol_reference.md (新消息登记)
+```
+
+---
+
+| 日期 | 变更 |
+|------|------|
+| 2026-12-17 | 初版：复核 as-built、优化/补充清单、W-01/W-02 冻结草案 |

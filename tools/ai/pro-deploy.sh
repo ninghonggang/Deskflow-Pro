@@ -15,6 +15,9 @@ die() { log "ERROR: $*"; exit 1; }
 [ -x "$CMAKE" ] || die "cmake not found: $CMAKE"
 [ -x "$NINJA" ] || die "ninja not found: $NINJA"
 
+eval "$(bash "$ROOT/tools/ai/build-fingerprint.sh" --export)"
+log "build fingerprint: ${DESKFLOW_BUILD_SHA_SHORT} dirty=${DESKFLOW_BUILD_DIRTY}"
+
 log "configure $BUILD"
 "$CMAKE" -S "$ROOT" -B "$BUILD" -G Ninja \
   -DCMAKE_MAKE_PROGRAM="$NINJA" \
@@ -39,13 +42,17 @@ fi
 log "unit tests"
 CTEST_BIN="$(dirname "$CMAKE")/ctest"
 "$CTEST_BIN" --test-dir "$BUILD/src/unittests" \
-  -R 'ClipboardCapabilityTests|ClipboardModuleRegistryTests|FileClipboardTests|FileClipTests|PairingKeyFormatTests|MeshOrchestratorTests|PairingGroupKeyTests' \
+  -R 'ClipboardCapabilityTests|ClipboardModuleRegistryTests|FileClipboardTests|FileClipTests|PairingKeyFormatTests|MeshOrchestratorTests|MeshConnectionStrategyRegistryTests|ScreenCatalogCodecTests|PairingGroupKeyTests' \
   --output-on-failure
 
 if [ -d "$BUILD/bin/Deskflow.app" ]; then
   log "install Mac app → $PRO_APP"
   rm -rf "$PRO_APP"
   ditto "$BUILD/bin/Deskflow.app" "$PRO_APP"
+  FP_DIR="$PRO_APP/Contents/Resources"
+  mkdir -p "$FP_DIR"
+  bash "$ROOT/tools/ai/build-fingerprint.sh" --export >"$FP_DIR/build-fingerprint.txt"
+  log "wrote $FP_DIR/build-fingerprint.txt"
 fi
 
 log "start Mac server (Deskflow-Pro.app)"

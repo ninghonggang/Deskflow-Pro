@@ -16,6 +16,10 @@ struct ConnectionDashboardViewModel
   bool tlsEnabled = false;
   bool coreRunning = false;
   int connectedPeerCount = 0;
+  /** Symmetric mesh: primary server listen + secondary outbound client dial. */
+  bool symmetricMesh = false;
+  bool meshOutboundRunning = false;
+  bool meshOutboundConnected = false;
 };
 
 class ConnectionDashboardUseCase

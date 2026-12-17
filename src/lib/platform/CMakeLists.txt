@@ -56,6 +56,10 @@ if(WIN32)
     MSWindowsClipboardFileAdapter.cpp
     MSWindowsComputer.cpp
     MSWindowsComputer.h
+    MSScreenIdentity.cpp
+    MSScreenIdentity.h
+    ScreenIdentityFactory.cpp
+    ScreenIdentityFactory.h
     MSWindowsDebugOutputter.cpp
     MSWindowsDebugOutputter.h
     MSWindowsDesks.cpp
@@ -108,6 +112,10 @@ elseif(APPLE)
     OSXClipboardFileAdapter.mm
     OSXComputer.h
     OSXComputer.mm
+    OSXScreenIdentity.h
+    OSXScreenIdentity.mm
+    ScreenIdentityFactory.cpp
+    ScreenIdentityFactory.h
     OSXEventQueueBuffer.cpp
     OSXEventQueueBuffer.h
     OSXKeyLayoutResource.cpp
@@ -157,6 +165,8 @@ elseif(UNIX)
       XWindowsClipboardUTF8Converter.h
       XWindowsComputer.cpp
       XWindowsComputer.h
+      ScreenIdentityFactory.cpp
+      ScreenIdentityFactory.h
       XWindowsEventQueueBuffer.cpp
       XWindowsEventQueueBuffer.h
       XWindowsKeyState.cpp

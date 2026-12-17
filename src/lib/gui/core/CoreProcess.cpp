@@ -158,8 +158,9 @@ void CoreProcess::connectToCoreIpc()
       m_coreIpcClient, &ipc::CoreIpcClient::commandReceived, this, &CoreProcess::onCoreIpcMessageReceived,
       Qt::QueuedConnection
   );
-  connect(m_coreIpcClient, &ipc::CoreIpcClient::connected, this, [] {
+  connect(m_coreIpcClient, &ipc::CoreIpcClient::connected, this, [this] {
     qDebug("connected to core ipc server");
+    Q_EMIT coreIpcConnected();
   });
   connect(m_coreIpcClient, &ipc::CoreIpcClient::connectionFailed, this, [] {
     qWarning("failed to establish core ipc connection");
@@ -190,6 +191,7 @@ void CoreProcess::checkExistingProcess(const std::function<void()> &onNotFound)
       setProcessState(ProcessState::Started);
     }
     connectToCoreIpc();
+    Q_EMIT coreIpcConnected();
   });
   connect(client, &ipc::CoreIpcClient::versionMismatch, this, [client] {
     qInfo("existing core has mismatched version, asking it to stop");
@@ -425,8 +427,8 @@ void CoreProcess::handleLogLines(const QString &text)
 
 void CoreProcess::start(std::optional<ProcessMode> processModeOption)
 {
-  if (m_processState == ProcessState::Started) {
-    qCritical("not starting core process, already started");
+  if (m_processState == ProcessState::Started || m_processState == ProcessState::Starting) {
+    qDebug("not starting core process, already started or starting");
     return;
   }
 
@@ -449,7 +451,12 @@ void CoreProcess::start(std::optional<ProcessMode> processModeOption)
   requestOSXNotificationPermission();
 #endif
 
-  setConnectionState(ConnectionState::Connecting);
+  // Server reports Listening/Connected over IPC; only outbound client mode is "connecting".
+  if (m_mode == Settings::CoreMode::Client) {
+    setConnectionState(ConnectionState::Connecting);
+  } else if (m_processState != ProcessState::Started) {
+    setConnectionState(ConnectionState::Disconnected);
+  }
 
   if (processMode == ProcessMode::Desktop) {
     m_process = new QProcess(this);

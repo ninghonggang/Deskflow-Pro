@@ -173,6 +173,8 @@ This table lists all protocol messages in alphabetical order. For a typical sequ
 | [**DMWM**](@ref kMsgDMouseWheel) | @ref kMsgDMouseWheel | Data | Server→Client | Mouse wheel | [MsgSize](#constraint-protocol-max-message-length) | 1.3+ |
 | [**DMWM**](@ref kMsgDMouseWheel1_0) | @ref kMsgDMouseWheel1_0 | Data | Server→Client | Mouse wheel (legacy) | [MsgSize](#constraint-protocol-max-message-length) | 1.0-1.2 |
 | [**DSOP**](@ref kMsgDSetOptions) | @ref kMsgDSetOptions | Data | Server→Client | Set options | [MsgSize](#constraint-protocol-max-message-length), [ListSize](#constraint-max-list) | 1.0+ |
+| [**DSCA**](@ref kMsgDScreenCatalog) | @ref kMsgDScreenCatalog | Data | Client→Server | Screen stable-id catalog (mesh W-01) | [MsgSize](#constraint-protocol-max-message-length), [ListSize](#constraint-max-list) | 1.9+ |
+| [**SCAK**](@ref kMsgCScreenCatalogAck) | @ref kMsgCScreenCatalogAck | Command | Server→Client | Screen catalog ack | [MsgSize](#constraint-protocol-max-message-length) | 1.9+ |
 | [**EBAD**](@ref kMsgEBad) | @ref kMsgEBad | Error | Server→Client | Protocol violation | [MsgSize](#constraint-protocol-max-message-length) | 1.0+ |
 | [**EBSY**](@ref kMsgEBusy) | @ref kMsgEBusy | Error | Server→Client | Server busy | [MsgSize](#constraint-protocol-max-message-length) | 1.0+ |
 | [**EICV**](@ref kMsgEIncompatible) | @ref kMsgEIncompatible | Error | Server→Client | Incompatible version | [MsgSize](#constraint-protocol-max-message-length) | 1.0+ |

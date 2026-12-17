@@ -28,24 +28,65 @@ bool MeshOutboundProcess::isRunning() const
   return m_process && m_process->state() != QProcess::NotRunning;
 }
 
+bool MeshOutboundProcess::isPeerConnected() const
+{
+  return m_peerConnected;
+}
+
 void MeshOutboundProcess::attachProcess(QProcess *process)
 {
-  connect(process, &QProcess::readyReadStandardOutput, this, [this, process] {
+  auto setPeerConnected = [this](bool connected) {
+    if (m_peerConnected == connected) {
+      return;
+    }
+    m_peerConnected = connected;
+    Q_EMIT peerConnectionChanged(connected);
+  };
+
+  auto handleLine = [this, setPeerConnected](const QString &line) {
     const auto prefix = QStringLiteral("[mesh-out] ");
+    Q_EMIT logLine(prefix + line);
+
+    if (line.contains(QStringLiteral("connecting to server"), Qt::CaseInsensitive)) {
+      qInfo("mesh outbound: dialing peer (handshake starting)");
+    } else if (line.contains(QStringLiteral("connected, waiting for hello"), Qt::CaseInsensitive)) {
+      qInfo("mesh outbound: TCP up, waiting for hello");
+    } else if (line.contains(QStringLiteral("saying hello back"), Qt::CaseInsensitive)) {
+      qInfo("mesh outbound: sent hello back");
+    } else if (line.contains(QStringLiteral("connected to server"), Qt::CaseInsensitive)) {
+      setPeerConnected(true);
+    } else if (line.contains(QStringLiteral("server already has a connected client"), Qt::CaseInsensitive) ||
+               line.contains(QStringLiteral("server has incompatible version"), Qt::CaseInsensitive) ||
+               line.contains(QStringLiteral("server refused client"), Qt::CaseInsensitive) ||
+               line.contains(QStringLiteral("protocol error"), Qt::CaseInsensitive)) {
+      qWarning("mesh outbound handshake failed: %s", qPrintable(line.trimmed()));
+      setPeerConnected(false);
+    } else if (line.contains(QStringLiteral("disconnected from server"), Qt::CaseInsensitive) ||
+               line.contains(QStringLiteral("disconnected"), Qt::CaseInsensitive) ||
+               line.contains(QStringLiteral("failed to connect"), Qt::CaseInsensitive) ||
+               line.contains(QStringLiteral("connection failed"), Qt::CaseInsensitive) ||
+               line.contains(QStringLiteral("connection timed out"), Qt::CaseInsensitive)) {
+      setPeerConnected(false);
+    }
+  };
+  connect(process, &QProcess::readyReadStandardOutput, this, [process, handleLine] {
     const auto lines = QString::fromUtf8(process->readAllStandardOutput()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
     for (const auto &line : lines) {
-      Q_EMIT logLine(prefix + line);
+      handleLine(line);
     }
   });
-  connect(process, &QProcess::readyReadStandardError, this, [this, process] {
-    const auto prefix = QStringLiteral("[mesh-out] ");
+  connect(process, &QProcess::readyReadStandardError, this, [process, handleLine] {
     const auto lines = QString::fromUtf8(process->readAllStandardError()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
     for (const auto &line : lines) {
-      Q_EMIT logLine(prefix + line);
+      handleLine(line);
     }
   });
   connect(process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus) {
     qInfo("mesh outbound core exited with code %d", exitCode);
+    if (m_peerConnected) {
+      m_peerConnected = false;
+      Q_EMIT peerConnectionChanged(false);
+    }
     m_process = nullptr;
   });
 }
@@ -61,6 +102,8 @@ void MeshOutboundProcess::start(const QString &settingsFilePath)
     qDebug("mesh outbound: already running");
     return;
   }
+
+  m_peerConnected = false;
 
   const auto binary = coreBinaryPath();
   if (!QFile::exists(binary)) {
@@ -88,6 +131,10 @@ void MeshOutboundProcess::stop()
 
   if (m_process->state() == QProcess::Running) {
     m_process->terminate();
+  }
+  if (m_peerConnected) {
+    m_peerConnected = false;
+    Q_EMIT peerConnectionChanged(false);
   }
   m_process->deleteLater();
   m_process = nullptr;

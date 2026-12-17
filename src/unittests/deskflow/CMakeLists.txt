@@ -14,6 +14,22 @@ if(WIN32)
 endif()
 
 create_test(
+  NAME MeshConnectionStrategyRegistryTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE MeshConnectionStrategyRegistryTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
+  NAME ScreenCatalogCodecTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE ScreenCatalogCodecTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME MeshOrchestratorTests
   DEPENDS app
   LIBS arch base io ${extra_libs}

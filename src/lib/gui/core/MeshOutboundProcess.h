@@ -18,16 +18,19 @@ public:
   explicit MeshOutboundProcess(QObject *parent = nullptr);
 
   [[nodiscard]] bool isRunning() const;
+  [[nodiscard]] bool isPeerConnected() const;
   void start(const QString &settingsFilePath);
   void stop();
 
 Q_SIGNALS:
   void logLine(const QString &line);
+  void peerConnectionChanged(bool connected);
 
 private:
   void attachProcess(QProcess *process);
 
   QProcess *m_process = nullptr;
+  bool m_peerConnected = false;
 };
 
 } // namespace deskflow::gui

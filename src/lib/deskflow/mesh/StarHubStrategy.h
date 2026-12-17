@@ -14,6 +14,7 @@ class StarHubStrategy final : public IMeshConnectionStrategy
 public:
   explicit StarHubStrategy(QString hubScreenName);
 
+  [[nodiscard]] QString strategyId() const override;
   [[nodiscard]] MeshRuntimePlan buildPlan(const INodeRegistry &registry) const override;
 
 private:

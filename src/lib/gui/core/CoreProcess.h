@@ -89,6 +89,8 @@ Q_SIGNALS:
   void logLine(const QString &line);
   void connectionStateChanged(deskflow::core::ConnectionState state);
   void processStateChanged(deskflow::core::ProcessState state);
+  /** Desktop core IPC is up (safe to start mesh-outbound after this). */
+  void coreIpcConnected();
   void secureSocket(bool enabled);
   void daemonIpcClientConnectionFailed();
   void connectedClientsChanged(const QStringList &clients);

@@ -16,6 +16,10 @@
 | [ui/aistudio-handoff.md](./ui/aistudio-handoff.md) | 如何用 AI Studio 做 HTML 效果图（施耐利同款交接） | 流程说明 |
 | [feasibility/PHASE_MATRIX.md](./feasibility/PHASE_MATRIX.md) | Phase 1 / 3a / 3b 可落地矩阵 | 草案 |
 | [research/SHAREMOUSE_PUBLIC_MODEL.md](./research/SHAREMOUSE_PUBLIC_MODEL.md) | ShareMouse 公开行为 ↔ Pro 3b（**非逆向**） | 2026-12-17 |
+| **[MESH_GLOBAL_PLAN.md](./MESH_GLOBAL_PLAN.md)** | **全局规划**：ShareMouse 能力语义落点、五支柱、R1–R4 路线图 | **2026-12-17** |
+| **[MESH_PRODUCT_SPEC.md](./MESH_PRODUCT_SPEC.md)** | **对称 mesh 产品规格**（复核、优化/补充清单、W-01/W-02） | **实施规格 2026-12-17** |
+| **[MESH_DEVELOPMENT_TRACKER.md](./MESH_DEVELOPMENT_TRACKER.md)** | **开发任务状态真源**（todo/done/verified、R1 关门） | **持续更新** |
+| [MESH_IMPLEMENTATION_TASKS.md](./MESH_IMPLEMENTATION_TASKS.md) | Epic 验收口径与执行顺序（状态见 TRACKER） | 2026-12-17 |
 | [prototypes/index.html](./prototypes/index.html) | **效果图导航**（主窗口 / 屏幕布局 / 视觉对比） | 草案 v0 |
 | [ui/PAIRING_AND_SECURITY.md](./ui/PAIRING_AND_SECURITY.md) | MWB/配对白话说明 | 说明 |
 

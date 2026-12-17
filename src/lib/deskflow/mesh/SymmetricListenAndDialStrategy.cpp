@@ -7,6 +7,11 @@
 
 namespace deskflow::mesh {
 
+QString SymmetricListenAndDialStrategy::strategyId() const
+{
+  return QStringLiteral("symmetric-listen-dial");
+}
+
 QString SymmetricListenAndDialStrategy::electLayoutAuthority(const INodeRegistry &registry)
 {
   QString authority = registry.localScreenName();
