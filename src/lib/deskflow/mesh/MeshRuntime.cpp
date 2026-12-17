@@ -21,6 +21,12 @@ IInputRouter &runtimeInputRouter()
   return g_router;
 }
 
+void rebindRuntimeInputRouter(const QString &localScreenName)
+{
+  std::lock_guard lock(g_routerMutex);
+  g_router = LocalInputRouter(localScreenName);
+}
+
 void notifyActiveScreenFromCore(const QString &screenName)
 {
   std::lock_guard lock(g_routerMutex);

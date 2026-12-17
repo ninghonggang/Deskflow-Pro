@@ -7,7 +7,11 @@
 #include "config/ServerConfig.h"
 #include "core/CoreProcess.h"
 #include "dialogs/ServerConfigDialog.h"
+#include "usecases/LayoutSyncUseCase.h"
 #include "usecases/ScreenLayoutPresentation.h"
+#include "usecases/SymmetricMeshUseCase.h"
+
+#include "deskflow/mesh/MeshLayoutAuthority.h"
 
 #include <QDialog>
 #include <QtGlobal>
@@ -19,7 +23,16 @@ bool ScreenLayoutUseCase::open(QWidget *parent, ServerConfig &config, CoreProces
   ServerConfigDialog dialog(parent, config);
   dialog.setWindowTitle(QObject::tr("屏幕与布局"));
   ScreenLayoutPresentation::apply(dialog);
-  if (!message.isEmpty()) {
+  if (SymmetricMeshUseCase::isEnabled()) {
+    const bool readOnly = !deskflow::mesh::isLocalLayoutAuthority();
+    dialog.setScreenGridReadOnly(readOnly);
+    const auto syncHint = LayoutSyncUseCase::meshLayoutSyncStatusText();
+    if (!syncHint.isEmpty()) {
+      dialog.message(syncHint + (message.isEmpty() ? QString() : QStringLiteral("\n\n") + message));
+    } else if (!message.isEmpty()) {
+      dialog.message(message);
+    }
+  } else if (!message.isEmpty()) {
     dialog.message(message);
   }
   const auto result = dialog.exec();

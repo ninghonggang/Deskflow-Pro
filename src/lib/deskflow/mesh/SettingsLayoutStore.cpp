@@ -7,6 +7,7 @@
 
 #include "common/Settings.h"
 #include "deskflow/mesh/LayoutJsonCodec.h"
+#include "deskflow/mesh/MeshLayoutNotify.h"
 
 namespace deskflow::mesh {
 
@@ -22,8 +23,11 @@ quint64 SettingsLayoutStore::revision() const
 
 void SettingsLayoutStore::applyAuthorityLayout(const ScreenLayout &layout)
 {
-  Settings::setValue(Settings::Pairing::MeshAuthorityLayoutJson, LayoutJsonCodec::serialize(layout));
+  const QString json = LayoutJsonCodec::serialize(layout);
+  Settings::setValue(Settings::Pairing::MeshAuthorityLayoutJson, json);
   Settings::setValue(Settings::Pairing::MeshLayoutRevision, QString::number(layout.revision));
+  Settings::save();
+  notifyMeshAuthorityLayoutChanged(layout.revision, json);
 }
 
 void SettingsLayoutStore::clear()

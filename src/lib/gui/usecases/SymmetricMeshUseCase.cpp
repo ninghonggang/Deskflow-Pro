@@ -13,6 +13,7 @@
 #include "ports/ITopologyPort.h"
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 #include "deskflow/mesh/MeshPlanService.h"
+#include "deskflow/mesh/SettingsLayoutStore.h"
 
 #include <QDir>
 #include <QSettings>
@@ -83,7 +84,9 @@ void SymmetricMeshUseCase::prepareSymmetricStart(deskflow::gui::CoreProcess &cor
   Settings::setValue(Settings::Client::AutoServerDiscovery, false);
 
   const auto peerScreen = peerScreenFromSettings();
-  if (deskflow::gui::ports::topologyPort().ensurePeerInServerGrid(serverConfig, peerScreen)) {
+  const bool hasAuthorityLayout = deskflow::mesh::SettingsLayoutStore().currentLayout().has_value();
+  if (!hasAuthorityLayout &&
+      deskflow::gui::ports::topologyPort().ensurePeerInServerGrid(serverConfig, peerScreen)) {
     serverConfig.commit();
     Settings::save();
     qInfo("mesh layout: added peer %s to server grid", qPrintable(peerScreen));

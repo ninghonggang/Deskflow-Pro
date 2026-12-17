@@ -1,0 +1,41 @@
+/*
+ * Deskflow-Pro — switch gating strategies (M3 / W-02)
+ * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ */
+
+#pragma once
+
+#include <cstdint>
+
+namespace deskflow::mesh::input {
+
+struct SwitchEvaluationContext
+{
+  uint32_t cornerMask = 0;
+  int32_t cornerSize = 0;
+  /** Bit mask from Server::getCorner for active cursor. */
+  uint32_t activeCornerBits = 0;
+  bool lockedToComputer = false;
+};
+
+class SwitchCondition
+{
+public:
+  virtual ~SwitchCondition() = default;
+  /** @return true if switching should be prevented. */
+  [[nodiscard]] virtual bool preventsSwitch(const SwitchEvaluationContext &ctx) const = 0;
+};
+
+class CornerSwitchCondition final : public SwitchCondition
+{
+public:
+  [[nodiscard]] bool preventsSwitch(const SwitchEvaluationContext &ctx) const override;
+};
+
+class LockToComputerSwitchCondition final : public SwitchCondition
+{
+public:
+  [[nodiscard]] bool preventsSwitch(const SwitchEvaluationContext &ctx) const override;
+};
+
+} // namespace deskflow::mesh::input

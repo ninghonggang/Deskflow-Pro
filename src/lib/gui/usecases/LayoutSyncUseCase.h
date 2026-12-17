@@ -15,7 +15,11 @@ class LayoutSyncUseCase
 {
 public:
   static bool applyCachedAuthorityLayout(ServerConfig &config);
+  static bool applyAuthorityLayoutJson(ServerConfig &config, const QString &layoutJson);
+  /** Reload layout keys from disk, apply to ServerConfig; returns true if grid changed. */
+  static bool reloadAuthorityLayoutFromSettings(ServerConfig &config);
   [[nodiscard]] static bool isLocalLayoutAuthority(const QString &authorityStableId);
+  [[nodiscard]] static QString meshLayoutSyncStatusText();
 };
 
 } // namespace deskflow::gui::usecases

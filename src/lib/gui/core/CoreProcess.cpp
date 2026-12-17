@@ -744,6 +744,10 @@ void CoreProcess::onCoreIpcMessageReceived(const QString &command, const QString
     } else {
       qWarning("core ipc got invalid clipboard over limit args: %s", args.toUtf8().constData());
     }
+  } else if (command == QStringLiteral("meshAuthorityLayout")) {
+    if (!args.isEmpty()) {
+      Q_EMIT meshAuthorityLayoutChanged(args);
+    }
   } else if (command == "clipboardFailed") {
     const auto peer = args.section(',', 0, 0);
     const auto direction = args.section(',', 1, 1);

@@ -113,6 +113,8 @@ Q_SIGNALS:
   //! \p reason one of source_unavailable / verify_failed / timeout / disconnected / superseded / cancelled / failed.
   void clipboardFailed(const QString &peer, const QString &direction, const QString &reason);
   void activeComputerChanged(const QString &screenName);
+  /** Args: revision|layoutJson from core IPC. */
+  void meshAuthorityLayoutChanged(const QString &args);
 
 private Q_SLOTS:
   void onProcessFinished(int exitCode, QProcess::ExitStatus);

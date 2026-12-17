@@ -33,6 +33,7 @@ public:
   {
     m_message = message;
   }
+  void setScreenGridReadOnly(bool readOnly);
 
 protected:
   void onComputerRemoved();
@@ -120,4 +121,5 @@ private:
   ServerConfig m_serverConfig;
   ComputerSetupModel m_computerSetupModel;
   SettingsDialogButtonBox *m_buttonBox = nullptr;
+  bool m_screenGridReadOnly = false;
 };

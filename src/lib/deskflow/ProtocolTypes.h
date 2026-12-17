@@ -1206,6 +1206,18 @@ extern const char *const kMsgDLayoutRevision;
  */
 extern const char *const kMsgCLayoutPull;
 
+/**
+ * @brief Optional explicit switch intent toward a screen name (mesh P1)
+ * **Code**: `"INSW"` — UTF-8 target screen name
+ */
+extern const char *const kMsgCInputSwitchHint;
+
+/**
+ * @brief Host appearance broadcast (dark mode flag, D-04)
+ * **Code**: `"HAPP"` — @c 1 if dark theme active
+ */
+extern const char *const kMsgDHostAppearance;
+
 /** @} */ // end of protocol_system group
 
 /** @} */ // end of protocol_data group

@@ -5,9 +5,14 @@
 
 #include "usecases/LayoutSyncUseCase.h"
 
+#include "common/Settings.h"
 #include "config/ServerConfig.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
+#include "deskflow/mesh/MeshPlanService.h"
+#include "deskflow/mesh/LayoutJsonCodec.h"
 #include "deskflow/mesh/SettingsLayoutStore.h"
+
+#include <QObject>
 
 #include <algorithm>
 
@@ -52,6 +57,39 @@ bool LayoutSyncUseCase::applyCachedAuthorityLayout(ServerConfig &config)
     return false;
   }
   return applyLayoutToConfig(*layout, config);
+}
+
+bool LayoutSyncUseCase::applyAuthorityLayoutJson(ServerConfig &config, const QString &layoutJson)
+{
+  const auto layout = deskflow::mesh::LayoutJsonCodec::parse(layoutJson);
+  if (!layout.has_value()) {
+    return false;
+  }
+  return applyLayoutToConfig(*layout, config);
+}
+
+bool LayoutSyncUseCase::reloadAuthorityLayoutFromSettings(ServerConfig &config)
+{
+  QSettings fresh(Settings::settingsFile(), QSettings::IniFormat);
+  fresh.sync();
+  const auto json = fresh.value(Settings::Pairing::MeshAuthorityLayoutJson).toString();
+  return applyAuthorityLayoutJson(config, json);
+}
+
+QString LayoutSyncUseCase::meshLayoutSyncStatusText()
+{
+  if (!deskflow::mesh::MeshPlanService::isMeshGroupConfigured()) {
+    return {};
+  }
+  deskflow::mesh::SettingsLayoutStore store;
+  const quint64 revision = store.revision();
+  if (deskflow::mesh::isLocalLayoutAuthority()) {
+    return QObject::tr("本机为组内布局权威（可编辑）。当前修订 %1").arg(revision);
+  }
+  if (revision == 0) {
+    return QObject::tr("等待布局权威同步…");
+  }
+  return QObject::tr("布局只读，已与权威同步（修订 %1）。").arg(revision);
 }
 
 bool LayoutSyncUseCase::isLocalLayoutAuthority(const QString &authorityStableId)

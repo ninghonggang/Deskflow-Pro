@@ -20,8 +20,10 @@
 #include "deskflow/IPlatformComputer.h"
 #include "deskflow/OptionTypes.h"
 #include "deskflow/PacketStreamFilter.h"
+#include "common/Settings.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/mesh/input/SwitchConditionRegistry.h"
 #include "net/TCPSocket.h"
 #include "server/ClientListener.h"
 #include "server/ClientProxy.h"
@@ -348,6 +350,10 @@ void Server::adoptClient(BaseClientProxy *client)
     }
   }
   LOG_DEBUG("client \"%s\" has connected", getName(client).c_str());
+  if (!meshStableId.empty()) {
+    Settings::setValue(Settings::Pairing::LastPeerStableId, QString::fromStdString(meshStableId));
+    Settings::save();
+  }
   deskflow::mesh::publishLayoutRevisionIfAuthority(client, QString::fromStdString(getName(client)));
   ipcSendConnectionState(deskflow::core::ConnectionState::Connected);
   sendConnectedClientsIpc();
@@ -897,33 +903,28 @@ bool Server::isSwitchOkay(
     preventSwitch = true;
   }
 
-  // are we in a locked corner?  first check if computer has the option set
-  // and, if not, check the global options.
+  deskflow::mesh::input::SwitchEvaluationContext switchCtx;
+  switchCtx.lockedToComputer = isLockedToComputer();
   const Config::ScreenOptions *options = m_config->getOptions(getName(m_active));
   if (options == nullptr || !options->contains(kOptionComputerSwitchCorners)) {
     options = m_config->getOptions("");
   }
   if (options != nullptr && options->contains(kOptionComputerSwitchCorners)) {
-    // get corner mask and size
     Config::ScreenOptions::const_iterator i = options->find(kOptionComputerSwitchCorners);
-    auto corners = static_cast<uint32_t>(i->second);
+    switchCtx.cornerMask = static_cast<uint32_t>(i->second);
     i = options->find(kOptionComputerSwitchCornerSize);
-    int32_t size = 0;
     if (i != options->end()) {
-      size = i->second;
+      switchCtx.cornerSize = i->second;
     }
-    // see if we're in a locked corner
-    if ((getCorner(m_active, xActive, yActive, size) & corners) != 0) {
-      // yep, no switching
-      LOG_VERBOSE("locked in corner");
-      preventSwitch = true;
-      stopSwitch();
-    }
+    switchCtx.activeCornerBits = getCorner(m_active, xActive, yActive, switchCtx.cornerSize);
   }
-
-  // ignore if mouse is locked to computer and don't try to switch later
-  if (!preventSwitch && isLockedToComputer()) {
-    LOG_VERBOSE("locked to computer");
+  static const deskflow::mesh::input::SwitchConditionRegistry kSwitchConditions;
+  if (!preventSwitch && kSwitchConditions.preventsSwitch(switchCtx)) {
+    if (switchCtx.lockedToComputer) {
+      LOG_VERBOSE("locked to computer");
+    } else {
+      LOG_VERBOSE("locked in corner");
+    }
     preventSwitch = true;
     stopSwitch();
   }

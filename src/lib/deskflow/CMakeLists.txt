@@ -160,6 +160,20 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/LayoutJsonCodec.h
   mesh/MeshLayoutAuthority.cpp
   mesh/MeshLayoutAuthority.h
+  mesh/MeshLayoutNotify.cpp
+  mesh/MeshLayoutNotify.h
+  mesh/input/SwitchCondition.cpp
+  mesh/input/SwitchCondition.h
+  mesh/input/SwitchConditionRegistry.cpp
+  mesh/input/SwitchConditionRegistry.h
+  mesh/IHostStateProvider.h
+  mesh/NullHostStateProvider.cpp
+  mesh/NullHostStateProvider.h
+  mesh/IPanicKeyHandler.h
+  mesh/NullPanicKeyHandler.cpp
+  mesh/NullPanicKeyHandler.h
+  mesh/HostAppearanceBroadcast.cpp
+  mesh/HostAppearanceBroadcast.h
   pairing/PairingGroupKey.cpp
   pairing/PairingGroupKey.h
 )

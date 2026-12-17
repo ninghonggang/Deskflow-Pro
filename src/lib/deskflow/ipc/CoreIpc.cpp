@@ -76,3 +76,10 @@ void ipcSendClipboardProgress(const QString &direction, qint64 sent, qint64 tota
       QStringLiteral("%1,%2,%3,%4").arg(direction).arg(clamped).arg(total).arg(peer)
   );
 }
+
+void ipcSendMeshAuthorityLayout(quint64 revision, const QString &layoutJson)
+{
+  ipcSendToClient(
+      QStringLiteral("meshAuthorityLayout"), QStringLiteral("%1|%2").arg(revision).arg(layoutJson)
+  );
+}

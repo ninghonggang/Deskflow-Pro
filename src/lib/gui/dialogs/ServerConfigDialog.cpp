@@ -575,6 +575,19 @@ void ServerConfigDialog::setServerConfig()
   setButtonBoxEnabledButtons();
 }
 
+void ServerConfigDialog::setScreenGridReadOnly(bool readOnly)
+{
+  m_screenGridReadOnly = readOnly;
+  if (ui->computerSetupView) {
+    ui->computerSetupView->setEnabled(!readOnly);
+  }
+  ui->lblNewComputer->setEnabled(!readOnly && !model().isFull());
+  ui->lblRemoveComputer->setEnabled(!readOnly);
+  if (m_buttonBox && readOnly) {
+    m_buttonBox->enableSave(false);
+  }
+}
+
 bool ServerConfigDialog::addComputer(const QString &clientName, bool doSilent)
 {
   bool isAccepted = false;

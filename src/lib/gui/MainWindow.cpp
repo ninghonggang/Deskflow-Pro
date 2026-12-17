@@ -23,8 +23,10 @@
 #include "usecases/PairingUseCase.h"
 #include "usecases/ProConnectionPanelUseCase.h"
 #include "usecases/ScreenLayoutUseCase.h"
+#include "usecases/LayoutSyncUseCase.h"
 #include "usecases/SymmetricMeshUseCase.h"
 
+#include "deskflow/mesh/MeshLayoutNotify.h"
 #include "deskflow/mesh/MeshRuntime.h"
 
 #include <QFrame>
@@ -49,6 +51,7 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
+#include <QFile>
 #include <QFileDialog>
 #include <QLocalServer>
 #include <QLocalSocket>
@@ -540,6 +543,36 @@ void MainWindow::connectSlots()
     deskflow::mesh::runtimeInputRouter().onActiveScreenChanged(name);
     refreshProConnectionUi();
   });
+  connect(&m_coreProcess, &CoreProcess::meshAuthorityLayoutChanged, this, [this](const QString &args) {
+    const int sep = args.indexOf(QLatin1Char('|'));
+    if (sep > 0) {
+      const QString json = args.mid(sep + 1);
+      if (deskflow::gui::usecases::LayoutSyncUseCase::applyAuthorityLayoutJson(m_serverConfig, json)) {
+        m_serverConfig.commit();
+        Settings::save();
+        serverConfigSaving();
+      }
+    }
+  });
+  m_meshLayoutWatcher = new QFileSystemWatcher(this);
+  const auto stampPath = deskflow::mesh::meshLayoutNotifyStampPath();
+  if (QFile::exists(stampPath)) {
+    m_meshLayoutWatcher->addPath(stampPath);
+  } else {
+    QFile stub(stampPath);
+    if (stub.open(QIODevice::WriteOnly)) {
+      stub.write("0");
+      stub.close();
+    }
+    m_meshLayoutWatcher->addPath(stampPath);
+  }
+  connect(m_meshLayoutWatcher, &QFileSystemWatcher::fileChanged, this, [this](const QString &path) {
+    Q_UNUSED(path);
+    applyMeshAuthorityLayoutNotify();
+    if (m_meshLayoutWatcher && !m_meshLayoutWatcher->files().contains(deskflow::mesh::meshLayoutNotifyStampPath())) {
+      m_meshLayoutWatcher->addPath(deskflow::mesh::meshLayoutNotifyStampPath());
+    }
+  });
   connect(
       &m_coreProcess, &CoreProcess::processStateChanged, this, &MainWindow::coreProcessStateChanged,
       Qt::QueuedConnection
@@ -715,6 +748,18 @@ void MainWindow::serverConfigSaving()
   refreshProConnectionUi();
   if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() && m_coreProcess.isStarted()) {
     m_coreProcess.restart();
+  }
+}
+
+void MainWindow::applyMeshAuthorityLayoutNotify()
+{
+  if (!deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
+    return;
+  }
+  if (deskflow::gui::usecases::LayoutSyncUseCase::reloadAuthorityLayoutFromSettings(m_serverConfig)) {
+    m_serverConfig.commit();
+    Settings::save();
+    serverConfigSaving();
   }
 }
 
@@ -1550,6 +1595,7 @@ void MainWindow::updateComputerName()
   ui->lblComputerName->setText(computerName);
   ui->lineEditName->setText(computerName);
   m_serverConfig.updateServerName();
+  deskflow::mesh::rebindRuntimeInputRouter(computerName);
 }
 
 void MainWindow::showAndActivate()

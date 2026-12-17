@@ -34,13 +34,13 @@
 | B-03 | `new client is unresponsive` | TLS 已建立，Hello/HelloBack 或 DINF 链路未完成（握手超时 `ClientProxyUnknown`） | P0 |
 | B-04 | mesh-outbound 未启或半瘫 | Mac **GUI/Core 版本不一致** → IPC mismatch；Win **未 deploy** 最新 GUI | P0 |
 | B-05 | Win 24800 间歇无 Listen | 运维杀 core、`startCoreWithGui` 缺失、或 GUI stop 主 core | P0 |
-| B-06 | 布局不一致仍试图切换 | 各机独立 `deskflow-server.conf`；`layoutAuthorityScreenName` **未消费**（仅选举，无同步） | P0（跨屏）/ P1（产品） |
+| B-06 | 布局不一致仍试图切换 | W-02 `DLRV` + GUI reload 已接；R1 待 verified | P0（跨屏） |
 
 ### 1.3 架构债务（须在 R2 前偿还）
 
 | 项 | 状态 | 跟踪 |
 |----|------|------|
-| `layoutAuthorityScreenName` 未消费 | `todo` | M2-4 |
+| `layoutAuthorityScreenName` 未消费 | `done` | M2-4 |
 | 拓扑仅 bootstrap（`ITopologyPort`→`ServerConfig`） | `partial` | M2 替换为 `ILayoutStore` |
 | 无屏幕 stableId / `kMsgDScreenCatalog` | `todo` | M1 |
 | 顶替仅 screenName，非 stableId | `partial` | M1-5 |

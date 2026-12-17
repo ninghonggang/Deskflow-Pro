@@ -13,6 +13,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSystemTrayIcon>
+#include <QFileSystemWatcher>
 #include <QUrl>
 
 #include "VersionChecker.h"
@@ -93,6 +94,7 @@ private:
 
   void settingsChanged(const QString &key = QString());
   void serverConfigSaving();
+  void applyMeshAuthorityLayoutNotify();
   void coreProcessError(CoreProcess::Error error);
   void coreConnectionStateChanged(ConnectionState state);
   void coreProcessStateChanged(ProcessState state);
@@ -236,6 +238,7 @@ private:
   QString m_lastDiscoveredHost;
   bool m_discoveryUiActive = false;
   QString m_meshActiveScreen;
+  QFileSystemWatcher *m_meshLayoutWatcher = nullptr;
 
   // Network monitoring
   NetworkMonitor *m_networkMonitor = nullptr;

@@ -12,6 +12,7 @@
 namespace deskflow::mesh {
 
 IInputRouter &runtimeInputRouter();
+void rebindRuntimeInputRouter(const QString &localScreenName);
 void notifyActiveScreenFromCore(const QString &screenName);
 
 } // namespace deskflow::mesh

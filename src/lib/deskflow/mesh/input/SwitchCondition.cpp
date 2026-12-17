@@ -1,0 +1,23 @@
+/*
+ * Deskflow-Pro
+ * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ */
+
+#include "deskflow/mesh/input/SwitchCondition.h"
+
+namespace deskflow::mesh::input {
+
+bool CornerSwitchCondition::preventsSwitch(const SwitchEvaluationContext &ctx) const
+{
+  if (ctx.cornerMask == 0 || ctx.cornerSize <= 0) {
+    return false;
+  }
+  return (ctx.activeCornerBits & ctx.cornerMask) != 0;
+}
+
+bool LockToComputerSwitchCondition::preventsSwitch(const SwitchEvaluationContext &ctx) const
+{
+  return ctx.lockedToComputer;
+}
+
+} // namespace deskflow::mesh::input
