@@ -112,6 +112,9 @@ public:
     inline static const auto SymmetricMeshEnabled = QStringLiteral("pairing/symmetricMeshEnabled");
     /** IMeshConnectionStrategy::strategyId(), e.g. symmetric-listen-dial / star-hub */
     inline static const auto MeshConnectionStrategyId = QStringLiteral("pairing/meshConnectionStrategyId");
+    inline static const auto LastPeerStableId = QStringLiteral("pairing/lastPeerStableId");
+    inline static const auto MeshAuthorityLayoutJson = QStringLiteral("pairing/meshAuthorityLayoutJson");
+    inline static const auto MeshLayoutRevision = QStringLiteral("pairing/meshLayoutRevision");
   };
   struct Server
   {
@@ -340,6 +343,9 @@ private:
     , Pairing::LastPeerScreenName
     , Pairing::SymmetricMeshEnabled
     , Pairing::MeshConnectionStrategyId
+    , Pairing::LastPeerStableId
+    , Pairing::MeshAuthorityLayoutJson
+    , Pairing::MeshLayoutRevision
     , Server::ClipboardSizeLimit
     , Server::DefaultLockToComputerState
     , Server::DisableLockToComputer

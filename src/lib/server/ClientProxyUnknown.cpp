@@ -13,6 +13,7 @@
 #include "deskflow/DeskflowException.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
+#include "deskflow/mesh/MeshScreenCatalogHandshake.h"
 #include "io/IStream.h"
 #include "server/ClientProxy1_0.h"
 #include "server/ClientProxy1_1.h"
@@ -218,6 +219,15 @@ void ClientProxyUnknown::handleData()
       throw IncompatibleClientException(major, minor);
     }
 
+    std::string meshHostStableId;
+    if (minor >= 9) {
+      const auto catalog = deskflow::mesh::tryConsumeClientScreenCatalog(m_stream, minor);
+      if (catalog.consumed && !catalog.hostStableId.isEmpty()) {
+        meshHostStableId = catalog.hostStableId.toStdString();
+        LOG_DEBUG("mesh client \"%s\" hostStableId=%s", name.c_str(), meshHostStableId.c_str());
+      }
+    }
+
     // remove stream event handlers.  the proxy we're about to create
     // may install its own handlers and we don't want to accidentally
     // remove those later.
@@ -225,6 +235,10 @@ void ClientProxyUnknown::handleData()
 
     // create client proxy for highest version supported by the client
     initProxy(name, major, minor);
+
+    if (m_proxy != nullptr && !meshHostStableId.empty()) {
+      m_proxy->setMeshHostStableId(meshHostStableId);
+    }
 
     // the proxy is created and now proxy now owns the stream
     LOG_VERBOSE("created proxy for client \"%s\" version %d.%d", name.c_str(), major, minor);

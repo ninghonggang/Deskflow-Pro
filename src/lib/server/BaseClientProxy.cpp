@@ -32,3 +32,13 @@ std::string BaseClientProxy::getName() const
 {
   return m_name;
 }
+
+void BaseClientProxy::setMeshHostStableId(std::string stableId)
+{
+  m_meshHostStableId = std::move(stableId);
+}
+
+const std::string &BaseClientProxy::meshHostStableId() const
+{
+  return m_meshHostStableId;
+}

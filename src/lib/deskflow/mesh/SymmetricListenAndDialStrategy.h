@@ -17,6 +17,7 @@ public:
 
 private:
   static QString electLayoutAuthority(const INodeRegistry &registry);
+  static QString electLayoutAuthorityStableId(const INodeRegistry &registry);
 };
 
 } // namespace deskflow::mesh

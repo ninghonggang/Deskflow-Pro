@@ -26,8 +26,9 @@
 #include "deskflow/clipboard/PlatformClipboardModule.h"
 #include "deskflow/IPlatformComputer.h"
 #include "deskflow/PacketStreamFilter.h"
-#include "deskflow/ProtocolTypes.h"
+#include "common/MeshWireHooks.h"
 #include "deskflow/ProtocolUtil.h"
+#include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "net/IDataSocket.h"
 #include "net/ISocketFactory.h"
@@ -835,6 +836,10 @@ void Client::handleHello()
   // doesn't support formatting fixed length strings yet.
   std::string helloBackMessage = protocolName + kMsgHelloBackArgs;
   ProtocolUtil::writef(m_stream, helloBackMessage.c_str(), kProtocolMajorVersion, helloBackMinor, &m_name);
+
+  if (helloBackMinor >= 9) {
+    deskflow::mesh::wire::sendScreenCatalogIfConfigured(m_stream);
+  }
 
   // now connected but waiting to complete handshake
   cleanupTimer();

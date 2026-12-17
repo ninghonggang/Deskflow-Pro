@@ -7,6 +7,7 @@
 
 #include "common/Settings.h"
 #include "config/ServerConfig.h"
+#include "usecases/LayoutSyncUseCase.h"
 #include "core/CoreProcess.h"
 #include "core/MeshOutboundProcess.h"
 #include "ports/ITopologyPort.h"
@@ -86,6 +87,12 @@ void SymmetricMeshUseCase::prepareSymmetricStart(deskflow::gui::CoreProcess &cor
     serverConfig.commit();
     Settings::save();
     qInfo("mesh layout: added peer %s to server grid", qPrintable(peerScreen));
+  }
+
+  if (LayoutSyncUseCase::applyCachedAuthorityLayout(serverConfig)) {
+    serverConfig.commit();
+    Settings::save();
+    qInfo("mesh layout: applied cached authority layout");
   }
 }
 

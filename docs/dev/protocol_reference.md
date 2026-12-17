@@ -175,6 +175,8 @@ This table lists all protocol messages in alphabetical order. For a typical sequ
 | [**DSOP**](@ref kMsgDSetOptions) | @ref kMsgDSetOptions | Data | Server→Client | Set options | [MsgSize](#constraint-protocol-max-message-length), [ListSize](#constraint-max-list) | 1.0+ |
 | [**DSCA**](@ref kMsgDScreenCatalog) | @ref kMsgDScreenCatalog | Data | Client→Server | Screen stable-id catalog (mesh W-01) | [MsgSize](#constraint-protocol-max-message-length), [ListSize](#constraint-max-list) | 1.9+ |
 | [**SCAK**](@ref kMsgCScreenCatalogAck) | @ref kMsgCScreenCatalogAck | Command | Server→Client | Screen catalog ack | [MsgSize](#constraint-protocol-max-message-length) | 1.9+ |
+| [**DLRV**](@ref kMsgDLayoutRevision) | @ref kMsgDLayoutRevision | Data | Authority→all | Layout revision JSON | [MsgSize](#constraint-protocol-max-message-length) | 1.9+ |
+| [**LPUL**](@ref kMsgCLayoutPull) | @ref kMsgCLayoutPull | Command | Joiner→Authority | Pull layout revision | [MsgSize](#constraint-protocol-max-message-length) | 1.9+ |
 | [**EBAD**](@ref kMsgEBad) | @ref kMsgEBad | Error | Server→Client | Protocol violation | [MsgSize](#constraint-protocol-max-message-length) | 1.0+ |
 | [**EBSY**](@ref kMsgEBusy) | @ref kMsgEBusy | Error | Server→Client | Server busy | [MsgSize](#constraint-protocol-max-message-length) | 1.0+ |
 | [**EICV**](@ref kMsgEIncompatible) | @ref kMsgEIncompatible | Error | Server→Client | Incompatible version | [MsgSize](#constraint-protocol-max-message-length) | 1.0+ |

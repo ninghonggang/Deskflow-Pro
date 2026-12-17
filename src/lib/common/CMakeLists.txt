@@ -28,6 +28,8 @@ add_library(common STATIC
   PlatformInfo.h
   Settings.h
   Settings.cpp
+  MeshWireHooks.cpp
+  MeshWireHooks.h
   QSettingsProxy.cpp
   QSettingsProxy.h
   UrlConstants.h

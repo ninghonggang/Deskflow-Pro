@@ -133,6 +133,13 @@ ServerProxy::ConnectionResult ServerProxy::parseHandshakeMessage(const uint8_t *
     infoAcknowledgment();
   }
 
+  else if (memcmp(code, kMsgCScreenCatalogAck, 4) == 0) {
+    uint8_t accepted = 0;
+    if (ProtocolUtil::readf(m_stream, kMsgCScreenCatalogAck, &accepted)) {
+      LOG_DEBUG("screen catalog ack from server: %u", accepted);
+    }
+  }
+
   else if (memcmp(code, kMsgDSetOptions, 4) == 0) {
     setOptions();
 

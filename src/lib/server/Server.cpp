@@ -314,6 +314,20 @@ void Server::adoptClient(BaseClientProxy *client)
     return;
   }
 
+  const std::string meshStableId = client->meshHostStableId();
+  if (!meshStableId.empty()) {
+    for (auto it = m_clients.begin(); it != m_clients.end(); ++it) {
+      if (it->second == client) {
+        continue;
+      }
+      if (it->second->meshHostStableId() == meshStableId) {
+        LOG_WARN("replacing stale mesh peer stableId \"%s\" (was \"%s\")", meshStableId.c_str(), it->first.c_str());
+        closeClient(it->second, kMsgEUnknown);
+        break;
+      }
+    }
+  }
+
   // add client to client list (replace stale socket for same screen name — symmetric mesh outbound)
   if (!addClient(client)) {
     const std::string name = getName(client);

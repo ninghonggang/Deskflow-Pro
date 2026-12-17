@@ -36,6 +36,7 @@ struct MeshRuntimePlan
 {
   bool listenOnDefaultPort = false;
   QString layoutAuthorityScreenName;
+  QString layoutAuthorityStableId;
   QVector<MeshOutboundLink> outboundLinks;
 };
 

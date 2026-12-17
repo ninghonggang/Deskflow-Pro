@@ -73,11 +73,11 @@
 | M1-1 | 协议登记 `kMsgDScreenCatalog` / Ack | `done` | `protocol_reference.md`、`ProtocolTypes` | 2026-12-17 |
 | M1-2 | `IScreenIdentity` + OS 适配器 | `done` | `mesh/`、`OSX`/`MS` ScreenIdentity | 2026-12-17 |
 | M1-3 | `MeshPeerEndpoint.stableId` | `done` | `MeshTypes.h` | 2026-12-17 |
-| M1-4 | Client 握手发送 catalog | `in_progress` | Proxy 防腐层 + `ScreenCatalogCodec` | 2026-12-17 |
-| M1-5 | Server 解析 + **stableId 顶替** | `todo` | 升级 M0-4（screenName→stableId） | — |
-| M1-6 | `lastPeerStableId` 持久化 | `todo` | `Settings.h` | 可选 |
+| M1-4 | Client 握手发送 catalog | `done` | `Client::handleHello`、`MeshWireHooks` | 2026-12-17 |
+| M1-5 | Server 解析 + **stableId 顶替** | `done` | `ClientProxyUnknown`、`Server::adoptClient` | 2026-12-17 |
+| M1-6 | `lastPeerStableId` 持久化 | `partial` | `Settings::Pairing::LastPeerStableId` 已登记；写入口待 IPC | 2026-12-17 |
 
-**下一开工**：**M1-4 → M1-5**（握手发 catalog + Server stableId 顶替）。
+**下一开工**：**M2 线网广播 + 布局页权威 UI** → R1 后再 **M0-8 部署验收**。
 
 ---
 
@@ -85,13 +85,13 @@
 
 | ID | 任务 | 状态 | 落点 | 更新 |
 |----|------|------|------|------|
-| M2-1 | `ScreenLayout` / `ILayoutStore` | `todo` | `mesh/ScreenLayout.h` | — |
-| M2-2 | 协议 `kMsgDLayoutRevision` / `kMsgCLayoutPull` | `todo` | `protocol_reference.md` | — |
-| M2-3 | `LayoutBroadcastService` | `todo` | `net/` 或 `mesh/adapters/` | — |
-| M2-4 | 消费 `layoutAuthority*` | `todo` | `LayoutSyncUseCase` | — |
-| M2-5 | `ServerConfigLayoutCompiler` | `todo` | 新类 | — |
+| M2-1 | `ScreenLayout` / `ILayoutStore` | `done` | `ScreenLayout.h`、`SettingsLayoutStore` | 2026-12-17 |
+| M2-2 | 协议 `kMsgDLayoutRevision` / `kMsgCLayoutPull` | `done` | `ProtocolTypes`、`protocol_reference` | 2026-12-17 |
+| M2-3 | `LayoutBroadcastService` | `partial` | codec 已有；**Server 收发待接** | 2026-12-17 |
+| M2-4 | 消费 `layoutAuthority*` | `partial` | `LayoutSyncUseCase`、`layoutAuthorityStableId` | 2026-12-17 |
+| M2-5 | 布局 → `ServerConfig` 编译 | `done` | `LayoutSyncUseCase::applyCached…` | 2026-12-17 |
 | M2-6 | 布局页权威/只读 UI | `todo` | Pro 布局页 | — |
-| M2-7 | sync 脚本降为灾难恢复 | `todo` | 文档 | 依赖 M2-4 |
+| M2-7 | sync 脚本降为灾难恢复 | `partial` | `ensurePeerInGrid` 仍为 bootstrap | 2026-12-17 |
 
 ---
 
@@ -148,8 +148,8 @@
 
 ```text
 [done] MA 架构对齐
-[in_progress] M0-8 R1 verified · M1-4/5 wire handshake
-[next] M1-5 → M2
+[in_progress] M2 线网布局广播 + M2-6 UI → 再 M0-8 部署验收
+[next] M3–M7（P1/G7）与 R1 verified
 [parallel after R1] M5
 ```
 
@@ -162,6 +162,7 @@
 | 2026-12-17 | 初版 TRACKER；MA-1~MA-9 done；M0-3/4/6/7 done |
 | 2026-12-17 | 准备开工：M0-1/8、M1 列为下一迭代 |
 | 2026-12-17 | M0-1/5 done；M1-1~3 done；M1-4 in_progress |
+| 2026-12-17 | M1-4/5 done；M2-1/2/5 + 布局缓存/同步骨架 |
 
 ---
 

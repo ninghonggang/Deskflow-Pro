@@ -18,6 +18,7 @@
 #include "deskflow/Computer.h"
 #include "deskflow/DisplayException.h"
 #include "deskflow/ServerDiscovery.h"
+#include "deskflow/mesh/MeshScreenCatalogHandshake.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "net/NetworkAddress.h"
 #include "net/SocketException.h"
@@ -71,7 +72,7 @@ QList<QHostAddress> discoveryHints()
 
 ClientApp::ClientApp(IEventQueue *events, const QString &processName) : App(events, processName)
 {
-  // do nothing
+  deskflow::mesh::registerMeshClientWireHooks();
 }
 
 ClientApp::~ClientApp()

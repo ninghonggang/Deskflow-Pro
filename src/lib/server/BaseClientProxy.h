@@ -107,8 +107,12 @@ public:
   std::string getName() const override;
   virtual deskflow::IStream *getStream() const = 0;
 
+  void setMeshHostStableId(std::string stableId);
+  [[nodiscard]] const std::string &meshHostStableId() const;
+
 private:
   std::string m_name;
+  std::string m_meshHostStableId;
   int32_t m_x = 0;
   int32_t m_y = 0;
 };

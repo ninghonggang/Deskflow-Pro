@@ -5,6 +5,9 @@
 
 #include "deskflow/mesh/SymmetricListenAndDialStrategy.h"
 
+#include "deskflow/mesh/IScreenIdentity.h"
+#include "platform/ScreenIdentityFactory.h"
+
 namespace deskflow::mesh {
 
 QString SymmetricListenAndDialStrategy::strategyId() const
@@ -26,11 +29,35 @@ QString SymmetricListenAndDialStrategy::electLayoutAuthority(const INodeRegistry
   return authority;
 }
 
+QString SymmetricListenAndDialStrategy::electLayoutAuthorityStableId(const INodeRegistry &registry)
+{
+  QString authority;
+  const auto consider = [&](const QString &stableId) {
+    if (stableId.isEmpty()) {
+      return;
+    }
+    if (authority.isEmpty() || stableId < authority) {
+      authority = stableId;
+    }
+  };
+  if (const auto identity = createScreenIdentity()) {
+    consider(hostStableIdFromCatalog(identity->localScreenCatalog()));
+  }
+  for (const auto &peer : registry.groupPeers()) {
+    consider(peer.stableId);
+  }
+  if (authority.isEmpty()) {
+    return electLayoutAuthority(registry);
+  }
+  return authority;
+}
+
 MeshRuntimePlan SymmetricListenAndDialStrategy::buildPlan(const INodeRegistry &registry) const
 {
   MeshRuntimePlan plan;
   plan.listenOnDefaultPort = true;
   plan.layoutAuthorityScreenName = electLayoutAuthority(registry);
+  plan.layoutAuthorityStableId = electLayoutAuthorityStableId(registry);
 
   for (const auto &peer : registry.groupPeers()) {
     if (peer.screenName.compare(registry.localScreenName(), Qt::CaseInsensitive) == 0) {

@@ -148,6 +148,14 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/ScreenCatalogCodec.cpp
   mesh/ScreenCatalogCodec.h
   mesh/ScreenIdentityUtil.cpp
+  mesh/MeshScreenCatalogHandshake.cpp
+  mesh/MeshScreenCatalogHandshake.h
+  mesh/ScreenLayout.h
+  mesh/ILayoutStore.h
+  mesh/SettingsLayoutStore.cpp
+  mesh/SettingsLayoutStore.h
+  mesh/LayoutBroadcastService.cpp
+  mesh/LayoutBroadcastService.h
   pairing/PairingGroupKey.cpp
   pairing/PairingGroupKey.h
 )

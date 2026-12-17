@@ -33,12 +33,10 @@ void ScreenCatalogCodec::writeCatalog(deskflow::IStream *stream, const QVector<S
   }
 }
 
-bool ScreenCatalogCodec::readCatalog(deskflow::IStream *stream, QVector<ScreenCatalogEntry> &outEntries)
+namespace {
+
+bool readCatalogEntries(deskflow::IStream *stream, QVector<ScreenCatalogEntry> &outEntries, uint16_t count)
 {
-  uint16_t count = 0;
-  if (!ProtocolUtil::readf(stream, kMsgDScreenCatalog, &count)) {
-    return false;
-  }
   outEntries.clear();
   outEntries.reserve(count);
   for (uint16_t i = 0; i < count; ++i) {
@@ -61,6 +59,26 @@ bool ScreenCatalogCodec::readCatalog(deskflow::IStream *stream, QVector<ScreenCa
     outEntries.append(entry);
   }
   return true;
+}
+
+} // namespace
+
+bool ScreenCatalogCodec::readCatalogPayload(deskflow::IStream *stream, QVector<ScreenCatalogEntry> &outEntries)
+{
+  uint16_t count = 0;
+  if (!ProtocolUtil::readf(stream, "%2i", &count)) {
+    return false;
+  }
+  return readCatalogEntries(stream, outEntries, count);
+}
+
+bool ScreenCatalogCodec::readCatalog(deskflow::IStream *stream, QVector<ScreenCatalogEntry> &outEntries)
+{
+  uint16_t count = 0;
+  if (!ProtocolUtil::readf(stream, kMsgDScreenCatalog, &count)) {
+    return false;
+  }
+  return readCatalogEntries(stream, outEntries, count);
 }
 
 void ScreenCatalogCodec::writeAck(deskflow::IStream *stream, quint8 accepted)

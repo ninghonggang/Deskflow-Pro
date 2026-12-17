@@ -1194,6 +1194,18 @@ extern const char *const kMsgDScreenCatalog;
  */
 extern const char *const kMsgCScreenCatalogAck;
 
+/**
+ * @brief Full mesh layout revision (JSON payload, W-02)
+ * **Code**: `"DLRV"` — `revision (u64)` + UTF-8 JSON `ScreenLayout`
+ */
+extern const char *const kMsgDLayoutRevision;
+
+/**
+ * @brief Request layout revision from authority
+ * **Code**: `"LPUL"` — desired revision or 0 for latest
+ */
+extern const char *const kMsgCLayoutPull;
+
 /** @} */ // end of protocol_system group
 
 /** @} */ // end of protocol_data group
