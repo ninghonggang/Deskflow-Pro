@@ -20,6 +20,7 @@
 #include "dialogs/ServerConfigDialog.h"
 #include "theme/UiThemeRegistry.h"
 #include "usecases/ConnectionDashboardUseCase.h"
+#include "usecases/PairingUseCase.h"
 #include "usecases/ScreenLayoutUseCase.h"
 
 #include <QFrame>
@@ -272,8 +273,15 @@ void MainWindow::setupProDashboard()
     deskflow::gui::usecases::ScreenLayoutUseCase::open(this, m_serverConfig, m_coreProcess);
   });
 
+  m_btnAddDevice = new QPushButton(tr("添加设备…"), m_proDashboard);
+  m_btnAddDevice->setObjectName(QStringLiteral("btnAddDevice"));
+  connect(m_btnAddDevice, &QPushButton::clicked, this, [this] {
+    deskflow::gui::usecases::PairingUseCase::open(this, m_coreProcess);
+  });
+
   row->addWidget(m_lblProConnectionBadge, 0);
   row->addWidget(m_lblProTopologyHint, 1);
+  row->addWidget(m_btnAddDevice, 0);
   row->addWidget(m_btnScreenLayout, 0);
 
   ui->_2->insertWidget(1, m_proDashboard);

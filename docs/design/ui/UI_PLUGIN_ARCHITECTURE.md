@@ -69,7 +69,7 @@ flowchart TB
 
 | 实现 | 说明 | 状态 |
 |------|------|------|
-| `LongKeyPairingStrategy` | 生成/校验长密钥 + 主机名（**冻结默认**） | 待实现 |
+| `LongKeyPairingStrategy` | 生成/校验长密钥 + 主机名（**冻结默认**） | **UI-2 已实现（GUI；core 校验 Phase 3a）** |
 | `StubPairingStrategy` | 仅手动地址，开发/降级 | 已有行为等价 |
 
 注册：`PairingModuleRegistry::registerModule(...)`（与 `PlatformClipboardModuleRegistry` 同模式）。

@@ -216,6 +216,7 @@ private:
   QLabel *m_lblProConnectionBadge = nullptr;
   QLabel *m_lblProTopologyHint = nullptr;
   QPushButton *m_btnScreenLayout = nullptr;
+  QPushButton *m_btnAddDevice = nullptr;
 
   // Network monitoring
   NetworkMonitor *m_networkMonitor = nullptr;

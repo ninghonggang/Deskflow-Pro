@@ -4,11 +4,11 @@
 
 #pragma once
 
+#include "theme/IUiTheme.h"
+
 #include <memory>
 
 namespace deskflow::gui::theme {
-
-class IUiTheme;
 
 class UiThemeRegistry
 {

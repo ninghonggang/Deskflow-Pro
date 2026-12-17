@@ -126,6 +126,21 @@ add_library(${target} STATIC
   usecases/ConnectionDashboardUseCase.h
   usecases/ScreenLayoutUseCase.cpp
   usecases/ScreenLayoutUseCase.h
+  usecases/PairingUseCase.cpp
+  usecases/PairingUseCase.h
+  pairing/IPairingStrategy.h
+  pairing/PairingKeyFormat.cpp
+  pairing/PairingKeyFormat.h
+  pairing/LongKeyPairingStrategy.cpp
+  pairing/LongKeyPairingStrategy.h
+  pairing/StubPairingStrategy.cpp
+  pairing/StubPairingStrategy.h
+  pairing/PairingModuleRegistry.cpp
+  pairing/PairingModuleRegistry.h
+  ports/IPairingPort.cpp
+  ports/IPairingPort.h
+  dialogs/PairingWizardDialog.cpp
+  dialogs/PairingWizardDialog.h
 )
 
 target_link_libraries(${target}

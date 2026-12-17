@@ -3,23 +3,35 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BUILD="${DESKFLOW_PRO_BUILD:-$ROOT/build-pro}"
-
-if ! command -v cmake >/dev/null 2>&1; then
-  echo "cmake not found in PATH" >&2
+DESKFLOW_TOOLS="$(cd "$ROOT/.." && pwd)/.tools/cmake/data/bin/cmake"
+CMAKE="${DESKFLOW_CMAKE:-}"
+if [[ -z "$CMAKE" ]]; then
+  if command -v cmake >/dev/null 2>&1; then
+    CMAKE="$(command -v cmake)"
+  elif [[ -x "$DESKFLOW_TOOLS" ]]; then
+    CMAKE="$DESKFLOW_TOOLS"
+  fi
+fi
+if [[ -z "$CMAKE" || ! -x "$CMAKE" ]]; then
+  echo "cmake not found (set DESKFLOW_CMAKE or install cmake)" >&2
   exit 1
 fi
+NINJA="${DESKFLOW_NINJA:-$HOME/.workbuddy/binaries/python/versions/3.13.12/bin/ninja}"
+CTEST_BIN="$(dirname "$CMAKE")/ctest"
 
-cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE="${CMAKE_BUILD_TYPE:-Release}"
-cmake --build "$BUILD" --parallel "$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)"
-
+"$CMAKE" -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE="${CMAKE_BUILD_TYPE:-Release}" -G Ninja \
+  -DCMAKE_MAKE_PROGRAM="$NINJA"
 CTEST=(
   ClipboardCapabilityTests
   ClipboardModuleRegistryTests
   FileClipboardTests
   FileClipTests
+  PairingKeyFormatTests
 )
+"$CMAKE" --build "$BUILD" --parallel "$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)" --target "${CTEST[@]}"
+
 for t in "${CTEST[@]}"; do
-  ctest --test-dir "$BUILD" -R "^${t}$" --output-on-failure
+  "$CTEST_BIN" --test-dir "$BUILD/src/unittests" -R "^${t}$" --output-on-failure
 done
 
 echo "Deskflow-Pro clipboard unit tests passed."

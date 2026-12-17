@@ -102,6 +102,13 @@ public:
     inline static const auto KeySize = QStringLiteral("security/keySize");
     inline static const auto TlsEnabled = QStringLiteral("security/tlsEnabled");
   };
+  struct Pairing
+  {
+    inline static const auto GroupKey = QStringLiteral("pairing/groupKey");
+    inline static const auto StrategyId = QStringLiteral("pairing/strategyId");
+    inline static const auto LastPeerHost = QStringLiteral("pairing/lastPeerHost");
+    inline static const auto LastPeerScreenName = QStringLiteral("pairing/lastPeerScreenName");
+  };
   struct Server
   {
     inline static const auto ClipboardSizeLimit = QStringLiteral("server/clipboardSizeLimit");
@@ -270,6 +277,7 @@ private:
     , QStringLiteral("gui")
     , QStringLiteral("log")
     , QStringLiteral("security")
+    , QStringLiteral("pairing")
     , QStringLiteral("server")
     , QStringLiteral("internalConfig")
   };
@@ -322,6 +330,10 @@ private:
     , Security::CheckPeers
     , Security::KeySize
     , Security::TlsEnabled
+    , Pairing::GroupKey
+    , Pairing::StrategyId
+    , Pairing::LastPeerHost
+    , Pairing::LastPeerScreenName
     , Server::ClipboardSizeLimit
     , Server::DefaultLockToComputerState
     , Server::DisableLockToComputer

@@ -21,7 +21,7 @@
 | TLS + fingerprint | ✅ | ✅ | ✅ | — |
 | 多 RemoteHost 逗号列表 | ✅ 上游 | 🟡 Pro 默认化 | 🟡 | — |
 | 对称「每台都是 server」 | 📋 | 📋 | 🔴 | **[DECISION]** hub 选举 vs 全 mesh |
-| 长密钥配对 | 📋 | 🟡 | 🟡 | **已冻结** · `LongKeyPairingStrategy` |
+| 长密钥配对 | 📋 | 🟢 | 🟡 | **UI-2 GUI 已落地**；wire/core 组密钥仍 Phase 3a |
 | 主界面「设备拓扑」 | 📋 | 🟡 | 🟡 | **已冻结**：主窗+布局页 · `UI_PLUGIN_ARCHITECTURE` |
 | 任意机作键鼠 primary | 📋 | 📋 | 🔴 | 依赖 3b + `IInputRouter` |
 | client↔client 文件中继 | 📋 | 📋 | 🔴 | `clipboard_lazy_transfer` 未定义 |

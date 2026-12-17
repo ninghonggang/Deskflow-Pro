@@ -2,7 +2,8 @@
 # Deskflow-Pro: Mac build + optional Windows CI deploy (does not touch deskflow-src / TIS).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-CMAKE="${DESKFLOW_CMAKE:-/tmp/tools/cmake/cmake/data/bin/cmake}"
+_DEFAULT_CMAKE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && cd .. && pwd)/.tools/cmake/data/bin/cmake"
+CMAKE="${DESKFLOW_CMAKE:-${_DEFAULT_CMAKE}}"
 NINJA="${DESKFLOW_NINJA:-$HOME/.workbuddy/binaries/python/versions/3.13.12/bin/ninja}"
 QT_PREFIX="${DESKFLOW_QT:-/Volumes/NhgWork/01-work/99-我的资料/MyProgram/001-Deskflow/Qt/6.12.1/macos}"
 BUILD="$ROOT/build-pro"
@@ -24,7 +25,8 @@ log "configure $BUILD"
   -DAPPLE_CODESIGN_DEV="Deskflow Local Dev"
 
 log "build Deskflow + deskflow-core + tests"
-"$NINJA" -C "$BUILD" Deskflow deskflow-core ClipboardCapabilityTests ClipboardModuleRegistryTests FileClipboardTests FileClipTests codesign-dev
+"$NINJA" -C "$BUILD" Deskflow deskflow-core ClipboardCapabilityTests ClipboardModuleRegistryTests \
+  FileClipboardTests FileClipTests PairingKeyFormatTests codesign-dev
 
 QT_BIN="$(dirname "$CMAKE")/../Qt/bin"
 [ -x "${DESKFLOW_QT_MACDEPLOYQT:-$QT_PREFIX/bin/macdeployqt}" ] && MACDEPLOY="${DESKFLOW_QT_MACDEPLOYQT:-$QT_PREFIX/bin/macdeployqt}" || MACDEPLOY=""
@@ -35,7 +37,10 @@ if [ -n "$MACDEPLOY" ] && [ -x "$MACDEPLOY" ]; then
 fi
 
 log "unit tests"
-ctest --test-dir "$BUILD" -R 'ClipboardCapabilityTests|ClipboardModuleRegistryTests|FileClipboardTests|FileClipTests' --output-on-failure
+CTEST_BIN="$(dirname "$CMAKE")/ctest"
+"$CTEST_BIN" --test-dir "$BUILD/src/unittests" \
+  -R 'ClipboardCapabilityTests|ClipboardModuleRegistryTests|FileClipboardTests|FileClipTests|PairingKeyFormatTests' \
+  --output-on-failure
 
 if [ -d "$BUILD/bin/Deskflow.app" ]; then
   log "install Mac app → $PRO_APP"
