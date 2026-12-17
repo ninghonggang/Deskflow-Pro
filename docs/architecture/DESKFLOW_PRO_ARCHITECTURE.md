@@ -116,6 +116,15 @@ flowchart TB
 
 macOS `LazyClipboardPhase`（`Normal` / `AwaitingRemotePaste` / `IgnoringOwnPasteboardWrite`）应收拢到 **OSX Adapter**，不泄漏到 `Server.cpp`。
 
+### 3.2 扩展与故障隔离（已实现）
+
+- **`PlatformClipboardModuleRegistry`**：Mac / Win / Null 静态模块；宿主按 OS 选一个，否则 **Null**（能力 0）。
+- **`SafeClipboardFilePort`**：包装平台 port；`setFilePromise` 失败只返回 false + 日志，**不拖垮** Server/Client 主路径。
+- **`Computer::m_fileClipPort`**：文件剪贴板唯一入口；核心只认 `IClipboardFilePort` + 能力位。
+- **加新平台**：新增 `IPlatformClipboardModule` 实现 + `registerXxxClipboardModule()`，**不改** Orchestrator 用例代码；模块异常时回退 Null。
+
+Pro 独立单测：`bash tools/ai/pro-test.sh`（仅 `build-pro/`，与 deskflow 稳定线无关）。
+
 ---
 
 ## 4. 演进路线图

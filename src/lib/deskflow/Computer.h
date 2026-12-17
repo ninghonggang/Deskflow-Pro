@@ -9,6 +9,8 @@
 
 #include "deskflow/ClipboardTypes.h"
 #include "deskflow/IComputer.h"
+
+#include <memory>
 #include "deskflow/KeyTypes.h"
 #include "deskflow/MouseTypes.h"
 #include "deskflow/OptionTypes.h"
@@ -19,6 +21,10 @@
 
 class IClipboard;
 class IPlatformComputer;
+
+namespace deskflow::clipboard {
+class IClipboardFilePort;
+}
 class IEventQueue;
 
 namespace deskflow {
@@ -106,6 +112,12 @@ public:
   using FilePromiseFetch = std::function<std::vector<std::string>(int)>;
   bool setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch);
   void clearFilePromise();
+
+  //! Capabilities of the isolated file clipboard port (0 when extension absent or broken).
+  uint32_t localFileCapabilities() const;
+
+  bool fileClipPortSupportsRead() const;
+  bool fileClipPortSupportsPromise() const;
 
   //! Activate/deactivate computer saver
   /*!
@@ -303,6 +315,8 @@ protected:
 private:
   // our platform dependent computer
   IPlatformComputer *m_computer = nullptr;
+
+  std::unique_ptr<deskflow::clipboard::IClipboardFilePort> m_fileClipPort;
 
   // true if computer is being used as a primary computer, false otherwise
   bool m_isPrimary = false;

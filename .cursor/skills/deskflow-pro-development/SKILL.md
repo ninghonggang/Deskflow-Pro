@@ -94,9 +94,10 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 
 ### Phase 1–2：静态插件（当前目标）
 
-- **不是** `dlopen`；是 **链接期模块 + 注册表**（类似 Qt 插件元数据，但先用显式 `registerPlatformModules()`）。
-- 每个模块提供：`CapabilityDescriptor` + `IClipboardFilePortFactory`。
-- `ServerApp::createComputer()` 逐步改为：`Registry::createPlatformComputer()`，内部仍可为 `#if`，但 **能力位** 与 **文件端口** 由模块声明。
+- **不是** `dlopen`；是 **`PlatformClipboardModuleRegistry` + `IPlatformClipboardModule`**（Mac / Win / Null）。
+- 对外只暴露 **`SafeClipboardFilePort`** / `Computer::m_fileClipPort`；模块失败 → Null，**本体继续跑**（eager 或跳过 lazy promise）。
+- 新模块：`registerXxxClipboardModule()` + `createFilePort()`；禁止在用例层写 OS 分支。
+- `ServerApp::createComputer()` 仍可 `#if` 选 `IPlatformComputer`；**文件能力**只来自模块注册表。
 
 ### Phase 3：动态插件（仅设计评审通过后）
 

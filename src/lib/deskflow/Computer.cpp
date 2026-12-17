@@ -9,6 +9,9 @@
 #include "base/IEventQueue.h"
 #include "base/Log.h"
 #include "deskflow/IPlatformComputer.h"
+#include "deskflow/clipboard/CapabilityFlags.h"
+#include "deskflow/clipboard/IClipboardFilePort.h"
+#include "deskflow/clipboard/PlatformClipboardModule.h"
 
 #include <QProcess>
 
@@ -52,6 +55,8 @@ Computer::Computer(IPlatformComputer *platformComputer, IEventQueue *events)
       m_events(events)
 {
   assert(m_computer != nullptr);
+
+  m_fileClipPort = PlatformClipboardModule::createFilePort(m_computer);
 
   // reset options
   resetOptions();
@@ -216,17 +221,41 @@ void Computer::grabClipboard(ClipboardID id)
 
 bool Computer::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const
 {
+  if (m_fileClipPort != nullptr && m_fileClipPort->supports()) {
+    return m_fileClipPort->getFilePaths(id, paths);
+  }
   return m_computer->getClipboardFilePaths(id, paths);
 }
 
 bool Computer::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
 {
+  if (m_fileClipPort != nullptr && deskflow::clipboard::hasAll(m_fileClipPort->capabilities(), deskflow::clipboard::kPlatformFilePromise)) {
+    return m_fileClipPort->setFilePromise(itemNames, std::move(fetch));
+  }
   return m_computer->setFilePromise(itemNames, std::move(fetch));
 }
 
 void Computer::clearFilePromise()
 {
+  if (m_fileClipPort != nullptr) {
+    m_fileClipPort->clearFilePromise();
+  }
   m_computer->clearFilePromise();
+}
+
+uint32_t Computer::localFileCapabilities() const
+{
+  return m_fileClipPort != nullptr ? m_fileClipPort->capabilities() : 0;
+}
+
+bool Computer::fileClipPortSupportsRead() const
+{
+  return deskflow::clipboard::hasAll(localFileCapabilities(), deskflow::clipboard::kPlatformFileRead);
+}
+
+bool Computer::fileClipPortSupportsPromise() const
+{
+  return deskflow::clipboard::hasAll(localFileCapabilities(), deskflow::clipboard::kPlatformFilePromise);
 }
 
 void Computer::screensaver(bool) const

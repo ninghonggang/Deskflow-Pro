@@ -6,29 +6,20 @@
 
 #include "deskflow/clipboard/PlatformClipboardModule.h"
 
-#include "deskflow/clipboard/NullClipboardFilePort.h"
-#include "deskflow/clipboard/PlatformComputerFilePort.h"
+#include "deskflow/clipboard/PlatformClipboardModuleRegistry.h"
 
 namespace deskflow::clipboard {
 
 CapabilitySet PlatformClipboardModule::localFileCapabilities()
 {
-#if defined(__APPLE__)
-  return kLocalMacFileCapabilities;
-#elif defined(WIN32)
-  return kLocalWinFileCapabilities;
-#else
-  return 0;
-#endif
+  registerBuiltinClipboardModules();
+  return PlatformClipboardModuleRegistry::instance().activeCapabilities();
 }
 
 std::unique_ptr<IClipboardFilePort> PlatformClipboardModule::createFilePort(IPlatformComputer *computer)
 {
-  const CapabilitySet caps = localFileCapabilities();
-  if (caps == 0 || computer == nullptr) {
-    return std::make_unique<NullClipboardFilePort>();
-  }
-  return std::make_unique<PlatformComputerFilePort>(computer, caps);
+  registerBuiltinClipboardModules();
+  return PlatformClipboardModuleRegistry::instance().createSafeFilePort(computer);
 }
 
 } // namespace deskflow::clipboard

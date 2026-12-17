@@ -22,6 +22,8 @@
 #include "deskflow/DeskflowException.h"
 #include "deskflow/FileClip.h"
 #include "deskflow/FileClipboard.h"
+#include "deskflow/clipboard/CapabilityFlags.h"
+#include "deskflow/clipboard/PlatformClipboardModule.h"
 #include "deskflow/IPlatformComputer.h"
 #include "deskflow/PacketStreamFilter.h"
 #include "deskflow/ProtocolTypes.h"
@@ -589,7 +591,10 @@ bool Client::setupComputer(int16_t protocolMinor)
   }
 
   m_serverFileClipboard = protocolMinor >= 9;
-  deskflow::fileclip::setLazyFileClipboard(m_serverFileClipboard);
+  const auto localCaps = deskflow::clipboard::PlatformClipboardModule::localFileCapabilities();
+  const bool lazy = m_serverFileClipboard &&
+                    deskflow::clipboard::hasAll(localCaps, deskflow::clipboard::kPlatformFileRead | deskflow::clipboard::kPlatformFilePromise);
+  deskflow::fileclip::setLazyFileClipboard(lazy);
   if (m_server != nullptr) {
     m_events->addHandler(EventTypes::ComputerShapeChanged, getEventTarget(), [this](const auto &) {
       handleShapeChanged();

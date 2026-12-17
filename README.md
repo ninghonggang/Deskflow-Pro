@@ -17,6 +17,14 @@ cmake --build build-pro
 
 请勿在本仓使用 `build-clipboard/`，避免与稳定线构建产物混淆。
 
+### 独立单测（不依赖 ninghonggang/deskflow）
+
+```bash
+bash tools/ai/pro-test.sh
+```
+
+仅构建 `build-pro/` 并运行剪贴板相关单元测试。
+
 ## 与稳定线的关系
 
 | 仓库 | 用途 |

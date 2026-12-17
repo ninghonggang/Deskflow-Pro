@@ -2517,6 +2517,11 @@ bool Server::handlePrimaryFileOffer(ClipboardID id, uint32_t seqNum, const std::
 
 void Server::installPrimaryFilePromise(ClipboardID id)
 {
+  if (m_computer != nullptr && !m_computer->fileClipPortSupportsPromise()) {
+    LOG_WARN("file clip: primary file port does not support lazy promises; skipping install");
+    return;
+  }
+
   ClipboardInfo &clipboard = m_clipboards[id];
   const uint32_t seq = clipboard.m_clipboardSeqNum;
   const std::vector<std::string> names = clipboard.m_fileOffer.m_itemNames;
