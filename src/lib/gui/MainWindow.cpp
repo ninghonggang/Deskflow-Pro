@@ -393,18 +393,60 @@ void MainWindow::setupProMainWindow()
   refreshProConnectionUi();
 }
 
+QStringList MainWindow::collectTopologyPeerNames(const QString &localScreenName) const
+{
+  QStringList names;
+  QSet<QString> seen;
+  const auto add = [&](const QString &raw) {
+    const auto name = raw.trimmed();
+    if (name.isEmpty() || name.compare(localScreenName, Qt::CaseInsensitive) == 0) {
+      return;
+    }
+    if (seen.contains(name)) {
+      return;
+    }
+    seen.insert(name);
+    names.append(name);
+  };
+
+  for (const auto &name : m_groupPeerNames) {
+    add(name);
+  }
+  for (const auto &computer : std::as_const(m_serverConfig).computers()) {
+    add(computer.name());
+  }
+  add(Settings::value(Settings::Pairing::LastPeerScreenName).toString());
+  add(m_serverConfig.getServerName());
+
+  if (m_coreProcess.mode() == CoreMode::Client) {
+    const auto remoteHost = Settings::value(Settings::Client::RemoteHost).toString();
+    if (!remoteHost.isEmpty() && names.isEmpty()) {
+      add(remoteHost);
+    }
+  }
+  return names;
+}
+
 QList<deskflow::gui::usecases::ProPeerRow> MainWindow::buildProPeerRows() const
 {
   QList<deskflow::gui::usecases::ProPeerRow> rows;
-  const auto hostHint = Settings::value(Settings::Pairing::LastPeerHost).toString();
   const auto proto = Settings::value(Settings::Server::Protocol).toString();
+  const auto defaultHost =
+      Settings::value(Settings::Client::RemoteHost).toString().trimmed().isEmpty()
+          ? Settings::value(Settings::Pairing::LastPeerHost).toString()
+          : Settings::value(Settings::Client::RemoteHost).toString();
 
-  for (const auto &name : m_groupPeerNames) {
+  const QStringList peers =
+      !m_groupPeerNames.isEmpty() ? m_groupPeerNames : collectTopologyPeerNames(ui->lblComputerName->text());
+
+  for (const auto &name : peers) {
     deskflow::gui::usecases::ProPeerRow row;
     row.screenName = name;
     QStringList parts;
-    if (!hostHint.isEmpty()) {
-      parts << hostHint;
+    if (!defaultHost.isEmpty() && !name.contains(QLatin1Char('.'))) {
+      parts << defaultHost;
+    } else if (name.contains(QLatin1Char('.'))) {
+      parts << name;
     }
     parts << tr("组内设备");
     if (!proto.isEmpty()) {
@@ -433,27 +475,12 @@ void MainWindow::refreshProConnectionUi()
   model.state = m_coreProcess.connectionState();
   model.coreRunning = m_coreProcess.isStarted();
   model.tlsEnabled = m_secureSocket;
-  model.connectedPeerCount = m_groupPeerNames.size();
+  const QStringList topologyPeers = collectTopologyPeerNames(screenName);
+  model.connectedPeerCount =
+      m_coreProcess.connectionState() == ConnectionState::Connected ? qMax(m_groupPeerNames.size(), topologyPeers.size())
+                                                                    : topologyPeers.size();
   deskflow::gui::usecases::ConnectionDashboardUseCase::apply(m_lblProConnectionBadge, model);
 
-  QStringList topologyPeers = m_groupPeerNames;
-  if (topologyPeers.isEmpty()) {
-    QSet<QString> unique;
-    for (const auto &computer : std::as_const(m_serverConfig).computers()) {
-      const auto name = computer.name().trimmed();
-      if (name.isEmpty() || name.compare(screenName, Qt::CaseInsensitive) == 0) {
-        continue;
-      }
-      if (unique.contains(name)) {
-        continue;
-      }
-      unique.insert(name);
-      topologyPeers.append(name);
-      if (topologyPeers.size() >= 3) {
-        break;
-      }
-    }
-  }
   deskflow::gui::usecases::ProConnectionPanelUseCase::rebuildTopology(m_topologyHost, screenName, topologyPeers);
 
   if (m_peerListLayout) {
@@ -1298,11 +1325,22 @@ void MainWindow::coreConnectionStateChanged(ConnectionState state)
     m_discoveryUiActive = false;
     m_statusBar->showDiscoveryStatus(QString());
     if (m_coreProcess.mode() == CoreMode::Client) {
-      const QString peerLabel = !m_serverConfig.getServerName().isEmpty() ? m_serverConfig.getServerName()
-                                                                          : ui->cbHostname->currentText();
-      if (!peerLabel.isEmpty()) {
+      const QString peerLabel = [&]() -> QString {
+        const auto paired = Settings::value(Settings::Pairing::LastPeerScreenName).toString();
+        if (!paired.isEmpty()) {
+          return paired;
+        }
+        if (!m_serverConfig.getServerName().isEmpty()) {
+          return m_serverConfig.getServerName();
+        }
+        return ui->cbHostname->currentText();
+      }();
+      if (!peerLabel.isEmpty() && !peerLabel.contains(QLatin1Char('.'))) {
         m_groupPeerNames = {peerLabel};
+      } else if (!Settings::value(Settings::Pairing::LastPeerScreenName).toString().isEmpty()) {
+        m_groupPeerNames = {Settings::value(Settings::Pairing::LastPeerScreenName).toString()};
       }
+      refreshProConnectionUi();
       if (const auto host = ui->cbHostname->currentText(); !host.isEmpty()) {
         QStringList recentHosts = Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
         if (recentHosts.isEmpty() || recentHosts.first() != host) {
@@ -1554,6 +1592,7 @@ void MainWindow::toggleCanRunCore(bool enableButtons)
 void MainWindow::remoteHostChanged(const QString &newRemoteHost)
 {
   m_coreProcess.setAddress(newRemoteHost);
+  refreshProConnectionUi();
   const bool autoDiscovery = Settings::value(Settings::Client::AutoServerDiscovery).toBool();
   toggleCanRunCore((!newRemoteHost.isEmpty() || autoDiscovery) && ui->rbModeClient->isChecked());
   if (newRemoteHost.isEmpty()) {

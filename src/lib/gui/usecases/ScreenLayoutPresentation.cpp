@@ -4,6 +4,7 @@
 
 #include "usecases/ScreenLayoutPresentation.h"
 
+#include "common/Settings.h"
 #include "theme/ProBrandTheme.h"
 #include "widgets/ComputerSetupView.h"
 
@@ -31,12 +32,22 @@ void ScreenLayoutPresentation::apply(QDialog &dialog)
     tabs->setCurrentIndex(0);
   }
 
+  const bool isClient =
+      Settings::value(Settings::Core::CoreMode).value<Settings::CoreMode>() == Settings::CoreMode::Client;
   if (auto *hint = dialog.findChild<QLabel *>(QStringLiteral("label_2"))) {
     hint->setObjectName(QStringLiteral("lblScreenLayoutHint"));
-    hint->setText(QObject::tr(
+    QString text = QObject::tr(
         "拖拽显示器方块对齐真实桌面位置；不要留空隙；不要对角线只碰一角。\n"
         "（与 ShareMouse Monitor Manager / 原有拖拽网格行为一致）"
-    ));
+    );
+    if (isClient) {
+      text += QObject::tr(
+          "\n\n提示：组内多机相对位置通常在「输入源」电脑上配置（如 Mac）。"
+          "本机为客户端且网格里只有一台时，请在对端打开「屏幕布局」添加其它电脑；"
+          "Windows「扩展显示器」在 Deskflow 里对应增加一台 screen 名（拖入网格）。"
+      );
+    }
+    hint->setText(text);
   }
 
   if (auto *grid = dialog.findChild<ComputerSetupView *>(QStringLiteral("computerSetupView"))) {

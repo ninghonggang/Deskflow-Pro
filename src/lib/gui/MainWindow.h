@@ -140,6 +140,7 @@ private:
   void setupControls();
   void setupProMainWindow();
   void refreshProConnectionUi();
+  [[nodiscard]] QStringList collectTopologyPeerNames(const QString &localScreenName) const;
   QList<deskflow::gui::usecases::ProPeerRow> buildProPeerRows() const;
   void showFirstConnectedMessage();
   void updateStatus();
