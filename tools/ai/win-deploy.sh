@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# One-shot Windows build + deploy for the Deskflow fork (run on the Mac dev machine).
+# One-shot Windows build + deploy (run on the Mac dev machine).
+# Defaults: **Deskflow-Pro** (`ninghonggang/Deskflow-Pro` branch `main`).
+# Stable line (`deskflow-src` / `ninghonggang/deskflow`) must set DESKFLOW_GH_REPO / DESKFLOW_BRANCH / DESKFLOW_GIT_REMOTE (see that repo's copy of this script).
 #
 #   1. push current branch to the fork
 #   2. trigger GitHub Actions "Build Windows (clipboard images)"
@@ -14,11 +16,12 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-REPO="${DESKFLOW_GH_REPO:-ninghonggang/deskflow}"
-BRANCH="${DESKFLOW_BRANCH:-feature/clipboard-images}"
+eval "$(bash "$ROOT/tools/ai/resolve-win-host.sh")"
+REPO="${DESKFLOW_GH_REPO:-ninghonggang/Deskflow-Pro}"
+BRANCH="${DESKFLOW_BRANCH:-main}"
 WORKFLOW="${DESKFLOW_WORKFLOW:-Build Windows (clipboard images)}"
-GIT_REMOTE="${DESKFLOW_GIT_REMOTE:-ninghonggang}"
-WIN_HOST="${DESKFLOW_WIN_HOST:-192.168.0.51}"
+GIT_REMOTE="${DESKFLOW_GIT_REMOTE:-origin}"
+WIN_HOST="${DESKFLOW_WIN_HOST}"
 WIN_USER="${DESKFLOW_WIN_USER:-nhg}"
 WIN_PASS="${DESKFLOW_WIN_PASS:-nhg211981}"
 
@@ -41,6 +44,7 @@ gh auth status >/dev/null 2>&1 || die "gh is not logged in (run: gh auth login)"
 [ -x /usr/local/bin/sshpass ] || [ -x "$(command -v sshpass)" ] || die "sshpass missing"
 
 cd "$ROOT"
+log "Windows deploy target: $WIN_USER@$WIN_HOST (override: DESKFLOW_WIN_HOST)"
 
 HEAD_SHA="$(git rev-parse HEAD)"
 CUR_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
@@ -51,11 +55,11 @@ fi
 log "branch=$CUR_BRANCH head=$HEAD_SHA"
 
 if ! lsof -nP -iTCP:24800 -sTCP:LISTEN >/dev/null 2>&1; then
-  log "Mac is not listening on 24800 — trying tools/ai/mac-start.sh"
-  if bash "$ROOT/tools/ai/mac-start.sh"; then
+  log "Mac is not listening on 24800 — trying tools/ai/pro-mac-start.sh"
+  if bash "$ROOT/tools/ai/pro-mac-start.sh"; then
     log "Mac server is up"
   else
-    log "WARNING: Mac server still down; deploy may finish with NO_CONNECTION until you start Deskflow-TIS from Dock or re-run mac-start.sh"
+    log "WARNING: Mac server still down; deploy may finish with NO_CONNECTION until you start Deskflow-Pro from Dock or re-run pro-mac-start.sh"
   fi
 fi
 

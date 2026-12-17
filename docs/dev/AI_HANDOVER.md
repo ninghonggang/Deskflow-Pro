@@ -1,7 +1,8 @@
-# AI 开发交接文档（2026-12-16）
+# AI 开发交接文档（Deskflow-Pro）
 
-> 面向接手本项目（Deskflow fork：Mac server ↔ Windows client）的 AI 开发助手（Cursor / Claude Code / Codex 等）。
-> 设计细节与验收清单的权威来源是 `docs/dev/clipboard_lazy_transfer.md`；本文件是当前状态、踩坑记录与操作手册。
+> **本文件仅服务于 Deskflow-Pro 仓库**（`github.com/ninghonggang/Deskflow-Pro` `main`）。稳定线 Deskflow-TIS 见 [`docs/dev/STABLE_LINE.md`](STABLE_LINE.md) 与 `../deskflow-src/docs/dev/AI_HANDOVER.md`。
+>
+> 面向 Mac server ↔ Windows client 的 AI 助手。行为与验收：`docs/dev/clipboard_lazy_transfer.md`；架构：`.cursor/skills/deskflow-pro-development/SKILL.md`。
 
 ## 0. 给 AI 助手：必须自动完成构建、部署和查日志
 
@@ -9,60 +10,61 @@
 
 | 目的 | 命令 |
 |---|---|
-| **一键构建并部署 Windows**（自动 `git push` → 触发 GitHub Actions → 等 CI → 下载 artifact → scp + 远程执行 `deploy-final.ps1` → 校验 `DEPLOY_OK`/`CONNECTED`） | `bash tools/ai/win-deploy.sh` |
-| 只构建+下载 zip、不部署 | `bash tools/ai/win-deploy.sh --build-only` |
+| **Pro 全流程**（`build-pro` + 单测 + 安装 Pro.app + 可选 Win CI 部署） | `bash tools/ai/pro-deploy.sh`（`DESKFLOW_SKIP_WIN_DEPLOY=1` 可跳过 Win） |
+| **仅 Windows CI 部署**（`push origin main` → Actions → scp → `deploy-final.ps1`） | `bash tools/ai/win-deploy.sh` |
+| 只构建+下载 Win zip、不部署 | `bash tools/ai/win-deploy.sh --build-only` |
+| Pro 单测（不部署） | `bash tools/ai/pro-test.sh` |
 | 查看 Windows 日志（默认最后 80 行） | `bash tools/ai/logs.sh` |
 | 查看 Windows 错误/警告/超时/卡住相关行 | `bash tools/ai/logs.sh --errors` |
 | 过滤 Windows 日志 | `bash tools/ai/logs.sh --grep 'file clip'` |
 | 查看 Windows 部署输出 | `bash tools/ai/logs.sh --deploy-out` |
 | 查看 Mac core + GUI 日志 | `bash tools/ai/logs.sh --mac`（可用 `-n` / `--errors` / `--grep`） |
-| **Cursor 拉起 Mac server**（先给 **Cursor.app** 辅助功能；`start_new_session` 脱离 Agent） | `bash tools/ai/mac-start.sh`（`--status`） |
+| **Cursor 拉起 Pro Mac server** | `bash tools/ai/pro-mac-start.sh`（`--status` / `--restart`） |
 | **Mac 键鼠/崩溃/TCC 专题**（WorkBuddy 实测心法，比本文更全） | `~/.workbuddy/skills/deskflow-troubleshooting/SKILL.md` §9 |
 
 脚本前置条件（当前这台 Mac 上已满足）：
 
 - 在项目根目录执行；`gh auth status` 正常（账户 `ninghonggang`）；`jq`、`python3`、`sshpass`（`/usr/local/bin/sshpass`）、`ssh`/`scp`、`unzip`、`curl` 已安装。
-- 与 Windows `192.168.0.51` 在同一局域网（能 ssh 通，用户 `nhg`；密码默认内置在脚本里，可用 `DESKFLOW_WIN_PASS=...` 覆盖）。
+- 与 Windows 客户端在同一局域网（能 ssh 通，用户 `nhg`；密码默认内置在脚本里，可用 `DESKFLOW_WIN_PASS=...` 覆盖）。
+- **Windows IP（DHCP）**：不要记死某个地址。`tools/ai/win-deploy.sh` / `logs.sh` 在未设置 `DESKFLOW_WIN_HOST` 时，会从本机 `deskflow-core server` 的 **ESTABLISHED** 连接用 `tools/ai/resolve-win-host.sh`（`lsof`）解析对端 IP；也可 `bash tools/ai/resolve-win-host.sh --print`。历史台账见上级目录 `001-Deskflow/CLIENTS.md`。日志里的 `accepted client connection` 通常**不带 IP**，以 TCP 对端为准。
 - Windows 上存在计划任务 `deskflowcore` / `deskflowgui`，且 `C:\Program Files\Deskflow\` 可写（脚本用它们重启两端进程）。
-- 已 push 到 `ninghonggang/feature/clipboard-images`；CI 只构建**已推送的 commit**，所以工作区 `src/` 的改动必须先 commit。`tools/ai/win-deploy.sh` 会在检测到 `src/` 有未提交改动时直接报错退出。
+- 已 push 到 `origin main`（`ninghonggang/Deskflow-Pro`）；CI 只构建**已推送的 commit**，所以工作区 `src/` 的改动必须先 commit。`win-deploy.sh` 会在检测到 `src/` 有未提交改动时直接报错退出。
 - 命令行运行需要终端网络/文件权限（Cursor 若弹出命令审批，选择允许/always allow；沙箱模式可能拦 ssh，需切到普通终端模式）。
 
 典型 AI 工作流：
 
 ```bash
-# 1. 改代码后先本地验证（Mac 单测）
-ninja -C build-clipboard deskflow deskflow-core
-./build-clipboard/src/unittests/deskflow/FileClipboardTests
-./build-clipboard/src/unittests/client/ServerProxyTests
+# 1. 本地验证
+bash tools/ai/pro-test.sh
 # 2. 提交并推送（只 add 自己改的文件，不要提交 translations/*.ts）
-git add <改动文件> && git commit -m "..." && git push ninghonggang feature/clipboard-images
-# 3. 一键部署 Windows（~6-9 分钟，CI 构建 + 部署）
-bash tools/ai/win-deploy.sh
-# 4. 查日志确认（部署脚本会打印 deploy-final.out，包括哈希和 CONNECTED）
+git add <改动文件> && git commit -m "..." && git push origin main
+# 3. 构建 Mac + 部署 Windows（~6-9 分钟 CI）
+bash tools/ai/pro-deploy.sh
+# 4. 查日志
 bash tools/ai/logs.sh --errors
 bash tools/ai/logs.sh --grep 'WM_RENDERFORMAT|file promise|file clip'
 ```
 
 注意：`win-deploy.sh` 自己会执行 `git push`；若 CI 失败，脚本会打印失败 job 的最后 100 行日志并退出非 0。Windows 远端日志固定是 `C:\Users\nhg\core-interactive.log`（每次部署前归档为 `core-interactive.before-final.log`）。Windows 端已知问题与排查见 §4、§6。
 
-**Mac 服务端（Cursor 推荐）**：
-1. 一次性：**系统设置 → 隐私与安全性 → 辅助功能** 勾选 **Cursor.app** 和 **Deskflow-TIS**（TCC；见 WorkBuddy skill §9.9）。
-2. Agent 执行 `bash tools/ai/mac-start.sh`（内部 `python3` + `Popen(..., start_new_session=True)` 起 GUI，由 GUI QProcess 拉 `deskflow-core`）。**不要用** `nohup`、**不要** LaunchAgent/裸 `deskflow-core`（自签 TIS 会 `FATAL: assistive devices does not trust`）。
+**Mac 服务端（Pro · Cursor 推荐）**：
+1. 一次性：**系统设置 → 隐私与安全性 → 辅助功能** 勾选 **Cursor.app** 和 **Deskflow-Pro**（TCC；见 WorkBuddy skill §9.9）。
+2. Agent 执行 `bash tools/ai/pro-mac-start.sh`（内部 `mac-start.sh` + `Deskflow-Pro.app`；`python3` + `start_new_session=True`）。**不要用** `nohup`、**不要** LaunchAgent/裸 `deskflow-core`。
 3. 成功标志：`lsof -iTCP:24800 -sTCP:LISTEN`；`~/deskflow.log` 有 `accepted client connection`，无 assistive FATAL。
-4. WorkBuddy 时期等价物是 BashTool **后台任务** `exec`（见 `~/.workbuddy/skills/deskflow-troubleshooting/SKILL.md` §9）；回合结束后进程仍可能存活，应用 `--status` 验证，勿 `pkill -f Deskflow`。
-5. 开机常驻：用户可把 Deskflow-TIS 加入 **登录项**（WorkBuddy 也未自动做）。
+4. 回合结束后进程仍可能存活，用 `--status` 验证；勿 `pkill -f Deskflow`。
+5. 开机常驻：可把 **Deskflow-Pro** 加入 **登录项**（与 TIS 独立，勿混装路径）。
 
 ## 1. 一页速览
 
 | 项 | 内容 |
 |---|---|
-| 仓库（本机开发目录） | `/Volumes/NhgWork/01-work/99-我的资料/MyProgram/001-Deskflow/deskflow-src` |
-| 远端 / 分支 | `ninghonggang/deskflow` → `feature/clipboard-images`（已 push） |
-| 当前 HEAD | 见 `git log -1`（写作时 `06bcbfa76` 及其后脚本提交）；功能代码最新 `71a540d51` |
-| 构建目录（Mac） | 同上仓库下 `build-clipboard/`（CMake + Ninja） |
-| Mac 运行程序 | `/Applications/Deskflow-TIS.app`（由 `build-clipboard/bin/Deskflow.app` 覆盖而来） |
-| Windows 运行程序 | `C:\Program Files\Deskflow\deskflow-core.exe` / `deskflow.exe`（CI 产物解压替换） |
-| 设备 | Mac（server）`192.168.0.53`：24800 端口，screen 名 `NhgMacBook`；Windows（client）`192.168.0.51`：screen 名 `DESKTOP-0J9OKKC` |
+| 仓库（本机开发目录） | `/Volumes/NhgWork/01-work/99-我的资料/MyProgram/001-Deskflow/Deskflow-Pro` |
+| 远端 / 分支 | `ninghonggang/Deskflow-Pro` → `main` |
+| 当前 HEAD | 见 `git log -1`；会话快照见 `docs/dev/SESSION_HANDOFF.md` |
+| 构建目录（Mac） | `build-pro/`（CMake + Ninja） |
+| Mac 运行程序 | `/Applications/Deskflow-Pro.app`（`pro-deploy.sh` 或 `ditto build-pro/bin/Deskflow.app`） |
+| Windows 运行程序 | `C:\Program Files\Deskflow\`（**Pro CI** 产物；与 Mac Pro 成对回归） |
+| 设备 | Mac（server）`192.168.0.53`：24800 端口，screen 名 `NhgMacBook`；Windows（client）screen 名 `DESKTOP-0J9OKKC`，**IP 随 DHCP 变**（当前用 `resolve-win-host.sh` 或 `CLIENTS.md`） |
 | Mac 配置 | `~/Library/Deskflow/Deskflow.conf`、`~/Library/Deskflow/deskflow-server.conf` |
 | 设计文档 | `docs/dev/clipboard_lazy_transfer.md`（§3.3 触发时机、§10 M4/门控、§13 协议顺序与回归、§11 风险、§12 M0 实测） |
 | 协议参考 | `docs/dev/protocol_reference.md`（新增 1.9 消息） |
@@ -114,47 +116,40 @@ bash tools/ai/logs.sh --grep 'WM_RENDERFORMAT|file promise|file clip'
 7. **Win↔Mac 文件互相踩 clipboard 轮询（2026-12-16 17:04）**：上一版用「粘贴板是否有 Text」判断本机复制，会把 Win→Mac 的 **Deskflow 提示字符串** 当成 Mac 本机复制，提前清掉远程 offer；又用同一套忽略计数挡住 Mac 真复制 → Mac→Win 失效。**现用阶段机** `LazyClipboardPhase`（日志 `phase=` / `AwaitingRemotePaste`）：Win→Mac **不写**粘贴板，只记 `changeCount` + ⌘V；Mac 本机复制看 `changeCount` 变化；⌘V 兑现后走 `IgnoringOwnPasteboardWrite`。见 `clipboard_lazy_transfer.md` §10.4。
 8. **Win→Mac 文件 ⌘V 无反应 / core 崩溃（2026-12-16 下午，已验收）**：为「跨屏不传输、仅粘贴时传+弹窗」在 Mac 接收端试过 `NSPasteboardItemDataProvider`、`NSFilePromiseProvider`、republish，均失败或更糟（详见 `clipboard_lazy_transfer.md` **§10.4、§13.5**）。**根因**：macOS 在跨屏写 `public.file-url` promise 时，剪贴板助手 ~20 ms 误读会使 AppKit **不再为真 ⌘V 回调**；`NSFilePromiseProvider` 不适用于通用剪贴板；republish 触发本机误 grab。**终版**：跨屏只在内存保留 offer + 文本提示；**⌘V** 在 `OSXComputer` event tap 中先 `CFET` 再 `writeObjects(NSURL)`。Mac→Win 文件、双向文本/截图不受影响。
 
-## 4. 当前部署状态（2026-12-16 14:31）
+## 4. 当前部署状态
 
-- **Mac**：`/Applications/Deskflow-TIS.app`，core server PID **42914**（日志 `/tmp/core-m4.log`，监听 24800，已连 `192.168.0.51:14094`），GUI PID **69576**（日志 `/tmp/gui-m4.log`）。Mac 二进制上次重编译是在 Windows-only 改动之前（功能等价于 `edda7af78`/`8cfffcfed` 的 Mac 侧，之后的 `71a540d51` 与 `0c86937bd` 只动 Windows 代码与文档）。
-- **Windows**：CI run `49733612449`（head `71a540d51`，artifact `16969498680`）→ `deploy-final.ps1` → `DEPLOY_OK`：core `125007568121ab3e2ba44d31fd3bbc76d46d1d6a7a5741d6161ff925036212ba`（PID 19904）、GUI `9f0c571695b9b7d09da7871894345f4152e869a14a6dede3b7c343fca9eb2f76`（PID 22128），14:30:56 已重连 `192.168.0.53:24800`。日志 `C:\Users\nhg\core-interactive.log`。
-- **待用户实测**：A4（Mac 复制→鼠标移到 Windows，不按键应无弹窗且鼠标不卡）→ A5（Windows Ctrl+V 应出文件 + 进度弹窗→完成关闭）→ A3（Windows 复制→Mac ⌘V 弹进度+完成）；及 A1/A2/A6 回归。
+以 **`docs/dev/SESSION_HANDOFF.md`** 为准（升级 Cursor / 新对话时更新）。稳定线历史部署记录留在 `../deskflow-src/docs/dev/AI_HANDOVER.md` §4，**勿**当作 Pro 现状。
 
 ## 5. 构建 / 测试 / 部署手册
 
-### 5.1 Mac 本地构建
+### 5.1 Mac 本地构建（Pro）
 
 ```bash
-cd "/Volumes/NhgWork/01-work/99-我的资料/MyProgram/001-Deskflow/deskflow-src"
-ninja -C build-clipboard deskflow deskflow-core
-ninja -C build-clipboard codesign-dev     # 必须！未签名的 core 会被 macOS 防火墙静默丢包
-codesign -dvvv build-clipboard/bin/Deskflow.app/Contents/MacOS/deskflow-core 2>&1 | grep Authority
-# 确认 Authority=Deskflow Local Dev
-ditto build-clipboard/bin/Deskflow.app /Applications/Deskflow-TIS.app   # 覆盖前按需备份
+cd "/Volumes/NhgWork/01-work/99-我的资料/MyProgram/001-Deskflow/Deskflow-Pro"
+bash tools/ai/pro-test.sh          # 或 pro-deploy.sh（含安装 Pro.app）
 ```
 
-- 单元测试（在 `build-clipboard` 对应目录下直接运行）：
-  `./build-clipboard/src/unittests/deskflow/FileClipboardTests`、`ClipboardTests`、`FileClipTests`、`ClipboardChunksTests`、`./build-clipboard/src/unittests/client/ServerProxyTests`、`./build-clipboard/src/unittests/platform/OSXClipboardTests`。
-- 重启运行：**`bash tools/ai/mac-start.sh`**（见上文 Cursor 推荐）。手工等价：同目录脚本里的 `python3` + `start_new_session=True` 启动 `…/Deskflow`。禁止 `nohup` / `pkill -f Deskflow`。
-  - 确认 GUI 连上 core：`grep "core ipc server got new connection" /tmp/gui-m4.log /tmp/core-m4.log` 等；确认 `lsof -nP -iTCP:24800` 有 Mac 与 192.168.0.51 的 ESTABLISHED。
-- 注意：工作区里的 6 个 `translations/deskflow_*.ts` 常被 lupdate 改动（非本任务），**不要提交**。
+- `pro-deploy.sh` 内：`codesign-dev`（**Deskflow Local Dev**）、剪贴板相关 ctest、`ditto` → `/Applications/Deskflow-Pro.app`、`pro-mac-start.sh --restart`。
+- 更多测试：`ctest --test-dir build-pro -R 'FileClipboard|ServerProxy' --output-on-failure`。
+- 重启：**`bash tools/ai/pro-mac-start.sh --restart`**。禁止 `nohup` / 无差别 `pkill -f Deskflow`。
+- 勿提交 `translations/deskflow_*.ts`（lupdate 噪声）。
 
 ### 5.2 Windows 构建与部署（自动化脚本，推荐）
 
 仓库 `tools/ai/` 已包含全部脚本（换机器只要有仓库即可用，不再依赖 `/tmp/dl_artifact.sh` 或 WorkBuddy 工作区）：
 
-- `tools/ai/win-deploy.sh`：**一键部署**。流程：检查分支/工作区 → `git push ninghonggang feature/clipboard-images` → `gh workflow run "Build Windows (clipboard images)"` → 找到本次 HEAD 的 run 并用 `gh run watch --exit-status` 等待（失败会打印 `--log-failed` 后退出）→ 取 artifact id/size → `download-artifact.sh` 分片下载并 `unzip -t` 校验 → `sshpass scp` 上传 zip 与 `tools/ai/windows/deploy-final.ps1` → 远程执行 → 读 `deploy-final.out` 并断言 `DEPLOY_OK`/`CONNECTED`/无 `ERROR:`。
+- `tools/ai/win-deploy.sh`：**Pro Windows 部署**（默认 `origin` / `main` / `ninghonggang/Deskflow-Pro`）。流程：检查分支/工作区 → `git push` → 触发 `Build Windows (clipboard images)` → 等待 CI → 下载 artifact → scp + `deploy-final.ps1` → 断言 `DEPLOY_OK`/`CONNECTED`。
 - `tools/ai/download-artifact.sh`：通用 15 路分段 Range 下载（`gh auth token` 鉴权，自动校验大小和 zip 完整性）。
 - `tools/ai/windows/deploy-final.ps1`：Windows 侧部署脚本（停计划任务与进程 → 归档日志 → 替换 `C:\Program Files\Deskflow\{deskflow-core.exe,deskflow.exe}` → 重启 → 打印哈希/PID/连接）。
 - `tools/ai/logs.sh`：查 Windows/Mac 日志（见 §0）。
 
 需要手工操作时的等价手工命令（仅在脚本不可用/调试时使用）：
 
-1. push 到 `ninghonggang/deskflow` 的 `feature/clipboard-images`（`ninja` 触发 lupdate 会改 `translations/*.ts`，**不要提交**）。
-2. `gh workflow run "Build Windows (clipboard images)" --repo ninghonggang/deskflow --ref feature/clipboard-images`
-3. `gh run list --repo ninghonggang/deskflow --workflow "Build Windows (clipboard images)" --branch feature/clipboard-images --limit 3`；`gh api repos/ninghonggang/deskflow/actions/runs/<run_id>/artifacts --jq '.artifacts[] | "\(.id) \(.name) \(.size_in_bytes)"'`
-4. `bash tools/ai/download-artifact.sh ninghonggang/deskflow <artifact_id> <size_in_bytes> /tmp/win.zip`
-5. `sshpass -p 'nhg211981' scp -o StrictHostKeyChecking=no /tmp/win.zip nhg@192.168.0.51:C:/Users/nhg/deskflow-final.zip`
+1. push 到 `origin main`（`ninghonggang/Deskflow-Pro`）。
+2. `gh workflow run "Build Windows (clipboard images)" --repo ninghonggang/Deskflow-Pro --ref main`
+3. `gh run list --repo ninghonggang/Deskflow-Pro --workflow "Build Windows (clipboard images)" --branch main --limit 3`
+4. `bash tools/ai/download-artifact.sh ninghonggang/Deskflow-Pro <artifact_id> <size_in_bytes> /tmp/win.zip`
+5. `bash tools/ai/resolve-win-host.sh --print` 取当前 Win IP，再 scp（勿用文档里的历史 IP）
    `sshpass -p 'nhg211981' scp -o StrictHostKeyChecking=no tools/ai/windows/deploy-final.ps1 nhg@192.168.0.51:C:/Users/nhg/deploy-final.ps1`
    `sshpass -p 'nhg211981' ssh -o StrictHostKeyChecking=no nhg@192.168.0.51 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\nhg\deploy-final.ps1'`
    然后 `bash tools/ai/logs.sh --deploy-out` 查结果（必须出现 `DEPLOY_OK` 和 `CONNECTED ... remote=192.168.0.53:24800`）。

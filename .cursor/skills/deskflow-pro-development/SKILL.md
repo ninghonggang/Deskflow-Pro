@@ -20,7 +20,7 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 我们现在所有的修改都是指Deskflow-Pro，Deskflow没有特别说明的情况下暂时不再修改了。
 
 - **只改**本仓库（`github.com/ninghonggang/Deskflow-Pro`）及本机 `Deskflow-Pro` 目录。
-- **默认不改** `ninghonggang/deskflow`、本机 `deskflow-src`、`/Applications/Deskflow-TIS.app`，除非用户明确要求。
+- **默认不改** `ninghonggang/deskflow`、本机 `deskflow-src`、`/Applications/Deskflow-TIS.app`，除非用户明确要求。对照表：`docs/dev/STABLE_LINE.md`。
 - 从稳定线同步代码：仅用户要求时 `rsync`/cherry-pick，且**不要**反向把 Pro 实验未经回归的改动写回稳定线。
 
 ## 何时读本 skill

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # 手动触发：编译 Windows x64 版 deskflow（含 #10201 剪贴板图片修复）。
-# 源码为本 fork 的 feature/clipboard-images 分支：#10201 + macOS TIS 主队列补丁。
-# TIS 补丁只涉及 macOS 专用文件，Windows 端不会编译进去。
+# Deskflow-Pro 仓库：手动触发 Windows x64 构建（含剪贴板图片 #10201 等）。
+# macOS 专用补丁在本仓仅影响 Mac 目标，Windows job 不编译这些文件。
 
 name: Build Windows (clipboard images)
 

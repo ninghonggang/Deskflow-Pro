@@ -13,10 +13,20 @@
 #   bash tools/ai/mac-start.sh
 #   bash tools/ai/mac-start.sh --status
 #
-# Env: DESKFLOW_MAC_APP, MAC_GUI_LOG (default /tmp/gui-launch.log)
+# Env: DESKFLOW_MAC_APP (auto: Deskflow-Pro.app in Deskflow-Pro repo, else Deskflow-TIS.app),
+#      MAC_GUI_LOG (default /tmp/gui-launch.log)
 set -euo pipefail
 
-APP="${DESKFLOW_MAC_APP:-/Applications/Deskflow-TIS.app}"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+_default_app() {
+  if [ -f "$ROOT/docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md" ] \
+    && git -C "$ROOT" remote get-url origin 2>/dev/null | grep -qi 'Deskflow-Pro'; then
+    echo "/Applications/Deskflow-Pro.app"
+    return
+  fi
+  echo "/Applications/Deskflow-TIS.app"
+}
+APP="${DESKFLOW_MAC_APP:-$(_default_app)}"
 MAC_GUI_LOG="${MAC_GUI_LOG:-/tmp/gui-launch.log}"
 GUI="$APP/Contents/MacOS/Deskflow"
 WAIT_SEC="${DESKFLOW_MAC_WAIT_SEC:-12}"
@@ -117,7 +127,7 @@ print_status
 
 if ! listening; then
   if tail -n 30 ~/deskflow.log 2>/dev/null | grep -q 'assistive devices does not trust'; then
-    die "TCC: authorize Cursor.app AND Deskflow-TIS in Accessibility, then retry"
+    die "TCC: authorize Cursor.app AND $(basename "$APP" .app) in Accessibility, then retry"
   fi
   die "24800 not listening after ${WAIT_SEC}s — see $MAC_GUI_LOG and ~/deskflow.log"
 fi
