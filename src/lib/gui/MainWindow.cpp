@@ -1007,6 +1007,20 @@ void MainWindow::open()
     qDebug() << "skipping check for new version, disabled";
   }
 
+  if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() &&
+      m_coreProcess.mode() == Settings::CoreMode::Client) {
+    deskflow::gui::usecases::SymmetricMeshUseCase::prepareSymmetricStart(m_coreProcess, m_serverConfig);
+    QSignalBlocker serverBlocker(ui->rbModeServer);
+    QSignalBlocker clientBlocker(ui->rbModeClient);
+    ui->rbModeServer->setChecked(true);
+    ui->rbModeClient->setChecked(false);
+    m_coreProcess.setMode(Settings::CoreMode::Server);
+    Settings::setValue(Settings::Core::CoreMode, Settings::CoreMode::Server);
+    if (m_coreProcess.isStarted()) {
+      m_coreProcess.restart();
+    }
+  }
+
   if (Settings::value(Settings::Gui::AutoStartCore).toBool()) {
     startCore();
   }

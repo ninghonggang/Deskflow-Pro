@@ -18,6 +18,12 @@
 AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui{std::make_unique<Ui::AboutDialog>()}
 {
   ui->setupUi(this);
+  setObjectName(QStringLiteral("AboutDialog"));
+  setStyleSheet(QStringLiteral("QDialog#AboutDialog { background-color: #F8FAFC; color: #0F172A; }"
+                               "QDialog#AboutDialog QLabel { color: #334155; }"));
+
+  ui->lblName->setText(kAppName);
+  setWindowTitle(tr("About %1").arg(kAppName));
 
   const int px = (fontMetrics().height() * 6);
   const QSize pixmapSize(px, px);

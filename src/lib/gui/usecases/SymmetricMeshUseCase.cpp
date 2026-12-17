@@ -14,6 +14,7 @@
 #include "deskflow/mesh/MeshOrchestrator.h"
 #include "deskflow/mesh/StaticNodeRegistry.h"
 #include "deskflow/mesh/SymmetricListenAndDialStrategy.h"
+#include "deskflow/pairing/PairingGroupKey.h"
 
 #include <QDir>
 #include <QSettings>
@@ -22,6 +23,22 @@
 namespace deskflow::gui::usecases {
 
 namespace {
+
+void migrateLegacyPeerFromClientSettings()
+{
+  if (!Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed().isEmpty()) {
+    return;
+  }
+  const auto remote = Settings::value(Settings::Client::RemoteHost).toString().trimmed();
+  if (!remote.isEmpty()) {
+    Settings::setValue(Settings::Pairing::LastPeerHost, remote);
+    return;
+  }
+  const auto recent = Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
+  if (!recent.isEmpty()) {
+    Settings::setValue(Settings::Pairing::LastPeerHost, recent.first());
+  }
+}
 
 QString peerHostFromSettings()
 {
@@ -74,7 +91,15 @@ bool SymmetricMeshUseCase::isEnabled()
   if (meshFlag.isValid() && !meshFlag.toBool()) {
     return false;
   }
-  return !peerHostFromSettings().isEmpty();
+
+  migrateLegacyPeerFromClientSettings();
+
+  const bool pairedGroup = deskflow::pairing::hasConfiguredGroupKey();
+  if (pairedGroup && (!Settings::value(Settings::Pairing::SymmetricMeshEnabled).isValid())) {
+    Settings::setValue(Settings::Pairing::SymmetricMeshEnabled, true);
+  }
+
+  return pairedGroup || !peerHostFromSettings().isEmpty();
 }
 
 deskflow::mesh::MeshRuntimePlan SymmetricMeshUseCase::currentPlan()
@@ -113,6 +138,8 @@ void SymmetricMeshUseCase::prepareSymmetricStart(deskflow::gui::CoreProcess &cor
   }
 
   applyPrimaryServerMode(coreProcess);
+  // Primary core listens; outbound client dials the peer (symmetric mesh).
+  Settings::setValue(Settings::Client::AutoServerDiscovery, false);
 
   const auto peerScreen = peerScreenFromSettings();
   if (MeshLayoutUseCase::ensurePeerInGrid(serverConfig, peerScreen)) {

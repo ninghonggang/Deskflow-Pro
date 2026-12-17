@@ -12,7 +12,9 @@ namespace deskflow::gui::theme {
 QString ProBrandTheme::stylesheet()
 {
   return QStringLiteral(
-      "QMainWindow, QDialog { background-color: #F8FAFC; }"
+      "QMainWindow, QDialog { background-color: #F8FAFC; color: #0F172A; }"
+      "QDialog QLabel, QMainWindow QLabel { color: #334155; }"
+      "QDialog QGroupBox, QDialog QGroupBox QLabel { color: #334155; }"
       "QGroupBox { background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; margin-top: 8px; "
       "padding: 8px; }"
       "QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; color: #64748B; }"

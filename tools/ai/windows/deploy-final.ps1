@@ -51,12 +51,17 @@ try {
     W ("dst gui hash: " + (Get-FileHash $guiDst -Algorithm SHA256).Hash.ToLower())
     W "BINARIES_REPLACED"
 
-    Start-ScheduledTask -TaskName deskflowcore
-    W "deskflowcore started"
-    Start-Sleep -Seconds 12
+    # Pro symmetric mesh: GUI owns core start (server + mesh-outbound). Standalone deskflowcore task
+    # often runs legacy auto-discovery client and blocks G1 peer KVM on Windows.
+    Stop-ScheduledTask -TaskName deskflowcore -ErrorAction SilentlyContinue
+    Get-Process -Name deskflow-core -ErrorAction SilentlyContinue | ForEach-Object {
+      W ("stopping orphan core pid " + $_.Id)
+      Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+    }
+    Start-Sleep -Seconds 2
     Start-ScheduledTask -TaskName deskflowgui
-    W "deskflowgui started"
-    Start-Sleep -Seconds 15
+    W "deskflowgui started (core via GUI AutoStart)"
+    Start-Sleep -Seconds 20
 
     Get-Process -Name deskflow,deskflow-core -ErrorAction SilentlyContinue | ForEach-Object {
       W ($_.Name + " PID=" + $_.Id + " Session=" + $_.SessionId)

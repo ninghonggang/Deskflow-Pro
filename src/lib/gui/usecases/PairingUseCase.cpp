@@ -23,6 +23,7 @@ bool PairingUseCase::open(QWidget *parent, CoreProcess &core, ServerConfig &serv
   }
 
   SymmetricMeshUseCase::prepareSymmetricStart(core, serverConfig);
+  SymmetricMeshUseCase::applyPrimaryServerMode(core);
   Settings::save();
 
   if (core.isStarted()) {
