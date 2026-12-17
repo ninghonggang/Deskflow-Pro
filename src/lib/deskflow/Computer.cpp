@@ -56,7 +56,7 @@ Computer::Computer(IPlatformComputer *platformComputer, IEventQueue *events)
 {
   assert(m_computer != nullptr);
 
-  m_fileClipPort = PlatformClipboardModule::createFilePort(m_computer);
+  m_fileClipPort = deskflow::clipboard::PlatformClipboardModule::createFilePort(m_computer);
 
   // reset options
   resetOptions();

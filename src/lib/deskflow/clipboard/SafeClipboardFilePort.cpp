@@ -43,11 +43,7 @@ bool SafeClipboardFilePort::setFilePromise(const std::vector<std::string> &itemN
     LOG_VERBOSE("clipboard file port: setFilePromise not advertised by module");
     return false;
   }
-  const bool ok = m_inner->setFilePromise(itemNames, std::move(fetch));
-  if (!ok) {
-    LOG_WARN("clipboard file port: setFilePromise failed in platform module");
-  }
-  return ok;
+  return m_inner->setFilePromise(itemNames, std::move(fetch));
 }
 
 void SafeClipboardFilePort::clearFilePromise()

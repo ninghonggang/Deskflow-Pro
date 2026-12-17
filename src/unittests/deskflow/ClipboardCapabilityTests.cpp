@@ -13,7 +13,7 @@ class ClipboardCapabilityTests : public QObject
 {
   Q_OBJECT
 
-private slots:
+private Q_SLOTS:
   void lazyWhenAllPeersAndPrimaryCapable()
   {
     deskflow::clipboard::CapabilityRegistry registry;

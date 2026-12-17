@@ -41,7 +41,7 @@ class ClipboardModuleRegistryTests : public QObject
 {
   Q_OBJECT
 
-private slots:
+private Q_SLOTS:
   void builtinModulesRegisterAndSelect()
   {
     deskflow::clipboard::registerBuiltinClipboardModules();
@@ -54,9 +54,10 @@ private slots:
   void safePortSurvivesFailingInner()
   {
     auto inner = std::make_unique<deskflow::clipboard::ThrowingFilePort>();
-    deskflow::clipboard::SafeClipboardFilePort safe(std::move(inner));
-    QVERIFY(!safe.setFilePromise({"x"}, [](int) { return std::vector<std::string>{}; }));
-    safe.clearFilePromise();
+    auto safe = std::make_unique<deskflow::clipboard::SafeClipboardFilePort>(std::move(inner));
+    QVERIFY(safe != nullptr);
+    QVERIFY(!safe->setFilePromise({"x"}, [](int) { return std::vector<std::string>{}; }));
+    safe->clearFilePromise();
   }
 };
 
