@@ -170,21 +170,17 @@ void StatusBar::setServerClients(const QStringList &clients)
   updateClipboardIcons();
 
   if (clients.isEmpty()) {
-    m_lblStatus->setText(tr("%1 is waiting for clients").arg(kAppName));
+    m_lblStatus->setText(tr("%1 正在等待组内设备加入").arg(kAppName));
     m_lblStatus->setToolTip("");
     return;
   }
   const auto clientCount = static_cast<int>(clients.size());
   static const auto comma = QStringLiteral(", ");
   static const auto newLine = QStringLiteral("\n");
-  //: Shown when in server mode and at least 1 client is connected
-  //: %1 is replaced by the app name
-  //: %2 will be a list of at least one client
-  //: %n will be replaced by the number of clients (n is >=1), it is not requried to be in the translation
-  const auto text = tr("%1 is connected, with %n client(s): %2", "", clientCount).arg(kAppName, clients.join(comma));
+  const auto text = tr("%1：组内 %n 台设备在线（%2）", "", clientCount).arg(kAppName, clients.join(comma));
   m_lblStatus->setText(text);
 
-  const auto toolTipString = clientCount == 1 ? "" : tr("Clients:\n %1").arg(clients.join(newLine));
+  const auto toolTipString = clientCount == 1 ? "" : tr("组内设备：\n %1").arg(clients.join(newLine));
   m_lblStatus->setToolTip(toolTipString);
 }
 

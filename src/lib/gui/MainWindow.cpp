@@ -21,10 +21,12 @@
 #include "theme/UiThemeRegistry.h"
 #include "usecases/ConnectionDashboardUseCase.h"
 #include "usecases/PairingUseCase.h"
+#include "usecases/ProConnectionPanelUseCase.h"
 #include "usecases/ScreenLayoutUseCase.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QVBoxLayout>
 #include "dialogs/SettingsDialog.h"
 
 #include "common/PlatformInfo.h"
@@ -60,6 +62,8 @@
 #include <QSignalBlocker>
 
 #include <memory>
+#include <QSet>
+#include <utility>
 
 #if defined(Q_OS_MACOS)
 #include <ApplicationServices/ApplicationServices.h>
@@ -143,7 +147,7 @@ MainWindow::MainWindow()
 
   createMenuBar();
   setupControls();
-  setupProDashboard();
+  setupProMainWindow();
   updateText();
   connectSlots();
   setupTrayIcon();
@@ -248,61 +252,219 @@ void MainWindow::setupControls()
   setStatusBar(m_statusBar);
 }
 
-void MainWindow::setupProDashboard()
+void MainWindow::setupProMainWindow()
 {
-  m_proDashboard = new QFrame(ui->topLevelWidget);
-  m_proDashboard->setObjectName(QStringLiteral("frameProDashboard"));
+  setWindowTitle(QStringLiteral("Deskflow-Pro"));
 
-  auto *row = new QHBoxLayout(m_proDashboard);
-  row->setContentsMargins(12, 10, 12, 10);
-  row->setSpacing(12);
+  ui->groupBox->setVisible(false);
+  ui->widget->setVisible(false);
 
-  m_lblProConnectionBadge = new QLabel(tr("Core 未运行"), m_proDashboard);
+  m_proShell = new QWidget(ui->topLevelWidget);
+  m_proShell->setObjectName(QStringLiteral("frameProShell"));
+  auto *shellLayout = new QVBoxLayout(m_proShell);
+  shellLayout->setContentsMargins(0, 0, 0, 0);
+  shellLayout->setSpacing(0);
+
+  auto *titleBar = new QFrame(m_proShell);
+  titleBar->setObjectName(QStringLiteral("frameProTitleBar"));
+  auto *titleRow = new QHBoxLayout(titleBar);
+  titleRow->setContentsMargins(16, 12, 16, 12);
+
+  auto *lblBrand = new QLabel(QStringLiteral("<b>Deskflow-Pro</b>"), titleBar);
+  lblBrand->setTextFormat(Qt::RichText);
+  m_lblProTitleMeta = new QLabel(titleBar);
+  m_lblProTitleMeta->setObjectName(QStringLiteral("lblProTitleMeta"));
+  m_lblProConnectionBadge = new QLabel(tr("Core 未运行"), titleBar);
   m_lblProConnectionBadge->setObjectName(QStringLiteral("lblProConnectionBadge"));
   m_lblProConnectionBadge->setProperty("state", QStringLiteral("idle"));
+  m_lblProHeaderMeta = new QLabel(titleBar);
+  m_lblProHeaderMeta->setObjectName(QStringLiteral("lblProHeaderMeta"));
 
-  m_lblProTopologyHint = new QLabel(
-      tr("使用「屏幕布局」拖拽显示器位置，与 ShareMouse Monitor Manager / 原有 Server 配置一致。"), m_proDashboard
-  );
-  m_lblProTopologyHint->setWordWrap(true);
-  m_lblProTopologyHint->setStyleSheet(QStringLiteral("color: #64748B; font-size: 13px;"));
+  titleRow->addWidget(lblBrand);
+  titleRow->addWidget(m_lblProTitleMeta, 1);
+  titleRow->addWidget(m_lblProConnectionBadge, 0);
+  titleRow->addWidget(m_lblProHeaderMeta, 0);
 
-  m_btnScreenLayout = new QPushButton(tr("屏幕布局…"), m_proDashboard);
+  auto *body = new QWidget(m_proShell);
+  auto *bodyRow = new QHBoxLayout(body);
+  bodyRow->setContentsMargins(16, 16, 16, 8);
+  bodyRow->setSpacing(16);
+
+  auto *panelTopology = new QFrame(body);
+  panelTopology->setObjectName(QStringLiteral("frameProPanel"));
+  auto *topoLayout = new QVBoxLayout(panelTopology);
+  auto *topoTitle = new QLabel(tr("屏幕布局（示意）"), panelTopology);
+  topoTitle->setObjectName(QStringLiteral("lblProPanelTitle"));
+  m_topologyHost = new QWidget(panelTopology);
+  m_topologyHost->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+  topoLayout->addWidget(topoTitle);
+  topoLayout->addWidget(m_topologyHost, 1);
+
+  auto *panelConnection = new QFrame(body);
+  panelConnection->setObjectName(QStringLiteral("frameProPanel"));
+  auto *connLayout = new QVBoxLayout(panelConnection);
+  auto *connTitle = new QLabel(tr("连接"), panelConnection);
+  connTitle->setObjectName(QStringLiteral("lblProPanelTitle"));
+  auto *peerScrollHost = new QWidget(panelConnection);
+  m_peerListLayout = new QVBoxLayout(peerScrollHost);
+  m_peerListLayout->setContentsMargins(0, 0, 0, 0);
+  m_lblDiscoveryMeta = new QLabel(panelConnection);
+  m_lblDiscoveryMeta->setObjectName(QStringLiteral("lblProDiscoveryMeta"));
+  m_btnProPeerAdd = new QPushButton(tr("+ 添加设备\n长密钥配对，组内设备平级加入"), panelConnection);
+  m_btnProPeerAdd->setObjectName(QStringLiteral("btnProPeerAdd"));
+  connect(m_btnProPeerAdd, &QPushButton::clicked, this, [this] {
+    deskflow::gui::usecases::PairingUseCase::open(this, m_coreProcess);
+  });
+  connLayout->addWidget(connTitle);
+  connLayout->addWidget(peerScrollHost, 1);
+  connLayout->addWidget(m_btnProPeerAdd);
+  connLayout->addWidget(m_lblDiscoveryMeta);
+
+  bodyRow->addWidget(panelTopology, 1);
+  bodyRow->addWidget(panelConnection, 1);
+
+  auto *toolbar = new QFrame(m_proShell);
+  toolbar->setObjectName(QStringLiteral("frameProToolbar"));
+  auto *toolRow = new QHBoxLayout(toolbar);
+  toolRow->setContentsMargins(16, 10, 16, 10);
+  toolRow->setSpacing(8);
+
+  ui->horizontalWidget->layout()->removeWidget(ui->btnToggleCore);
+  ui->horizontalWidget->layout()->removeWidget(ui->btnRestartCore);
+  toolRow->addWidget(ui->btnToggleCore);
+  toolRow->addWidget(ui->btnRestartCore);
+
+  m_btnScreenLayout = new QPushButton(tr("屏幕布局…"), toolbar);
   m_btnScreenLayout->setObjectName(QStringLiteral("btnScreenLayout"));
   connect(m_btnScreenLayout, &QPushButton::clicked, this, [this] {
     deskflow::gui::usecases::ScreenLayoutUseCase::open(this, m_serverConfig, m_coreProcess);
   });
 
-  m_btnAddDevice = new QPushButton(tr("添加设备…"), m_proDashboard);
+  m_btnAddDevice = new QPushButton(tr("添加设备…"), toolbar);
   m_btnAddDevice->setObjectName(QStringLiteral("btnAddDevice"));
   connect(m_btnAddDevice, &QPushButton::clicked, this, [this] {
     deskflow::gui::usecases::PairingUseCase::open(this, m_coreProcess);
   });
 
-  row->addWidget(m_lblProConnectionBadge, 0);
-  row->addWidget(m_lblProTopologyHint, 1);
-  row->addWidget(m_btnAddDevice, 0);
-  row->addWidget(m_btnScreenLayout, 0);
+  m_btnProSettings = new QPushButton(tr("设置…"), toolbar);
+  m_btnProSettings->setObjectName(QStringLiteral("btnProSecondary"));
+  connect(m_btnProSettings, &QPushButton::clicked, m_actionSettings, &QAction::trigger);
 
-  ui->_2->insertWidget(1, m_proDashboard);
+  m_btnProDiagnostics = new QPushButton(tr("诊断日志"), toolbar);
+  m_btnProDiagnostics->setObjectName(QStringLiteral("btnProSecondary"));
+  connect(m_btnProDiagnostics, &QPushButton::clicked, this, [this] {
+    m_logDock->show();
+    m_logDock->raise();
+    if (!Settings::value(Settings::Gui::LogExpanded).toBool()) {
+      toggleLogVisible(true);
+    }
+  });
 
-  setMinimumSize(720, 320);
-  if (height() < 340) {
-    resize(qMax(width(), 860), 380);
+  toolRow->addWidget(m_btnScreenLayout);
+  toolRow->addWidget(m_btnAddDevice);
+  toolRow->addStretch();
+  toolRow->addWidget(m_btnProSettings);
+  toolRow->addWidget(m_btnProDiagnostics);
+
+  shellLayout->addWidget(titleBar);
+  shellLayout->addWidget(body, 1);
+  shellLayout->addWidget(toolbar);
+
+  ui->_2->insertWidget(0, m_proShell);
+
+  auto *actInputLocal = new QAction(tr("本机作为组内输入源"), this);
+  connect(actInputLocal, &QAction::triggered, this, [this] { ui->rbModeServer->setChecked(true); });
+  auto *actInputRemote = new QAction(tr("使用对端键鼠"), this);
+  connect(actInputRemote, &QAction::triggered, this, [this] { ui->rbModeClient->setChecked(true); });
+  auto *actGroupRules = new QAction(tr("组内切换与热键…"), this);
+  connect(actGroupRules, &QAction::triggered, this, [this] { showConfigureServer(QString()); });
+  auto *actGroupConnect = new QAction(tr("连接组内设备…"), this);
+  connect(actGroupConnect, &QAction::triggered, this, &MainWindow::showConfigureClient);
+  m_menuEdit->insertAction(m_actionSettings, actInputRemote);
+  m_menuEdit->insertAction(m_actionSettings, actInputLocal);
+  m_menuEdit->insertSeparator(m_actionSettings);
+  m_menuEdit->insertAction(m_actionSettings, actGroupConnect);
+  m_menuEdit->insertAction(m_actionSettings, actGroupRules);
+
+  setMinimumSize(880, 420);
+  if (height() < 440) {
+    resize(qMax(width(), 960), 480);
   }
-  updateProDashboard();
+  refreshProConnectionUi();
 }
 
-void MainWindow::updateProDashboard()
+QList<deskflow::gui::usecases::ProPeerRow> MainWindow::buildProPeerRows() const
 {
-  if (!m_lblProConnectionBadge) {
+  QList<deskflow::gui::usecases::ProPeerRow> rows;
+  const auto hostHint = Settings::value(Settings::Pairing::LastPeerHost).toString();
+  const auto proto = Settings::value(Settings::Server::Protocol).toString();
+
+  for (const auto &name : m_groupPeerNames) {
+    deskflow::gui::usecases::ProPeerRow row;
+    row.screenName = name;
+    QStringList parts;
+    if (!hostHint.isEmpty()) {
+      parts << hostHint;
+    }
+    parts << tr("组内设备");
+    if (!proto.isEmpty()) {
+      parts << tr("协议 %1").arg(proto);
+    }
+    row.detailLine = parts.join(QStringLiteral(" · "));
+    rows.append(row);
+  }
+  return rows;
+}
+
+void MainWindow::refreshProConnectionUi()
+{
+  if (!m_proShell) {
     return;
   }
+
+  const auto screenName = ui->lblComputerName->text();
+  const auto ips = ui->lblIpAddresses->text();
+  deskflow::gui::usecases::ProConnectionPanelUseCase::applyTitleMeta(m_lblProTitleMeta, screenName, ips);
+
+  const bool inputLocal = m_coreProcess.mode() != CoreMode::Client || !m_coreProcess.isStarted();
+  deskflow::gui::usecases::ProConnectionPanelUseCase::applyHeaderMeta(m_lblProHeaderMeta, inputLocal, m_secureSocket);
+
   deskflow::gui::usecases::ConnectionDashboardViewModel model;
   model.state = m_coreProcess.connectionState();
   model.coreRunning = m_coreProcess.isStarted();
   model.tlsEnabled = m_secureSocket;
+  model.connectedPeerCount = m_groupPeerNames.size();
   deskflow::gui::usecases::ConnectionDashboardUseCase::apply(m_lblProConnectionBadge, model);
+
+  QStringList topologyPeers = m_groupPeerNames;
+  if (topologyPeers.isEmpty()) {
+    QSet<QString> unique;
+    for (const auto &computer : std::as_const(m_serverConfig).computers()) {
+      const auto name = computer.name().trimmed();
+      if (name.isEmpty() || name.compare(screenName, Qt::CaseInsensitive) == 0) {
+        continue;
+      }
+      if (unique.contains(name)) {
+        continue;
+      }
+      unique.insert(name);
+      topologyPeers.append(name);
+      if (topologyPeers.size() >= 3) {
+        break;
+      }
+    }
+  }
+  deskflow::gui::usecases::ProConnectionPanelUseCase::rebuildTopology(m_topologyHost, screenName, topologyPeers);
+
+  if (m_peerListLayout) {
+    deskflow::gui::usecases::ProConnectionPanelUseCase::rebuildPeerList(m_peerListLayout, buildProPeerRows());
+  }
+
+  const QString lastHost =
+      m_lastDiscoveredHost.isEmpty() ? Settings::value(Settings::Client::RemoteHost).toString() : m_lastDiscoveredHost;
+  deskflow::gui::usecases::ProConnectionPanelUseCase::applyDiscoveryLine(
+      m_lblDiscoveryMeta, lastHost, m_discoveryUiActive
+  );
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -824,10 +986,11 @@ void MainWindow::setupTrayIcon()
 
 void MainWindow::applyConfig()
 {
+  static const auto kProTitle = QStringLiteral("Deskflow-Pro");
   if (Settings::value(Settings::Gui::ShowVersionInTitle).toBool()) {
-    setWindowTitle(QStringLiteral("%1 - %2").arg(kAppName, kDisplayVersion));
+    setWindowTitle(QStringLiteral("%1 - %2").arg(kProTitle, kDisplayVersion));
   } else {
-    setWindowTitle(kAppName);
+    setWindowTitle(kProTitle);
   }
 
   const auto host = Settings::value(Settings::Client::RemoteHost).toString();
@@ -1079,7 +1242,7 @@ void MainWindow::updateStatus()
 void MainWindow::coreProcessStateChanged(ProcessState state)
 {
   using enum ProcessState;
-  updateProDashboard();
+  refreshProConnectionUi();
   updateStatus();
   if (state == Started) {
     qDebug() << "recording that core has started";
@@ -1121,7 +1284,7 @@ void MainWindow::coreConnectionStateChanged(ConnectionState state)
 {
   qDebug() << "core connection state changed:" << static_cast<int>(state);
 
-  updateProDashboard();
+  refreshProConnectionUi();
   updateStatus();
 
   // always assume connection is not secure when connection changes
@@ -1131,8 +1294,14 @@ void MainWindow::coreConnectionStateChanged(ConnectionState state)
     secureSocket(false);
   } else {
     // Connected: the discovery indicator has served its purpose.
+    m_discoveryUiActive = false;
     m_statusBar->showDiscoveryStatus(QString());
     if (m_coreProcess.mode() == CoreMode::Client) {
+      const QString peerLabel = !m_serverConfig.getServerName().isEmpty() ? m_serverConfig.getServerName()
+                                                                          : ui->cbHostname->currentText();
+      if (!peerLabel.isEmpty()) {
+        m_groupPeerNames = {peerLabel};
+      }
       if (const auto host = ui->cbHostname->currentText(); !host.isEmpty()) {
         QStringList recentHosts = Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
         if (recentHosts.isEmpty() || recentHosts.first() != host) {
@@ -1357,9 +1526,12 @@ bool MainWindow::generateCertificate()
 
 void MainWindow::serverClientsChanged(const QStringList &clients)
 {
-  if (m_coreProcess.mode() != CoreMode::Server || !m_coreProcess.isStarted())
+  if (m_coreProcess.mode() != CoreMode::Server || !m_coreProcess.isStarted()) {
     return;
+  }
+  m_groupPeerNames = clients;
   m_statusBar->setServerClients(clients);
+  refreshProConnectionUi();
 }
 
 void MainWindow::daemonIpcClientConnectionFailed()
@@ -1450,6 +1622,8 @@ void MainWindow::serverDiscoveryStatus(const QString &status)
     return;
 
   if (status == QStringLiteral("searching")) {
+    m_discoveryUiActive = true;
+    refreshProConnectionUi();
     m_statusBar->showDiscoveryStatus(tr("Discovering server on the local network..."));
     return;
   }
@@ -1466,6 +1640,9 @@ void MainWindow::serverDiscoveryStatus(const QString &status)
     if (address.isEmpty()) {
       return;
     }
+    m_lastDiscoveredHost = address;
+    m_discoveryUiActive = false;
+    refreshProConnectionUi();
     // Show what was discovered and pre-fill the host box so the user can see
     // which server is in use. Block signals to avoid re-triggering discovery.
     m_statusBar->showDiscoveryStatus(tr("Discovered server: %1").arg(address));

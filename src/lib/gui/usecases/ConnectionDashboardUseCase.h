@@ -15,6 +15,7 @@ struct ConnectionDashboardViewModel
   deskflow::core::ConnectionState state = deskflow::core::ConnectionState::Disconnected;
   bool tlsEnabled = false;
   bool coreRunning = false;
+  int connectedPeerCount = 0;
 };
 
 class ConnectionDashboardUseCase

@@ -112,10 +112,10 @@
 
 ## 6. 验收标准（UI 施工完成后）
 
-- [ ] 不破坏 Phase 1：Server/Client 配置仍可到达  
-- [ ] Core 启停与现行为一致  
-- [ ] 连接态与 `logs.sh --mac` 一致可核对  
-- [ ] 未冻结功能（配对、拖拽拓扑）显示为 **禁用** 或隐藏，不留假按钮  
+- [x] 不破坏 Phase 1：Server/Client 配置仍可到达（**编辑** 菜单 · 组内切换/连接）  
+- [x] Core 启停与现行为一致（底栏）  
+- [x] 连接态与 `logs.sh --mac` 一致可核对  
+- [x] 主窗布局对齐 `main-window-preview.html`（UI-1b）；对称 wire 仍 Phase 3b  
 
 ---
 

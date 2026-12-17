@@ -16,6 +16,7 @@
 #include <QUrl>
 
 #include "VersionChecker.h"
+#include "usecases/ProConnectionPanelUseCase.h"
 #include "config/ServerConfig.h"
 #include "gui/core/CoreProcess.h"
 #include "gui/core/NetworkMonitor.h"
@@ -137,8 +138,9 @@ private:
   void showConfigureClient();
   void restoreWindow();
   void setupControls();
-  void setupProDashboard();
-  void updateProDashboard();
+  void setupProMainWindow();
+  void refreshProConnectionUi();
+  QList<deskflow::gui::usecases::ProPeerRow> buildProPeerRows() const;
   void showFirstConnectedMessage();
   void updateStatus();
   void showAndActivate();
@@ -211,12 +213,22 @@ private:
   QAction *m_actionStopCore = nullptr;
   QAction *m_actionShowHelp = nullptr;
 
-  // Deskflow-Pro dashboard (UI-1)
-  QFrame *m_proDashboard = nullptr;
+  // Deskflow-Pro main window (design: main-window-preview.html)
+  QWidget *m_proShell = nullptr;
   QLabel *m_lblProConnectionBadge = nullptr;
-  QLabel *m_lblProTopologyHint = nullptr;
+  QLabel *m_lblProTitleMeta = nullptr;
+  QLabel *m_lblProHeaderMeta = nullptr;
+  QLabel *m_lblDiscoveryMeta = nullptr;
+  QWidget *m_topologyHost = nullptr;
+  QVBoxLayout *m_peerListLayout = nullptr;
   QPushButton *m_btnScreenLayout = nullptr;
   QPushButton *m_btnAddDevice = nullptr;
+  QPushButton *m_btnProSettings = nullptr;
+  QPushButton *m_btnProDiagnostics = nullptr;
+  QPushButton *m_btnProPeerAdd = nullptr;
+  QStringList m_groupPeerNames;
+  QString m_lastDiscoveredHost;
+  bool m_discoveryUiActive = false;
 
   // Network monitoring
   NetworkMonitor *m_networkMonitor = nullptr;

@@ -9,7 +9,8 @@
 |------|------|----------|
 | [DESKFLOW_PRO_PRODUCT_DESIGN.md](./DESKFLOW_PRO_PRODUCT_DESIGN.md) | 产品目标、可落地性、业务流程、与 Phase 关系 | 草案 |
 | [../architecture/DESKFLOW_PRO_ARCHITECTURE.md](../architecture/DESKFLOW_PRO_ARCHITECTURE.md) | 技术架构、剪贴板端口、§8 多机 mesh | §1–7 草案；§8 草案 |
-| [ui/MAIN_WINDOW_REDESIGN.md](./ui/MAIN_WINDOW_REDESIGN.md) | 主窗口信息架构、线框、Qt 映射 | **已冻结 2026-12-17** |
+| [ui/MAIN_WINDOW_REDESIGN.md](./ui/MAIN_WINDOW_REDESIGN.md) | 主窗口信息架构、线框、Qt 映射 | **已冻结 · UI-1b 已施工** |
+| [ui/UI-1b_VERIFICATION.md](./ui/UI-1b_VERIFICATION.md) | 主窗验收与自动化命令 | 2026-12-17 |
 | [ui/UI_PLUGIN_ARCHITECTURE.md](./ui/UI_PLUGIN_ARCHITECTURE.md) | 主界面/配对/布局的 DDD·策略·静态插件 | **已冻结 2026-12-17** |
 | [ui/aistudio-handoff.md](./ui/aistudio-handoff.md) | 如何用 AI Studio 做 HTML 效果图（施耐利同款交接） | 流程说明 |
 | [feasibility/PHASE_MATRIX.md](./feasibility/PHASE_MATRIX.md) | Phase 1 / 3a / 3b 可落地矩阵 | 草案 |

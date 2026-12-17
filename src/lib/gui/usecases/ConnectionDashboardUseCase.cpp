@@ -22,7 +22,11 @@ void ConnectionDashboardUseCase::apply(QLabel *badge, const ConnectionDashboardV
   const char *stateProp = "idle";
   switch (model.state) {
   case ConnectionState::Connected:
-    text = QObject::tr("已连接");
+    if (model.connectedPeerCount > 0) {
+      text = QObject::tr("已连接 %n 台", "", model.connectedPeerCount);
+    } else {
+      text = QObject::tr("已连接");
+    }
     stateProp = "";
     break;
   case ConnectionState::Connecting:

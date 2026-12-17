@@ -128,6 +128,8 @@ add_library(${target} STATIC
   usecases/ScreenLayoutUseCase.h
   usecases/PairingUseCase.cpp
   usecases/PairingUseCase.h
+  usecases/ProConnectionPanelUseCase.cpp
+  usecases/ProConnectionPanelUseCase.h
   pairing/IPairingStrategy.h
   pairing/PairingKeyFormat.cpp
   pairing/PairingKeyFormat.h
