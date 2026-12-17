@@ -1271,9 +1271,12 @@ void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber
       m_primaryClient->clearFilePromise();
     }
   } else if (m_primaryReceiver && m_primaryReceiveId == info->m_id) {
-    notifyClipboardFailed(previousOwner, "receiving", "superseded");
-    failPrimaryReceive();
-    stopAllFileSenders("superseded");
+    // Client may re-send grab for the same copy while a CFET fetch is in flight.
+    if (info->m_sequenceNumber != m_primaryReceiveSeq) {
+      notifyClipboardFailed(previousOwner, "receiving", "superseded");
+      failPrimaryReceive();
+      stopAllFileSenders("superseded");
+    }
   } else if (m_primaryPromiseId == info->m_id && m_primaryPromiseSeq != info->m_sequenceNumber) {
     m_primaryPromiseId = 0;
     m_primaryPromiseSeq = 0;
@@ -2949,6 +2952,11 @@ void Server::onFileClipboardFinish(
   stopPrimaryReceiveWatchdog();
   m_primaryReceiver.reset();
   m_primaryReceiveState.reset();
+
+  // Offer fulfilled — drop descriptor so screen switches stop re-installing the same file promise.
+  m_clipboards[id].m_fileOffer = FileOffer{};
+  m_clipboards[id].m_fileOfferSentTo = nullptr;
+  m_clipboards[id].m_fileOfferSentSeq = 0;
 
   {
     std::scoped_lock lock(m_primaryFetchMutex);
