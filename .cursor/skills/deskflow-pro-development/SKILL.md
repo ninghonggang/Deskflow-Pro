@@ -12,6 +12,7 @@ description: >-
 开发 Deskflow-Pro **必须**先阅读并遵守本 skill；实现过程中若规范与实情不符，可更新本 skill 或 `reference.md`，但**不得以方便为由绕过 skill 中的依赖规则、反模式与 Phase 边界**。
 
 权威架构：`docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md`。  
+产品设计/UI（须用户确认后冻结）：`docs/design/README.md`、`.cursor/rules/deskflow-pro-design-governance.mdc`。  
 行为语义（懒传、验收用例）：`docs/dev/clipboard_lazy_transfer.md`、`docs/dev/AI_HANDOVER.md`。  
 Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `build-pro/`，勿覆盖 TIS）。
 
@@ -103,6 +104,12 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 
 - 共享 ABI 稳定的端口 vtable；独立 `.so`/`.dll`；签名与加载路径单独文档化。
 - **Phase 1 完成前禁止**引入动态加载，避免双重复杂度。
+
+### GUI / 连接 / 配对（与剪贴板并列）
+
+- 主界面与配对：**已冻结** IA 与品牌色见 `docs/design/ui/MAIN_WINDOW_REDESIGN.md`；架构见 `docs/design/ui/UI_PLUGIN_ARCHITECTURE.md`。
+- **禁止写死**：配对、发现、主题、mesh 策略须为 **端口 + 可替换 Strategy/Module**（`IPairingPort`、`IDiscoveryTransport`、`IUiThemePort`、`IMeshConnectionStrategy`）。
+- `MainWindow` / 布局对话框 **只调用应用层 UseCase**，不嵌入密钥生成、UDP、对称连接逻辑。
 
 ### 插件契约检查清单
 

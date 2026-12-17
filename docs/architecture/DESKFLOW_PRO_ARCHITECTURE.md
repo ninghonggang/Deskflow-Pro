@@ -134,7 +134,86 @@ Pro 独立单测：`bash tools/ai/pro-test.sh`（仅 `build-pro/`，与 deskflow
 | **0** | 独立 GitHub 仓、`build-pro` 约定、本文档 | 稳定线可并行使用 |
 | **1** | `IClipboardFilePort` + Orchestrator + CapabilityRegistry | Mac/Win 回归 A1–A15 |
 | **2** | Linux 文件 Adapter | 至少一种桌面环境粘贴文件成功 |
-| **3** | 多机 relay / 可选动态插件 | 设计评审后再编码 |
+| **3** | 多机 mesh：发现、对称角色、输入路由（见 §8） | 设计评审 + Phase 1/2 稳定后编码 |
+| **4** | 可选动态插件 | ABI 评审后再编码 |
+
+---
+
+## 8. 多机拓扑与发现（Pro 设计补充 · 草案）
+
+**产品目标**：2～N 台机器（Mac / Win / 未来 Linux）组成同一 **Deskflow 组**；任意边屏幕布局；**哪台机器的物理键鼠都能控制组内其它屏幕**（与当前「固定一台 Primary + 一台 Server」解耦）。剪贴板/文件 lazy 策略仍服从 `TransferPolicy` + `ICapabilityRegistry`，不因拓扑改变而回退 eager。
+
+### 8.1 现状（Deskflow / Deskflow-Pro As-Is）
+
+| 维度 | 行为 |
+|------|------|
+| 连接模型 | **星型**：`deskflow-core server` 监听 **TCP 24800**；客户端 outbound 连接 server |
+| Primary | 配置里的 **screen 布局 + primary** 决定键鼠**从哪台发出**；不等于「哪台进程是 server」 |
+| 发现 | **单向 UDP**：server 在 **24801** 应答；client `findServer()` / mDNS 提示（`ClientApp.cpp`、`ServerDiscovery.h`） |
+| 多 server | 上游已支持 **RemoteHost 逗号列表** 轮询（[#3665](https://github.com/deskflow/deskflow/issues/3665) / PR #9355）；**非** mesh，仍是 client→server |
+| 双 client 连两 server | 仅 CLI `--new-instance` + 独立配置（[#9643](https://github.com/deskflow/deskflow/issues/9643)），无统一 UI |
+| 双向发现诉求 | [#9627](https://github.com/deskflow/deskflow/issues/9627) 讨论 DHCP/多网卡；维护者结论：历代 Synergy 系均为 **server-client**，无真正 bidirectional 模式 |
+
+Pro Phase 3 在 **不破坏 24800 线协议** 的前提下，用 **新编排层** 实现「体验像 MWB / Barrier 全网可用」，底层可仍是一条 logical control plane。
+
+### 8.2 参考：Microsoft Mouse Without Borders（MWB）
+
+来源：[PowerToys MWB](https://learn.microsoft.com/en-us/windows/powertoys/mouse-without-borders)、[社区协议分析](https://github.com/fcelsa/mwbmac/blob/main/docs/analisi.md)。
+
+| 概念 | MWB 做法 | Pro 可借鉴 |
+|------|-----------|------------|
+| 角色 | **每台同时 listen + connect**（P2P），非单一 server | `DeskflowNode` 恒为 *listener(24800)* + *outbound mesh links* |
+| 发现 | **无广播**；用户填 **主机名 + 共享密钥**，布局矩阵拖拽 | **配对码 / QR + 可选 mDNS**（`hostname.local`）补 DHCP；密钥进 Keychain / Credential Manager |
+| 通道 | 15100 剪贴板/文件、15101 输入（独立 TCP） | 短期 **复用 24800 多路 client**；长期可拆 **输入优先通道**（类似 MWB 低延迟队列） |
+| 布局 | 2D **device layout**（上下左右）；支持 wrap | 延续现有 **server config screens**；增加 **动态成员** 与 **冲突合并** |
+| 切换 | 越界 → `MachineSwitched` / `NextMachine` 双向交还 | 扩展 `Server` 边界事件为 **peer 无关** 路由表 |
+| 安全 | AES-256-CBC + PBKDF2(security key) | TLS + 现有 fingerprint；组密钥用于 **发现/配对** 层 |
+
+MWB **不要求**「一台永远是 server」：每台都暴露服务并主动拨号 peers。Deskflow-Pro 应用层可对等，**wire 协议可暂保留一个 logical hub**（见 8.4）。
+
+### 8.3 参考：Deskflow 上游与社区
+
+- **多地址 / 漫游**：客户端 `RemoteHost = ip1, ip2, name.local`（已实现）；Pro 应 **默认启用** 并和 `resolve-win-host` 运维脚本对齐。
+- **自动发现增强**：在现有 UDP 24801 + Bonjour 上增加 **server 主动 announce**（DHCP 变更后 client 不必重启 — [#9627](https://github.com/deskflow/deskflow/issues/9627) 痛点）。
+- **Barrier / Input-Leap**：历史多平台 KVM；无标准 mesh，但 **screen 名 + 相对位置** 模型与 Deskflow 兼容。
+
+### 8.4 目标模型（To-Be · Deskflow-Pro）
+
+```mermaid
+flowchart LR
+  subgraph group["Deskflow 组（配对后）"]
+    A["Node A\nlistener + outbound"]
+    B["Node B\nlistener + outbound"]
+    C["Node C\nlistener + outbound"]
+  end
+  A <--> B
+  B <--> C
+  A <--> C
+```
+
+| 组件 | 职责 |
+|------|------|
+| **`INodeRegistry`** | 组成员、screen 名、能力位、最后一次见到的 **(ip, port, tls fingerprint)** |
+| **`IDiscoveryTransport`** | UDP 24801 / mDNS `_deskflow._tcp` / 可选 LAN broadcast（可关） |
+| **`IPairingService`** | 一次性 **6 位码** 或密钥交换（对标 MWB New Key + Connect） |
+| **`IInputRouter`** | 当前 **active primary**、越界目标、交还本地（对标 `NextMachine`） |
+| **`MeshOrchestrator`** | 决定某节点是否本地起 `server`、向谁建 client、与 `ClipboardOrchestrator` 并列 |
+
+**键鼠「哪边都能用」**：任意节点在本地捕获输入时，若光标在 **本机 screen** 则本地注入；越界则按布局把事件送到 **对端 Computer**。**active primary** 随光标所在节点迁移（对标 MWB machine pool），而不是安装时固定 `NhgMacBook` 唯一 primary。
+
+**实现分期**（Phase 3 子阶段）：
+
+1. **3a 发现/配对**：组密钥、mDNS、server 列表双向刷新；仍单 logical server（一台 elected hub）。
+2. **3b 对称进程**：每台 `deskflow-core` 同时 server+client；hub 选举（静态配置 → 最低 screen 名 / 手动 pin）。
+3. **3c 全 mesh 剪贴板中继**：`FileClipSession` 支持 **非 primary 的 client↔client** 路径（架构 §2.1 第 5 点）。
+
+**与 Phase 1/2 边界**：未完成 A1–A15 **不得**上 3b/3c；3a 可与 **多地址发现** 单独交付。
+
+### 8.5 非目标（首版 mesh）
+
+- 不完全复刻 MWB 双端口二进制协议（与 Deskflow 24800 生态不兼容）。
+- 不默认跨公网裸连（Tailscale / VPN 另论）。
+- 不在 Phase 3 前改 GUI 为四机拖拽（可先配置 + 日志验证）。
 
 ---
 
@@ -156,6 +235,7 @@ Pro 独立单测：`bash tools/ai/pro-test.sh`（仅 `build-pro/`，与 deskflow
 |------|------|
 | 2026-12-16 | 初稿 |
 | 2026-12-16 | 增加开发规范 skill：`.cursor/skills/deskflow-pro-development/` |
+| 2026-12-17 | §8 多机发现 / MWB 参考 / mesh 分期 |
 
 ---
 

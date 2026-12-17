@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>Deskflow-Pro 主窗口效果图 v0（草案）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .window {
+      max-width: 960px;
+      margin: 0 auto;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
+    }
+    .titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 14px;
+    }
+    .titlebar strong { font-size: 15px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .badge::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    .meta { color: #64748b; font-size: 12px; }
+    .body {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      min-height: 280px;
+    }
+    .panel {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .panel h3 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .topology {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 200px;
+    }
+    .node {
+      border: 2px solid #2563eb;
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-weight: 600;
+      background: #eff6ff;
+    }
+    .node.secondary {
+      border-color: #94a3b8;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .link {
+      width: 48px;
+      height: 2px;
+      background: #2563eb;
+    }
+    .peer {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .peer strong { display: block; margin-bottom: 4px; }
+    .peer span { color: #64748b; font-size: 12px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid #e2e8f0;
+      background: #fff;
+    }
+    button {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 13px;
+      cursor: default;
+    }
+    button.primary {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .note {
+      max-width: 960px;
+      margin: 12px auto 0;
+      font-size: 12px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="window" role="img" aria-label="Deskflow-Pro 主窗口效果图">
+    <div class="titlebar">
+      <div>
+        <strong>Deskflow-Pro</strong>
+        <span class="meta"> · 本机 NhgMacBook · 192.168.0.53</span>
+      </div>
+      <div>
+        <span class="badge">已连接 1 台</span>
+        <span class="meta" style="margin-left:8px">Primary · TLS</span>
+      </div>
+    </div>
+    <div class="body">
+      <section class="panel">
+        <h3>屏幕布局（示意）</h3>
+        <div class="topology">
+          <div class="node">Mac<br><small style="font-weight:400;color:#64748b">NhgMacBook</small></div>
+          <div class="link"></div>
+          <div class="node secondary">Windows<br><small style="font-weight:400">DESKTOP-0J9OKKC</small></div>
+        </div>
+      </section>
+      <section class="panel">
+        <h3>连接</h3>
+        <div class="peer">
+          <strong>DESKTOP-0J9OKKC</strong>
+          <span>192.168.0.17 · client · 协议 1.9 · 剪贴板 lazy</span>
+        </div>
+        <div class="peer" style="opacity:0.45;border-style:dashed">
+          <strong>+ 添加设备</strong>
+          <span>Phase 3a 配对后启用</span>
+        </div>
+        <p class="meta" style="margin:12px 0 0">发现：UDP 24801 · 上次成功 192.168.0.17</p>
+      </section>
+    </div>
+    <div class="toolbar">
+      <button class="primary" type="button">启动 Core</button>
+      <button type="button">重启</button>
+      <button type="button">停止</button>
+      <button type="button"><a href="screen-layout-preview.html" style="color:inherit;text-decoration:none">屏幕布局…</a></button>
+      <button type="button">Server 配置</button>
+      <button type="button">Client 配置</button>
+      <button type="button">设置</button>
+      <button type="button">诊断日志</button>
+    </div>
+  </div>
+  <p class="note">
+    草案 v0 · 仅效果图，非 Qt 运行时 · 冻结前勿按此直接改代码 · 见 docs/design/ui/MAIN_WINDOW_REDESIGN.md
+  </p>
+</body>
+</html>

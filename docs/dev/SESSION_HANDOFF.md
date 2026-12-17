@@ -1,6 +1,6 @@
-# 会话交接（2026-12-17 · Cursor 升级前）
+# 会话交接（2026-12-17）
 
-> 新开对话或升级 Cursor 后：**先读本文件 +** `.cursor/skills/deskflow-pro-development/SKILL.md` **+** `docs/dev/AI_HANDOVER.md`。
+> 新开对话后：**先读本文件 +** `deskflow-pro-development/SKILL.md` **+** `docs/dev/AI_HANDOVER.md`。
 
 ## 边界（务必遵守）
 
@@ -16,9 +16,13 @@
 | Mac Server | `Deskflow-Pro.app`，`deskflow-core server` 监听 **`:24800`**（升级前 PID 约 59235） |
 | Mac IP | `192.168.0.53`，screen `NhgMacBook` |
 | Windows Client | `DESKTOP-0J9OKKC`，**当前 IP `192.168.0.17`**（DHCP，勿用文档里的 `.51`） |
-| Pro `main` HEAD | **`3c8db6e`** — `fix(win): include memory for unique_ptr...` |
-| Windows 已部署构建 | **`3c8db6ec7` 制品**（`/tmp/deskflow-win-3c8db6ec7.zip`），**09:15 `DEPLOY_OK`**，`CONNECTED` → `192.168.0.53:24800` |
+| Pro `main` HEAD | 见 `git log -1`；设计冻结见 `docs/design/README.md` |
+| Windows 已部署构建 | 见上次 `DEPLOY_OK`；磁盘整理后需 **`pro-deploy.sh`** 再确认 Win 客户端（**物理机 `DESKTOP-0J9OKKC`，非本机 Boot Camp**） |
 | Mac 构建 | `build-pro/`，脚本 `tools/ai/pro-deploy.sh`、`pro-mac-start.sh`、`pro-test.sh` |
+
+## 架构 / 设计
+
+- 产品/UI 冻结：`docs/design/`（主窗+布局页、品牌色 B、长密钥、对称 mesh 方向、UI 插件化）。
 
 ## 本对话刚完成的事
 
@@ -27,17 +31,9 @@
 3. **Windows 部署**：手动 scp + `deploy-final.ps1` 到 **`.17`**（因当时未 commit 的解析脚本 + 旧默认连错 `.51`）。
 4. 上级目录 **`001-Deskflow/CLIENTS.md`** 当前 IP 已改为 `.17`；Pro **`AI_HANDOVER.md`** 已补充 DHCP / resolve 说明。
 
-## 工作区未提交（Pro）
+## 工作区
 
-```
- M docs/dev/AI_HANDOVER.md
- M tools/ai/logs.sh
- M tools/ai/win-deploy.sh
-?? tools/ai/resolve-win-host.sh
-?? docs/dev/SESSION_HANDOFF.md   # 本文件
-```
-
-升级 Cursor 后若要固化：**commit + push `main`**（建议信息：`chore(ai): resolve Windows host from deskflow TCP peer`）。
+Pro 仓库 **`main` 已与 `origin` 同步**（`0cbd8ca`）。本文件若有磁盘段更新，磁盘整理完成后可再 commit。
 
 ## CI / 部署命令
 

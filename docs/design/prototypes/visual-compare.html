@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>视觉方案对比 — 什么是「视觉」</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; margin: 24px; background: #e2e8f0; }
+    h1 { font-size: 20px; }
+    p { max-width: 640px; line-height: 1.55; color: #334155; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 900px; }
+    .card { border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1; }
+    .card h2 { margin: 0; padding: 12px 16px; font-size: 14px; }
+    .mock { padding: 16px; min-height: 140px; }
+    .sys h2 { background: #d4d4d4; }
+    .sys .mock { background: #ececec; color: #1a1a1a; }
+    .sys .btn { background: #e0e0e0; border: 1px solid #aaa; padding: 6px 12px; border-radius: 4px; }
+    .brand h2 { background: #2563eb; color: #fff; }
+    .brand .mock { background: #f8fafc; color: #0f172a; }
+    .brand .btn { background: #2563eb; color: #fff; border: none; padding: 6px 12px; border-radius: 8px; }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; margin-top: 8px; }
+    .sys .pill { background: #c4c4c4; }
+    .brand .pill { background: #dcfce7; color: #166534; }
+  </style>
+</head>
+<body>
+  <h1>「视觉」指什么？</h1>
+  <p>
+    不是功能，而是<strong>看起来</strong>怎么样：背景是灰还是白、按钮是系统灰还是蓝色、圆角大小、状态绿点样式等。
+    Qt 里通常用<strong>系统默认</strong>或<strong>QSS 样式表</strong>实现。下面左右对比同一主窗口片段。
+  </p>
+  <div class="row">
+    <div class="card sys">
+      <h2>A. 跟随系统（推荐先做）</h2>
+      <div class="mock">
+        <strong>Deskflow-Pro</strong><br>
+        <span class="pill">已连接</span><br><br>
+        <button class="btn" type="button">启动 Core</button>
+        <p style="font-size:12px;margin-top:12px">像 macOS/Windows 自带设置，深浅随系统变。</p>
+      </div>
+    </div>
+    <div class="card brand">
+      <h2>B. Pro 品牌色</h2>
+      <div class="mock">
+        <strong>Deskflow-Pro</strong><br>
+        <span class="pill">已连接</span><br><br>
+        <button class="btn" type="button">启动 Core</button>
+        <p style="font-size:12px;margin-top:12px">主色 #2563EB、浅底 #F8FAFC，品牌统一，要写 QSS。</p>
+      </div>
+    </div>
+  </div>
+  <p style="margin-top:20px"><a href="index.html">← 返回效果图导航</a></p>
+</body>
+</html>

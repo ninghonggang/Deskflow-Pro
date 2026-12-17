@@ -117,6 +117,15 @@ add_library(${target} STATIC
   widgets/StatusBar.h
   widgets/SettingsDialogButtonBox.cpp
   widgets/SettingsDialogButtonBox.h
+  theme/IUiTheme.h
+  theme/ProBrandTheme.cpp
+  theme/ProBrandTheme.h
+  theme/UiThemeRegistry.cpp
+  theme/UiThemeRegistry.h
+  usecases/ConnectionDashboardUseCase.cpp
+  usecases/ConnectionDashboardUseCase.h
+  usecases/ScreenLayoutUseCase.cpp
+  usecases/ScreenLayoutUseCase.h
 )
 
 target_link_libraries(${target}

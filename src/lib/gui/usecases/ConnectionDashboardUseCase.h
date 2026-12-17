@@ -1,0 +1,26 @@
+/*
+ * Deskflow-Pro — connection summary for main window (no socket logic)
+ */
+
+#pragma once
+
+#include "common/Enums.h"
+
+class QLabel;
+
+namespace deskflow::gui::usecases {
+
+struct ConnectionDashboardViewModel
+{
+  deskflow::core::ConnectionState state = deskflow::core::ConnectionState::Disconnected;
+  bool tlsEnabled = false;
+  bool coreRunning = false;
+};
+
+class ConnectionDashboardUseCase
+{
+public:
+  static void apply(QLabel *badge, const ConnectionDashboardViewModel &model);
+};
+
+} // namespace deskflow::gui::usecases

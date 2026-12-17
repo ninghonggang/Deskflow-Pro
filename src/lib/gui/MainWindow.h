@@ -26,7 +26,10 @@
 #endif
 
 class QAction;
+class QFrame;
+class QLabel;
 class QMenu;
+class QPushButton;
 class QLocalServer;
 
 class DeskflowApplication;
@@ -134,6 +137,8 @@ private:
   void showConfigureClient();
   void restoreWindow();
   void setupControls();
+  void setupProDashboard();
+  void updateProDashboard();
   void showFirstConnectedMessage();
   void updateStatus();
   void showAndActivate();
@@ -205,6 +210,12 @@ private:
   QAction *m_actionRestartCore = nullptr;
   QAction *m_actionStopCore = nullptr;
   QAction *m_actionShowHelp = nullptr;
+
+  // Deskflow-Pro dashboard (UI-1)
+  QFrame *m_proDashboard = nullptr;
+  QLabel *m_lblProConnectionBadge = nullptr;
+  QLabel *m_lblProTopologyHint = nullptr;
+  QPushButton *m_btnScreenLayout = nullptr;
 
   // Network monitoring
   NetworkMonitor *m_networkMonitor = nullptr;

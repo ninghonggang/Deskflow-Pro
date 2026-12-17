@@ -18,6 +18,12 @@
 #include "dialogs/FingerprintDialog.h"
 #include "dialogs/HelpDialog.h"
 #include "dialogs/ServerConfigDialog.h"
+#include "theme/UiThemeRegistry.h"
+#include "usecases/ConnectionDashboardUseCase.h"
+#include "usecases/ScreenLayoutUseCase.h"
+
+#include <QFrame>
+#include <QHBoxLayout>
 #include "dialogs/SettingsDialog.h"
 
 #include "common/PlatformInfo.h"
@@ -87,6 +93,8 @@ MainWindow::MainWindow()
 {
   ui->setupUi(this);
 
+  deskflow::gui::theme::UiThemeRegistry::active().applyTo(this);
+
   setWindowIcon(QIcon::fromTheme(kRevFqdnName));
 
   addDockWidget(Qt::BottomDockWidgetArea, m_logDock);
@@ -134,6 +142,7 @@ MainWindow::MainWindow()
 
   createMenuBar();
   setupControls();
+  setupProDashboard();
   updateText();
   connectSlots();
   setupTrayIcon();
@@ -236,6 +245,56 @@ void MainWindow::setupControls()
     ui->btnSaveServerConfig->setIconSize(QSize(22, 22));
   }
   setStatusBar(m_statusBar);
+}
+
+void MainWindow::setupProDashboard()
+{
+  m_proDashboard = new QFrame(ui->topLevelWidget);
+  m_proDashboard->setObjectName(QStringLiteral("frameProDashboard"));
+
+  auto *row = new QHBoxLayout(m_proDashboard);
+  row->setContentsMargins(12, 10, 12, 10);
+  row->setSpacing(12);
+
+  m_lblProConnectionBadge = new QLabel(tr("Core 未运行"), m_proDashboard);
+  m_lblProConnectionBadge->setObjectName(QStringLiteral("lblProConnectionBadge"));
+  m_lblProConnectionBadge->setProperty("state", QStringLiteral("idle"));
+
+  m_lblProTopologyHint = new QLabel(
+      tr("使用「屏幕布局」拖拽显示器位置，与 ShareMouse Monitor Manager / 原有 Server 配置一致。"), m_proDashboard
+  );
+  m_lblProTopologyHint->setWordWrap(true);
+  m_lblProTopologyHint->setStyleSheet(QStringLiteral("color: #64748B; font-size: 13px;"));
+
+  m_btnScreenLayout = new QPushButton(tr("屏幕布局…"), m_proDashboard);
+  m_btnScreenLayout->setObjectName(QStringLiteral("btnScreenLayout"));
+  connect(m_btnScreenLayout, &QPushButton::clicked, this, [this] {
+    deskflow::gui::usecases::ScreenLayoutUseCase::open(this, m_serverConfig, m_coreProcess);
+  });
+
+  row->addWidget(m_lblProConnectionBadge, 0);
+  row->addWidget(m_lblProTopologyHint, 1);
+  row->addWidget(m_btnScreenLayout, 0);
+
+  ui->_2->insertWidget(1, m_proDashboard);
+
+  setMinimumSize(720, 320);
+  if (height() < 340) {
+    resize(qMax(width(), 860), 380);
+  }
+  updateProDashboard();
+}
+
+void MainWindow::updateProDashboard()
+{
+  if (!m_lblProConnectionBadge) {
+    return;
+  }
+  deskflow::gui::usecases::ConnectionDashboardViewModel model;
+  model.state = m_coreProcess.connectionState();
+  model.coreRunning = m_coreProcess.isStarted();
+  model.tlsEnabled = m_secureSocket;
+  deskflow::gui::usecases::ConnectionDashboardUseCase::apply(m_lblProConnectionBadge, model);
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -1012,6 +1071,7 @@ void MainWindow::updateStatus()
 void MainWindow::coreProcessStateChanged(ProcessState state)
 {
   using enum ProcessState;
+  updateProDashboard();
   updateStatus();
   if (state == Started) {
     qDebug() << "recording that core has started";
@@ -1053,6 +1113,7 @@ void MainWindow::coreConnectionStateChanged(ConnectionState state)
 {
   qDebug() << "core connection state changed:" << static_cast<int>(state);
 
+  updateProDashboard();
   updateStatus();
 
   // always assume connection is not secure when connection changes
@@ -1170,11 +1231,7 @@ void MainWindow::updateText()
 
 void MainWindow::showConfigureServer(const QString &message)
 {
-  ServerConfigDialog dialog(this, serverConfig());
-  dialog.message(message);
-  if ((dialog.exec() == QDialog::Accepted) && m_coreProcess.isStarted()) {
-    m_coreProcess.restart();
-  }
+  deskflow::gui::usecases::ScreenLayoutUseCase::open(this, m_serverConfig, m_coreProcess, message);
 }
 
 void MainWindow::showConfigureClient()
