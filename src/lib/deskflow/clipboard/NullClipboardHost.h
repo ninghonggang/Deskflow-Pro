@@ -43,7 +43,7 @@ public:
   void resetFileOffer(ClipboardID) override {}
 
   deskflow::fileclip::Receiver *primaryReceiver() override { return nullptr; }
-  void setPrimaryReceiver(std::unique_ptr<deskflow::fileclip::Receiver>) override {}
+  void setPrimaryReceiver(std::unique_ptr<deskflow::fileclip::Receiver> receiver) override;
   void abortAndClearPrimaryReceiver() override {}
   ClipboardID primaryReceiveClipboardId() const override { return 0; }
   uint32_t primaryReceiveSeq() const override { return 0; }

@@ -29,6 +29,10 @@ ServerClipboardSlot NullClipboardHost::clipboardSlot(ClipboardID /*id*/)
   };
 }
 
+void NullClipboardHost::setPrimaryReceiver(std::unique_ptr<deskflow::fileclip::Receiver>)
+{
+}
+
 void NullClipboardHost::storeFileSender(BaseClientProxy *, std::unique_ptr<deskflow::fileclip::Sender>)
 {
 }

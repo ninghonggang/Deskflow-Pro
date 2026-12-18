@@ -10,7 +10,7 @@ create_test(
 )
 
 if(WIN32)
-  set(extra_libs platform version)
+  set(extra_libs arch base io platform version mt)
 endif()
 
 create_test(
