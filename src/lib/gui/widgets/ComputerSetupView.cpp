@@ -17,6 +17,7 @@
 #include <QHeaderView>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPalette>
 #include <QResizeEvent>
 
 ComputerSetupView::ComputerSetupView(QWidget *parent) : QTableView(parent)
@@ -31,6 +32,15 @@ ComputerSetupView::ComputerSetupView(QWidget *parent) : QTableView(parent)
   setIconSize(QSize(96, 96));
   horizontalHeader()->hide();
   verticalHeader()->hide();
+
+  setShowGrid(true);
+  setGridStyle(Qt::SolidLine);
+  auto palette = this->palette();
+  palette.setColor(QPalette::Base, QColor(QStringLiteral("#F8FAFC")));
+  palette.setColor(QPalette::Text, QColor(QStringLiteral("#0F172A")));
+  palette.setColor(QPalette::Highlight, QColor(QStringLiteral("#DBEAFE")));
+  palette.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#0F172A")));
+  setPalette(palette);
 }
 
 void ComputerSetupView::setModel(QAbstractItemModel *model)
@@ -151,8 +161,9 @@ void ComputerSetupView::initViewItemOption(QStyleOptionViewItem *option) const
   auto w = new QWidget();
   option->initFrom(w);
   w->deleteLater();
-  delete w;
 
+  option->palette.setColor(QPalette::Text, QColor(QStringLiteral("#0F172A")));
+  option->palette.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#0F172A")));
   option->decorationSize = QSize(96, 96);
   option->showDecorationSelected = true;
   option->decorationPosition = QStyleOptionViewItem::Top;

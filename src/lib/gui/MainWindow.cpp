@@ -475,13 +475,13 @@ void MainWindow::refreshProConnectionUi()
   deskflow::gui::usecases::ProConnectionPanelUseCase::applyTitleMeta(m_lblProTitleMeta, screenName, ips);
 
   const bool meshEnabled = deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled();
-  const bool groupConnected = meshEnabled
-                                  ? (m_coreProcess.isStarted() &&
-                                     (m_coreProcess.connectionState() == ConnectionState::Connected ||
-                                      m_coreProcess.connectionState() == ConnectionState::Listening) &&
-                                     m_meshOutbound.isPeerConnected())
-                                  : (m_coreProcess.isStarted() &&
-                                     m_coreProcess.connectionState() == ConnectionState::Connected);
+  const bool inboundReady = m_coreProcess.isStarted() &&
+                            (m_coreProcess.connectionState() == ConnectionState::Connected ||
+                             (m_coreProcess.connectionState() == ConnectionState::Listening &&
+                              !m_groupPeerNames.isEmpty()));
+  const bool groupConnected =
+      meshEnabled ? (inboundReady && m_meshOutbound.isPeerConnected())
+                  : (m_coreProcess.isStarted() && m_coreProcess.connectionState() == ConnectionState::Connected);
   deskflow::gui::usecases::ProConnectionPanelUseCase::applyHeaderMeta(
       m_lblProHeaderMeta, groupConnected, m_secureSocket, m_meshActiveScreen
   );
@@ -508,7 +508,7 @@ void MainWindow::refreshProConnectionUi()
   const QString lastHost =
       m_lastDiscoveredHost.isEmpty() ? Settings::value(Settings::Client::RemoteHost).toString() : m_lastDiscoveredHost;
   deskflow::gui::usecases::ProConnectionPanelUseCase::applyDiscoveryLine(
-      m_lblDiscoveryMeta, lastHost, m_discoveryUiActive
+      m_lblDiscoveryMeta, lastHost, m_discoveryUiActive, meshEnabled, groupConnected
   );
 
   if (m_actMeshListenFallback) {
@@ -1383,6 +1383,9 @@ void MainWindow::updateStatus()
     ui->btnEditName->setVisible(process == Stopped);
   }
   m_statusBar->setStatus(connection, process, isServer);
+  if (isServer && process == ProcessState::Started && !m_groupPeerNames.isEmpty()) {
+    m_statusBar->setServerClients(m_groupPeerNames);
+  }
 }
 
 void MainWindow::coreProcessStateChanged(ProcessState state)

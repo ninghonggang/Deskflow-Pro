@@ -6,6 +6,7 @@
 #include "core/MeshOutboundProcess.h"
 
 #include "common/Constants.h"
+#include "common/Settings.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -53,6 +54,18 @@ void MeshOutboundProcess::attachProcess(QProcess *process)
       qInfo("mesh outbound: TCP up, waiting for hello");
     } else if (line.contains(QStringLiteral("saying hello back"), Qt::CaseInsensitive)) {
       qInfo("mesh outbound: sent hello back");
+    } else if (line.contains(QStringLiteral("discovered server at"), Qt::CaseInsensitive)) {
+      const auto marker = QStringLiteral("discovered server at ");
+      const int pos = line.indexOf(marker, 0, Qt::CaseInsensitive);
+      if (pos >= 0) {
+        const QString host = line.mid(pos + marker.size()).trimmed().section(QLatin1Char(':'), 0, 0);
+        if (!host.isEmpty()) {
+          Settings::setValue(Settings::Pairing::LastPeerHost, host);
+          Settings::setValue(Settings::Client::RemoteHost, host);
+          Settings::save();
+          qInfo("mesh outbound: discovered peer at %s", qPrintable(host));
+        }
+      }
     } else if (line.contains(QStringLiteral("connected to server"), Qt::CaseInsensitive)) {
       setPeerConnected(true);
     } else if (line.contains(QStringLiteral("server already has a connected client"), Qt::CaseInsensitive) ||

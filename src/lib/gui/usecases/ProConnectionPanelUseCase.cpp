@@ -77,9 +77,30 @@ void ProConnectionPanelUseCase::applyHeaderMeta(QLabel *label, bool groupConnect
   label->setText(line);
 }
 
-void ProConnectionPanelUseCase::applyDiscoveryLine(QLabel *label, const QString &lastPeerHost, bool discoveryActive)
+void ProConnectionPanelUseCase::applyDiscoveryLine(QLabel *label, const QString &lastPeerHost, bool discoveryActive,
+                                                 bool meshEnabled, bool meshLinked)
 {
   if (!label) {
+    return;
+  }
+  if (meshEnabled) {
+    if (meshLinked) {
+      label->setText(QObject::tr("发现：组内已联通（TCP 24800 · 出站 UDP 24801 寻址）"));
+      return;
+    }
+    if (discoveryActive) {
+      label->setText(
+          QObject::tr("发现：正在 UDP 24801 广播寻址（对端需在 server 网格登记本机屏名，且 TLS+指纹验证已开）"));
+      return;
+    }
+    if (!lastPeerHost.isEmpty()) {
+      label->setText(
+          QObject::tr("发现：UDP 24801 + 备用地址 %1（ShareMouse 式同网发现，非组密钥广播；密钥用于配对入组）")
+              .arg(lastPeerHost));
+    } else {
+      label->setText(QObject::tr(
+          "发现：对称 mesh 出站会 UDP 24801 广播；请同 Wi‑Fi/网段、放行 24800/24801，并在两台 screen 布局中互相有对方屏名"));
+    }
     return;
   }
   if (discoveryActive) {

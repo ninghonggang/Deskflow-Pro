@@ -14,8 +14,13 @@
 #include "deskflow/mesh/ScreenLayout.h"
 #include "deskflow/mesh/SettingsLayoutStore.h"
 
+#include <QGuiApplication>
 #include <QObject>
+#include <QRegularExpression>
+#include <QScreen>
+#include <QSet>
 #include <QSettings>
+#include <QStringList>
 
 #include <algorithm>
 #include <optional>
@@ -88,7 +93,135 @@ std::optional<deskflow::mesh::ScreenLayout> captureLayoutFromServerConfig(const 
   return layout;
 }
 
+QString extendedDisplayComputerName(const QString &localName, int displayIndex, QScreen *screen,
+                                      const ServerConfig &config)
+{
+  QString candidate;
+  if (screen != nullptr) {
+    candidate = screen->name().trimmed();
+    candidate.replace(QRegularExpression(QStringLiteral(R"([\s/\\]+)")), QStringLiteral("-"));
+    if (candidate.isEmpty() || candidate == localName) {
+      candidate.clear();
+    }
+  }
+  if (candidate.isEmpty()) {
+    candidate = QObject::tr("%1-显示器%2").arg(localName).arg(displayIndex);
+  }
+  if (!config.computerExists(candidate)) {
+    return candidate;
+  }
+  candidate = QObject::tr("%1-显示器%2").arg(localName).arg(displayIndex);
+  if (!config.computerExists(candidate)) {
+    return candidate;
+  }
+  return QObject::tr("%1-屏%2").arg(localName).arg(displayIndex);
+}
+
+QString localScreenComputerName(const QString &localName, int displayIndex, QScreen *screen, bool isPrimary,
+                                const ServerConfig &config)
+{
+  if (isPrimary) {
+    return localName;
+  }
+  if (screen != nullptr) {
+    const QString raw = screen->name().trimmed();
+    if (!raw.isEmpty()) {
+      if (config.computerExists(raw)) {
+        return raw;
+      }
+      QString slug = raw;
+      slug.replace(QRegularExpression(QStringLiteral(R"([\s/\\]+)")), QStringLiteral("-"));
+      if (!slug.isEmpty() && config.computerExists(slug)) {
+        return slug;
+      }
+      if (!slug.isEmpty() && slug != localName && !config.computerExists(slug)) {
+        return slug;
+      }
+    }
+  }
+  return extendedDisplayComputerName(localName, displayIndex, screen, config);
+}
+
+qint64 meshVirtualXForScreen(const QString &screenName, const std::optional<deskflow::mesh::ScreenLayout> &layout)
+{
+  if (!layout.has_value()) {
+    return 0;
+  }
+  for (const auto &placement : layout->placements) {
+    if (placement.screenName == screenName) {
+      return placement.virtualRect.x();
+    }
+  }
+  return 0;
+}
+
 } // namespace
+
+bool LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(ServerConfig &config)
+{
+  const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
+  if (localName.isEmpty()) {
+    return false;
+  }
+
+  const int gridHeight = Settings::value(Settings::Server::GridHeight).toInt();
+  const int layoutRow = gridHeight > 0 ? gridHeight / 2 : 1;
+
+  QScreen *primary = QGuiApplication::primaryScreen();
+  QList<QScreen *> sortedScreens;
+  for (auto *screen : QGuiApplication::screens()) {
+    if (screen != nullptr) {
+      sortedScreens.append(screen);
+    }
+  }
+  std::sort(sortedScreens.begin(), sortedScreens.end(), [](const QScreen *a, const QScreen *b) {
+    const QRect ga = a->geometry();
+    const QRect gb = b->geometry();
+    if (ga.left() != gb.left()) {
+      return ga.left() < gb.left();
+    }
+    return ga.top() < gb.top();
+  });
+
+  QStringList ordered;
+  QSet<QString> localNames;
+  int displayIndex = 1;
+  for (auto *screen : sortedScreens) {
+    const bool isPrimary = (screen == primary);
+    const QString name = localScreenComputerName(localName, displayIndex, screen, isPrimary, config);
+    if (!isPrimary) {
+      ++displayIndex;
+    }
+    ordered.append(name);
+    localNames.insert(name);
+  }
+  if (ordered.isEmpty()) {
+    ordered.append(localName);
+    localNames.insert(localName);
+  }
+
+  QStringList remotes;
+  const ServerConfig &gridSnapshot = config;
+  for (const Computer &computer : gridSnapshot.computers()) {
+    if (computer.isNull() || localNames.contains(computer.name())) {
+      continue;
+    }
+    remotes.append(computer.name());
+  }
+
+  const auto meshLayout = deskflow::mesh::SettingsLayoutStore().currentLayout();
+  std::sort(remotes.begin(), remotes.end(), [&](const QString &a, const QString &b) {
+    const qint64 xa = meshVirtualXForScreen(a, meshLayout);
+    const qint64 xb = meshVirtualXForScreen(b, meshLayout);
+    if (xa != xb) {
+      return xa < xb;
+    }
+    return QString::localeAwareCompare(a, b) < 0;
+  });
+  ordered.append(remotes);
+
+  return config.arrangeComputersInGridRow(ordered, layoutRow);
+}
 
 bool LayoutSyncUseCase::applyCachedAuthorityLayout(ServerConfig &config)
 {

@@ -12,7 +12,9 @@
 #include "common/Settings.h"
 
 #include <QAbstractButton>
+#include <QHash>
 #include <QPushButton>
+#include <QStringList>
 
 using enum ComputerConfig::SwitchCorner;
 using enum ComputerConfig::Fix;
@@ -260,6 +262,57 @@ void ServerConfig::addClient(const QString &clientName)
   }
 
   m_computers.addComputerByPriority(Computer(clientName));
+}
+
+bool ServerConfig::arrangeComputersInGridRow(const QStringList &orderedNamesLeftToRight, const int row)
+{
+  if (orderedNamesLeftToRight.isEmpty() || row < 0 || row >= m_rows) {
+    return false;
+  }
+
+  QStringList occupied;
+  for (const auto &computer : m_computers) {
+    if (!computer.isNull()) {
+      occupied.append(computer.name());
+    }
+  }
+  if (occupied == orderedNamesLeftToRight) {
+    return false;
+  }
+
+  QHash<QString, Computer> pool;
+  for (auto &computer : m_computers) {
+    if (!computer.isNull()) {
+      pool.insert(computer.name(), computer);
+      computer = Computer();
+    }
+  }
+
+  const int startCol = qMax(0, (m_columns - orderedNamesLeftToRight.size()) / 2);
+  const QString localName = Settings::value(Settings::Core::ComputerName).toString();
+
+  for (int i = 0; i < orderedNamesLeftToRight.size(); ++i) {
+    const QString &name = orderedNamesLeftToRight.at(i);
+    Computer computer = pool.contains(name) ? pool.take(name) : Computer(name);
+    if (name == localName) {
+      computer.markAsServer();
+    }
+    const int index = row * m_columns + startCol + i;
+    if (index >= 0 && index < m_computers.size()) {
+      m_computers[index] = computer;
+    }
+  }
+
+  for (auto it = pool.cbegin(); it != pool.cend(); ++it) {
+    m_computers.addComputerToFirstEmpty(it.value());
+  }
+
+  int serverIndex = -1;
+  if (findComputerName(localName, serverIndex) && serverIndex >= 0) {
+    m_computers[serverIndex].markAsServer();
+  }
+
+  return true;
 }
 
 void ServerConfig::addClientAdjacent(const QString &clientName, const int deltaColumn, const int deltaRow)

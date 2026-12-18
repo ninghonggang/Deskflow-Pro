@@ -20,9 +20,19 @@ namespace deskflow::gui::usecases {
 
 bool ScreenLayoutUseCase::open(QWidget *parent, ServerConfig &config, CoreProcess &core, const QString &message)
 {
+  if (SymmetricMeshUseCase::isEnabled()) {
+    LayoutSyncUseCase::reloadAuthorityLayoutFromSettings(config);
+  }
+  const bool mayEditGrid =
+      !SymmetricMeshUseCase::isEnabled() || deskflow::mesh::isLocalLayoutAuthority();
+  if (mayEditGrid) {
+    LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(config);
+  }
+
   ServerConfigDialog dialog(parent, config);
   dialog.setWindowTitle(QObject::tr("屏幕与布局"));
   ScreenLayoutPresentation::apply(dialog);
+  ScreenLayoutPresentation::applyMonitorHints(dialog, config);
   if (SymmetricMeshUseCase::isEnabled()) {
     const bool readOnly = !deskflow::mesh::isLocalLayoutAuthority();
     dialog.setScreenGridReadOnly(readOnly);

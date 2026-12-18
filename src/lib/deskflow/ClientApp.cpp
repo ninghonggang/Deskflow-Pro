@@ -234,7 +234,7 @@ void ClientApp::scheduleClientRestart(double retryTime)
 
 void ClientApp::handleClientConnected()
 {
-  LOG_DEBUG("connected to server");
+  LOG_INFO("connected to server");
   // A failure scheduled before this success must not re-run discovery and
   // reconnect an already live client.
   cancelRestartTimer();

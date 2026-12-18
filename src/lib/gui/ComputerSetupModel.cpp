@@ -11,6 +11,7 @@
 #include "common/Constants.h"
 #include "gui/config/Computer.h"
 
+#include <QColor>
 #include <QIODevice>
 #include <QIcon>
 #include <QMimeData>
@@ -52,14 +53,29 @@ QVariant ComputerSetupModel::data(const QModelIndex &index, int role) const
   case Qt::DecorationRole:
     return computer(index).pixmap();
 
-  case Qt::ToolTipRole:
-    return QString(tr("<center>Computer: <b>%1</b></center>"
-                      "<br>Double click to edit settings"
-                      "<br>Drag computer to the trashcan to remove it"))
-        .arg(computer(index).name());
+  case Qt::ToolTipRole: {
+    QString tip = tr("<center>电脑：<b>%1</b></center>").arg(computer(index).name());
+    const auto &aliases = computer(index).aliases();
+    if (!aliases.isEmpty()) {
+      tip += tr("<br>别名（扩展屏名）：%1").arg(aliases.join(QStringLiteral(", ")));
+    }
+    tip += tr("<br>双击编辑；拖到垃圾桶可移除");
+  if (const QString sub = m_cellSubtitles.value(computer(index).name()); !sub.isEmpty()) {
+      tip += QStringLiteral("<br>") + sub;
+    }
+    return tip;
+  }
 
-  case Qt::DisplayRole:
-    return computer(index).name();
+  case Qt::DisplayRole: {
+    QString label = computer(index).name();
+    if (const QString sub = m_cellSubtitles.value(label); !sub.isEmpty()) {
+      label += QLatin1Char('\n') + sub;
+    }
+    return label;
+  }
+
+  case Qt::ForegroundRole:
+    return QColor(QStringLiteral("#0F172A"));
 
   default:
     break;
@@ -162,4 +178,32 @@ bool ComputerSetupModel::isFull() const
 {
   auto emptyComputer = std::ranges::find_if(m_computers, [](const Computer &item) { return item.isNull(); });
   return (static_cast<QList<Computer>::const_iterator>(emptyComputer) == m_computers.cend());
+}
+
+void ComputerSetupModel::setCellSubtitle(const QString &computerName, const QString &subtitle)
+{
+  if (subtitle.isEmpty()) {
+    m_cellSubtitles.remove(computerName);
+  } else {
+    m_cellSubtitles.insert(computerName, subtitle);
+  }
+  for (int row = 0; row < m_NumRows; ++row) {
+    for (int col = 0; col < m_NumColumns; ++col) {
+      const auto &c = computer(col, row);
+      if (!c.isNull() && c.name() == computerName) {
+        const QModelIndex idx = index(row, col);
+        Q_EMIT dataChanged(idx, idx, {Qt::DisplayRole, Qt::ToolTipRole, Qt::ForegroundRole});
+      }
+    }
+  }
+}
+
+void ComputerSetupModel::clearCellSubtitles()
+{
+  if (m_cellSubtitles.isEmpty()) {
+    return;
+  }
+  m_cellSubtitles.clear();
+  Q_EMIT dataChanged(index(0, 0), index(m_NumRows - 1, m_NumColumns - 1),
+                     {Qt::DisplayRole, Qt::ToolTipRole, Qt::ForegroundRole});
 }

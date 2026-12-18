@@ -34,6 +34,10 @@ public:
     m_message = message;
   }
   void setScreenGridReadOnly(bool readOnly);
+  ComputerSetupModel &model()
+  {
+    return m_computerSetupModel;
+  }
 
 protected:
   void onComputerRemoved();
@@ -79,10 +83,6 @@ protected:
   void setOriginalServerConfig(const ServerConfig &s)
   {
     m_originalServerConfig = s;
-  }
-  ComputerSetupModel &model()
-  {
-    return m_computerSetupModel;
   }
 
 private:

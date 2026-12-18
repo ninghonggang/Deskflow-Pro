@@ -12,6 +12,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <QHash>
+
 #include "gui/config/ComputerList.h"
 
 class ComputerSetupView;
@@ -54,6 +56,9 @@ public:
   QMimeData *mimeData(const QModelIndexList &indexes) const override;
   bool isFull() const;
 
+  void setCellSubtitle(const QString &computerName, const QString &subtitle);
+  void clearCellSubtitles();
+
 Q_SIGNALS:
   void computersChanged();
 
@@ -86,4 +91,6 @@ private:
   int m_NumRows;
 
   static const QString m_MimeType;
+
+  QHash<QString, QString> m_cellSubtitles;
 };

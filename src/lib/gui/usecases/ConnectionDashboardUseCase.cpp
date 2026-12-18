@@ -25,6 +25,9 @@ QString primaryLinkLabel(const ConnectionDashboardViewModel &model)
   case ConnectionState::Connecting:
     return QObject::tr("入站连接中…");
   case ConnectionState::Listening:
+    if (model.connectedPeerCount > 0) {
+      return QObject::tr("入站已连接 %n 台", "", model.connectedPeerCount);
+    }
     return QObject::tr("入站监听中");
   case ConnectionState::Disconnected:
   default:
@@ -56,8 +59,8 @@ void ConnectionDashboardUseCase::apply(QLabel *badge, const ConnectionDashboardV
 
   if (model.symmetricMesh) {
     text = primaryLinkLabel(model) + QObject::tr(" · ") + outboundLinkLabel(model);
-    const bool primaryOk =
-        model.state == ConnectionState::Connected || model.state == ConnectionState::Listening;
+    const bool primaryOk = model.state == ConnectionState::Connected ||
+                           (model.state == ConnectionState::Listening && model.connectedPeerCount > 0);
     const bool outboundOk = model.meshOutboundConnected;
     const bool outboundPending = model.meshOutboundRunning && !model.meshOutboundConnected;
     if (!model.coreRunning) {

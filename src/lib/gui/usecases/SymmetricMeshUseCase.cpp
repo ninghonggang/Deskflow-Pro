@@ -110,7 +110,10 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
 
   outbound.setValue(Settings::Core::CoreMode, static_cast<int>(Settings::CoreMode::Client));
   outbound.setValue(Settings::Client::RemoteHost, peerHost);
-  outbound.setValue(Settings::Client::AutoServerDiscovery, false);
+  const bool tlsAndPeers = Settings::value(Settings::Security::TlsEnabled).toBool() &&
+                           Settings::value(Settings::Security::CheckPeers).toBool();
+  // Mesh outbound: UDP 24801 broadcast (same group TLS + screen name in server grid), ShareMouse-style LAN find.
+  outbound.setValue(Settings::Client::AutoServerDiscovery, tlsAndPeers);
   outbound.sync();
 
   return path;
