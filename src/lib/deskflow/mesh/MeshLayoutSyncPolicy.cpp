@@ -37,7 +37,7 @@ int compareLayoutPrecedence(const ScreenLayout &a, const ScreenLayout &b)
 
 LayoutSyncDecision decideLayoutSync(const std::optional<ScreenLayout> &local, const ScreenLayout &incoming)
 {
-  if (!local.has_value() || local->placements.isEmpty()) {
+  if (!local.has_value() || (local->revision == 0 && local->placements.isEmpty())) {
     return LayoutSyncDecision::AcceptIncoming;
   }
 
