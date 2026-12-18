@@ -6,6 +6,8 @@
 
 #include "deskflow/clipboard/NullClipboardHost.h"
 
+#include "deskflow/FileClipboard.h"
+
 #include <climits>
 
 namespace deskflow::clipboard {
@@ -25,6 +27,10 @@ ServerClipboardSlot NullClipboardHost::clipboardSlot(ClipboardID /*id*/)
       m_dummySentTo,
       m_dummySentSeq,
   };
+}
+
+void NullClipboardHost::storeFileSender(BaseClientProxy *, std::unique_ptr<deskflow::fileclip::Sender>)
+{
 }
 
 } // namespace deskflow::clipboard

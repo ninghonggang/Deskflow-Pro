@@ -67,7 +67,7 @@ public:
     return false;
   }
 
-  void storeFileSender(BaseClientProxy *, std::unique_ptr<deskflow::fileclip::Sender>) override {}
+  void storeFileSender(BaseClientProxy *, std::unique_ptr<deskflow::fileclip::Sender> sender) override;
   void requestFileClipboardFetch(BaseClientProxy *, ClipboardID, uint32_t) override {}
   void sendFileClipboardCancelToOwner(BaseClientProxy *, ClipboardID, uint32_t, uint8_t) override {}
 
