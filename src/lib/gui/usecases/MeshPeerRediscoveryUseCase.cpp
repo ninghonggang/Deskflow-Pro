@@ -1,0 +1,84 @@
+/*
+ * Deskflow-Pro
+ */
+
+#include "usecases/MeshPeerRediscoveryUseCase.h"
+
+#include "common/Settings.h"
+#include "deskflow/ServerDiscovery.h"
+#include "deskflow/mesh/MeshGroupRegistryBuilder.h"
+
+namespace deskflow::gui::usecases {
+
+namespace {
+
+bool discoveryAllowed()
+{
+  return Settings::value(Settings::Security::TlsEnabled).toBool() &&
+         Settings::value(Settings::Security::CheckPeers).toBool();
+}
+
+QString expectedPeerScreenName()
+{
+  const auto fromSettings = Settings::value(Settings::Pairing::LastPeerScreenName).toString().trimmed();
+  if (!fromSettings.isEmpty()) {
+    return fromSettings;
+  }
+  const auto registry = deskflow::mesh::MeshGroupRegistryBuilder::buildFromSettings();
+  if (!registry.groupPeers().isEmpty()) {
+    return registry.groupPeers().first().screenName.trimmed();
+  }
+  return {};
+}
+
+} // namespace
+
+QString MeshPeerRediscoveryUseCase::probePeerHostViaDiscovery()
+{
+  if (!discoveryAllowed()) {
+    return {};
+  }
+  const auto localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
+  if (localName.isEmpty()) {
+    return {};
+  }
+  const auto result = deskflow::discovery::findServer(localName, 1200);
+  if (result.status != deskflow::discovery::Result::Status::Found) {
+    return {};
+  }
+  return result.address.toString();
+}
+
+bool MeshPeerRediscoveryUseCase::isExpectedPeerScreen(const QString &screenName)
+{
+  const auto expected = expectedPeerScreenName();
+  if (expected.isEmpty()) {
+    return !screenName.trimmed().isEmpty();
+  }
+  return expected.compare(screenName.trimmed(), Qt::CaseInsensitive) == 0;
+}
+
+bool MeshPeerRediscoveryUseCase::applyPeerEndpoint(const QString &screenName, const QString &host, const quint16 port)
+{
+  (void)port;
+  const QString trimmedHost = host.trimmed();
+  if (trimmedHost.isEmpty() || !isExpectedPeerScreen(screenName)) {
+    return false;
+  }
+  const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
+  if (screenName.compare(localName, Qt::CaseInsensitive) == 0) {
+    return false;
+  }
+  const QString prior = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+  if (prior == trimmedHost) {
+    return false;
+  }
+  Settings::setValue(Settings::Pairing::LastPeerHost, trimmedHost);
+  Settings::setValue(Settings::Client::RemoteHost, trimmedHost);
+  Settings::save(false);
+  qInfo("mesh peer endpoint updated: %s @ %s (was %s)", qPrintable(screenName), qPrintable(trimmedHost),
+        qPrintable(prior.isEmpty() ? QStringLiteral("—") : prior));
+  return true;
+}
+
+} // namespace deskflow::gui::usecases

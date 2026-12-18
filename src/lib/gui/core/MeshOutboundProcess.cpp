@@ -62,7 +62,7 @@ void MeshOutboundProcess::attachProcess(QProcess *process)
         if (!host.isEmpty()) {
           Settings::setValue(Settings::Pairing::LastPeerHost, host);
           Settings::setValue(Settings::Client::RemoteHost, host);
-          Settings::save();
+          Settings::save(false);
           qInfo("mesh outbound: discovered peer at %s", qPrintable(host));
         }
       }

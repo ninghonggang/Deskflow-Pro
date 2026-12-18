@@ -6,7 +6,11 @@
 
 #include "deskflow/ServerDiscovery.h"
 
+#include "common/Settings.h"
+#include "deskflow/ipc/CoreIpc.h"
+
 #include <QElapsedTimer>
+#include <QHash>
 #include <QMutexLocker>
 #include <QNetworkDatagram>
 #include <QNetworkInterface>
@@ -20,7 +24,9 @@ namespace deskflow::discovery {
 namespace {
 const QByteArray kQuery = QByteArrayLiteral("DeskflowDiscover/1");
 const QByteArray kReply = QByteArrayLiteral("DeskflowServer/1");
+const QByteArray kAnnounce = QByteArrayLiteral("DeskflowAnnounce/1");
 constexpr qint64 kMaxPacket = 1024;
+constexpr int kAnnounceIntervalMs = 45'000;
 
 QList<QHostAddress> broadcastAddresses()
 {
@@ -38,6 +44,19 @@ QList<QHostAddress> broadcastAddresses()
     }
   }
   return addresses.values();
+}
+
+void sendServerAnnounce(QUdpSocket &socket, const quint16 servicePort, const QString &serverScreenName,
+                        const quint16 discoveryPort)
+{
+  const auto nameBytes = serverScreenName.toUtf8();
+  if (nameBytes.isEmpty() || nameBytes.size() > 255 || nameBytes.contains('\n')) {
+    return;
+  }
+  const QByteArray payload = kAnnounce + '\n' + nameBytes + '\n' + QByteArray::number(servicePort);
+  for (const auto &target : broadcastAddresses()) {
+    socket.writeDatagram(payload, target, discoveryPort);
+  }
 }
 } // namespace
 
@@ -92,7 +111,15 @@ void Responder::run()
     return;
   }
 
+  const QString localScreen = Settings::value(Settings::Core::ComputerName).toString().trimmed();
+  QElapsedTimer announceTimer;
+  announceTimer.start();
+
   while (!isInterruptionRequested()) {
+    if (announceTimer.elapsed() >= kAnnounceIntervalMs) {
+      sendServerAnnounce(socket, m_servicePort, localScreen, m_discoveryPort);
+      announceTimer.restart();
+    }
     if (!socket.waitForReadyRead(250)) {
       continue;
     }
@@ -102,8 +129,30 @@ void Responder::run()
         continue;
       }
       const auto parts = datagram.data().split('\n');
-      if (parts.size() != 3 || parts[0] != kQuery || parts[1].size() != 36 ||
-          QUuid(QString::fromLatin1(parts[1])).isNull() || parts[2].isEmpty() || parts[2].size() > 255) {
+      if (parts.size() != 3) {
+        continue;
+      }
+      if (parts[0] == kAnnounce) {
+        const QString peerScreen = QString::fromUtf8(parts[1]).trimmed();
+        bool ok = false;
+        const auto port = parts[2].toUShort(&ok);
+        if (peerScreen.isEmpty() || !ok || port == 0 || peerScreen.compare(localScreen, Qt::CaseInsensitive) == 0) {
+          continue;
+        }
+        const QString host = datagram.senderAddress().toString();
+        static QHash<QString, QString> lastHostByScreen;
+        if (lastHostByScreen.value(peerScreen) == host) {
+          continue;
+        }
+        lastHostByScreen.insert(peerScreen, host);
+        ipcSendToClient(
+            QStringLiteral("peerAnnounce"),
+            QStringLiteral("%1,%2,%3").arg(peerScreen, host, QString::number(port))
+        );
+        continue;
+      }
+      if (parts[0] != kQuery || parts[1].size() != 36 || QUuid(QString::fromLatin1(parts[1])).isNull() ||
+          parts[2].isEmpty() || parts[2].size() > 255) {
         continue;
       }
       {

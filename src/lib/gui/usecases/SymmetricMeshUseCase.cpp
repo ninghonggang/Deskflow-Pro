@@ -23,6 +23,9 @@ namespace deskflow::gui::usecases {
 
 namespace {
 
+QString s_lastOutboundSettingsPath;
+QString s_lastOutboundPeerHost;
+
 QString meshOutboundSettingsPath()
 {
   const auto dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
@@ -138,6 +141,12 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
 
   const auto &link = plan.outboundLinks.first();
   const auto path = writeOutboundClientSettings(link.peer.host);
+  const QString &host = link.peer.host;
+  if (outbound.isRunning() && path == s_lastOutboundSettingsPath && host == s_lastOutboundPeerHost) {
+    return;
+  }
+  s_lastOutboundSettingsPath = path;
+  s_lastOutboundPeerHost = host;
   if (outbound.isRunning()) {
     outbound.stop();
   }
@@ -147,6 +156,12 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
 void SymmetricMeshUseCase::stopOutbound(deskflow::gui::MeshOutboundProcess &outbound)
 {
   outbound.stop();
+}
+
+void SymmetricMeshUseCase::invalidateOutboundLaunchCache()
+{
+  s_lastOutboundSettingsPath.clear();
+  s_lastOutboundPeerHost.clear();
 }
 
 } // namespace deskflow::gui::usecases

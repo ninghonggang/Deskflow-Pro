@@ -140,6 +140,8 @@ add_library(${target} STATIC
   usecases/MeshLayoutUseCase.h
   usecases/LayoutSyncUseCase.cpp
   usecases/LayoutSyncUseCase.h
+  usecases/MeshPeerRediscoveryUseCase.cpp
+  usecases/MeshPeerRediscoveryUseCase.h
   pairing/IPairingStrategy.h
   pairing/PairingKeyFormat.cpp
   pairing/PairingKeyFormat.h

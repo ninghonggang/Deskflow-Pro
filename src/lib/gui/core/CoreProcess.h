@@ -99,6 +99,8 @@ Q_SIGNALS:
   void connectionRefused(deskflow::core::ConnectionRefusal reason);
   void retryIn(int seconds);
   void serverDiscoveryStatus(const QString &status);
+  /** screenName,host,port from core UDP peerAnnounce. */
+  void peerAnnounceReceived(const QString &args);
   void peerFingerprint(const QString &fingerprint);
   void missingKeyboardLayouts(const QString &layouts);
   void clipboardSending(qint64 bytes, const QString &peer);

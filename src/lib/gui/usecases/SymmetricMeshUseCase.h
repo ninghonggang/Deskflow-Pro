@@ -30,6 +30,8 @@ public:
   [[nodiscard]] static QString writeOutboundClientSettings(const QString &peerHost);
   static void startOutboundIfNeeded(deskflow::gui::CoreProcess &primaryCore, deskflow::gui::MeshOutboundProcess &outbound);
   static void stopOutbound(deskflow::gui::MeshOutboundProcess &outbound);
+  /** After peer host changes, force outbound to restart on next startOutboundIfNeeded. */
+  static void invalidateOutboundLaunchCache();
 };
 
 } // namespace deskflow::gui::usecases

@@ -693,6 +693,8 @@ void CoreProcess::onCoreIpcMessageReceived(const QString &command, const QString
     Q_EMIT retryIn(args.toInt());
   } else if (command == "serverDiscovery") {
     Q_EMIT serverDiscoveryStatus(args);
+  } else if (command == "peerAnnounce") {
+    Q_EMIT peerAnnounceReceived(args);
   } else if (command == "peerFingerprint") {
     Q_EMIT peerFingerprint(args);
   } else if (command == "missingKeyboardLayouts") {

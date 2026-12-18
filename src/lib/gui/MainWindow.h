@@ -235,6 +235,7 @@ private:
   QPushButton *m_btnProDiagnostics = nullptr;
   QPushButton *m_btnProPeerAdd = nullptr;
   QStringList m_groupPeerNames;
+  QString m_meshGridFingerprint;
   QString m_lastDiscoveredHost;
   bool m_discoveryUiActive = false;
   QString m_meshActiveScreen;

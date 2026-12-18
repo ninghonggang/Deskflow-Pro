@@ -25,9 +25,12 @@
 #include "usecases/ScreenLayoutUseCase.h"
 #include "usecases/LayoutSyncUseCase.h"
 #include "usecases/SymmetricMeshUseCase.h"
+#include "usecases/MeshPeerRediscoveryUseCase.h"
 
 #include "deskflow/mesh/MeshLayoutNotify.h"
 #include "deskflow/mesh/MeshRuntime.h"
+
+#include "gui/config/Computer.h"
 
 #include <QFrame>
 #include <QHBoxLayout>
@@ -47,12 +50,15 @@
 #include "net/FingerprintDatabase.h"
 #include "widgets/StatusBar.h"
 
+#include <algorithm>
+
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QFile>
 #include <QFileDialog>
+#include <QTimer>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QMenu>
@@ -258,6 +264,22 @@ void MainWindow::setupControls()
   setStatusBar(m_statusBar);
 }
 
+namespace {
+
+QString meshGridFingerprint(const ServerConfig &config)
+{
+  QStringList names;
+  for (const Computer &computer : std::as_const(config).computers()) {
+    if (!computer.isNull()) {
+      names.append(computer.name());
+    }
+  }
+  std::ranges::sort(names);
+  return names.join(QLatin1Char('|'));
+}
+
+} // namespace
+
 void MainWindow::setupProMainWindow()
 {
   setWindowTitle(QStringLiteral("Deskflow-Pro"));
@@ -396,6 +418,7 @@ void MainWindow::setupProMainWindow()
   if (height() < 440) {
     resize(qMax(width(), 960), 480);
   }
+  m_meshGridFingerprint = meshGridFingerprint(m_serverConfig);
   refreshProConnectionUi();
 }
 
@@ -566,13 +589,18 @@ void MainWindow::connectSlots()
     }
     m_meshLayoutWatcher->addPath(stampPath);
   }
-  connect(m_meshLayoutWatcher, &QFileSystemWatcher::fileChanged, this, [this](const QString &path) {
-    Q_UNUSED(path);
-    applyMeshAuthorityLayoutNotify();
-    if (m_meshLayoutWatcher && !m_meshLayoutWatcher->files().contains(deskflow::mesh::meshLayoutNotifyStampPath())) {
-      m_meshLayoutWatcher->addPath(deskflow::mesh::meshLayoutNotifyStampPath());
-    }
-  });
+  auto *meshLayoutNotifyDebounce = new QTimer(this);
+  meshLayoutNotifyDebounce->setSingleShot(true);
+  meshLayoutNotifyDebounce->setInterval(1000);
+  connect(meshLayoutNotifyDebounce, &QTimer::timeout, this, &MainWindow::applyMeshAuthorityLayoutNotify);
+  connect(m_meshLayoutWatcher, &QFileSystemWatcher::fileChanged, this,
+          [this, meshLayoutNotifyDebounce](const QString &path) {
+            Q_UNUSED(path);
+            meshLayoutNotifyDebounce->start();
+            if (m_meshLayoutWatcher && !m_meshLayoutWatcher->files().contains(deskflow::mesh::meshLayoutNotifyStampPath())) {
+              m_meshLayoutWatcher->addPath(deskflow::mesh::meshLayoutNotifyStampPath());
+            }
+          });
   connect(
       &m_coreProcess, &CoreProcess::processStateChanged, this, &MainWindow::coreProcessStateChanged,
       Qt::QueuedConnection
@@ -582,6 +610,27 @@ void MainWindow::connectSlots()
     if (m_coreProcess.mode() == CoreMode::Server && m_coreProcess.isStarted()) {
       deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
     }
+  });
+  connect(&m_coreProcess, &CoreProcess::peerAnnounceReceived, this, [this](const QString &args) {
+    if (!deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
+      return;
+    }
+    const QStringList parts = args.split(QLatin1Char(','));
+    if (parts.size() < 3) {
+      return;
+    }
+    bool portOk = false;
+    const quint16 port = parts.at(2).toUShort(&portOk);
+    if (!portOk) {
+      return;
+    }
+    if (!deskflow::gui::usecases::MeshPeerRediscoveryUseCase::applyPeerEndpoint(parts.at(0), parts.at(1), port)) {
+      return;
+    }
+    m_lastDiscoveredHost = parts.at(1);
+    deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
+    deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
+    refreshProConnectionUi();
   });
   connect(&m_coreProcess, &CoreProcess::secureSocket, this, &MainWindow::secureSocket);
   connect(
@@ -744,11 +793,18 @@ void MainWindow::settingsChanged(const QString &key)
 
 void MainWindow::serverConfigSaving()
 {
+  const QString gridFp = meshGridFingerprint(m_serverConfig);
+  const bool gridChanged = gridFp != m_meshGridFingerprint;
   m_serverConfig.commit();
   refreshProConnectionUi();
-  if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() && m_coreProcess.isStarted()) {
-    m_coreProcess.restart();
+  if (!deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() || !m_coreProcess.isStarted()) {
+    return;
   }
+  if (!gridChanged) {
+    return;
+  }
+  m_meshGridFingerprint = gridFp;
+  m_coreProcess.restart();
 }
 
 void MainWindow::applyMeshAuthorityLayoutNotify()
