@@ -377,6 +377,10 @@ bool ServerApp::startServer()
     listener->setServer(m_server);
     m_server->setListener(listener);
     m_listener = listener;
+    if (m_meshOutboundPeerPendingValid) {
+      m_server->setMeshOutboundPeerConnected(m_meshOutboundPeerPending);
+      m_meshOutboundPeerPendingValid = false;
+    }
     LOG_DEBUG("started server, waiting for clients");
     ipcSendConnectionState(deskflow::core::ConnectionState::Listening);
     m_serverState = Started;
@@ -518,9 +522,12 @@ void ServerApp::handleComputerSwitched(const Event &event) const
 void ServerApp::setMeshOutboundPeerConnected(bool connected)
 {
   if (m_server == nullptr) {
+    m_meshOutboundPeerPending = connected;
+    m_meshOutboundPeerPendingValid = true;
     return;
   }
   m_server->setMeshOutboundPeerConnected(connected);
+  m_meshOutboundPeerPendingValid = false;
 }
 
 std::unique_ptr<ISocketFactory> ServerApp::getSocketFactory() const
