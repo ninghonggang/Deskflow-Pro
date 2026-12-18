@@ -1179,8 +1179,12 @@ bool MSWindowsComputer::onPreDispatchPrimary(HWND, UINT message, WPARAM wParam, 
   case DESKFLOW_MSG_MOUSE_BUTTON:
     return onMouseButton(wParam, lParam);
 
-  case DESKFLOW_MSG_MOUSE_MOVE:
-    return onMouseMove(static_cast<int32_t>(wParam), static_cast<int32_t>(lParam));
+  case DESKFLOW_MSG_MOUSE_MOVE: {
+    int32_t y = 0;
+    bool fromInjected = false;
+    MSWindowsHook::unpackRelayMouseLParam(lParam, y, fromInjected);
+    return onMouseMove(static_cast<int32_t>(wParam), y, fromInjected);
+  }
 
   case DESKFLOW_MSG_MOUSE_WHEEL:
     return onMouseWheel(static_cast<int32_t>(lParam), static_cast<int32_t>(wParam));
@@ -1318,10 +1322,12 @@ bool MSWindowsComputer::onMark(uint32_t mark)
 bool MSWindowsComputer::onKey(WPARAM wParam, LPARAM lParam)
 {
   static const KeyModifierMask s_ctrlAlt = KeyModifierControl | KeyModifierAlt;
+  bool fromInjected = false;
+  wParam = MSWindowsHook::unpackRelayKeyWParam(wParam, fromInjected);
 
   LOG_VERBOSE(
-      "event: Key char=%d, vk=0x%02x, nagr=%d, lParam=0x%08x", (wParam & 0xffffu), (wParam >> 16) & 0xffu,
-      (wParam & 0x1000000u) ? 1 : 0, lParam
+      "event: Key char=%d, vk=0x%02x, nagr=%d, injected=%d, lParam=0x%08x", (wParam & 0xffffu), (wParam >> 16) & 0xffu,
+      (wParam & 0x1000000u) ? 1 : 0, fromInjected ? 1 : 0, lParam
   );
 
   // get event info
@@ -1440,7 +1446,7 @@ bool MSWindowsComputer::onKey(WPARAM wParam, LPARAM lParam)
       // do it
       m_keyState->sendKeyEvent(
           getEventTarget(), ((lParam & 0x80000000u) == 0), ((lParam & 0x40000000u) != 0), key, mask,
-          (int32_t)(lParam & 0xffff), button
+          (int32_t)(lParam & 0xffff), button, fromInjected
       );
     } else {
       LOG_VERBOSE("cannot map key");
@@ -1495,6 +1501,8 @@ bool MSWindowsComputer::onHotKey(WPARAM wParam, LPARAM lParam)
 
 bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
 {
+  bool fromInjected = false;
+  lParam = MSWindowsHook::unpackRelayButtonLParam(lParam, fromInjected);
   // get which button
   bool pressed = mapPressFromEvent(wParam, lParam);
   ButtonID button = mapButtonFromEvent(wParam, lParam);
@@ -1510,12 +1518,12 @@ bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
     if (pressed) {
       LOG_VERBOSE("event: button press button=%d", button);
       if (button != kButtonNone) {
-        sendEvent(EventTypes::PrimaryComputerButtonDown, ButtonInfo::alloc(button, mask));
+        sendEvent(EventTypes::PrimaryComputerButtonDown, ButtonInfo::alloc(button, mask, fromInjected));
       }
     } else {
       LOG_VERBOSE("event: button release button=%d", button);
       if (button != kButtonNone) {
-        sendEvent(EventTypes::PrimaryComputerButtonUp, ButtonInfo::alloc(button, mask));
+        sendEvent(EventTypes::PrimaryComputerButtonUp, ButtonInfo::alloc(button, mask, fromInjected));
       }
     }
   }
@@ -1533,7 +1541,7 @@ bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
 //      seems)
 //   5. sends the delta movement to the client (could be +1,+1 or -1,+4 for
 //   example)
-bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my)
+bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my, const bool fromInjected)
 {
   // compute motion delta (relative to the last known
   // mouse position)
@@ -1552,7 +1560,6 @@ bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my)
   saveMousePosition(mx, my);
 
   if (m_isOnComputer) {
-    const bool fromInjected = MSWindowsHook::takeRelayedMouseMoveInjected();
     sendEvent(
         EventTypes::PrimaryComputerMotionOnPrimary, MotionInfo::alloc(m_xCursor, m_yCursor, fromInjected)
     );
@@ -1576,7 +1583,7 @@ bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my)
       LOG_DEBUG("dropped bogus delta motion: %+d,%+d", x, y);
     } else {
       // send motion
-      sendEvent(EventTypes::PrimaryComputerMotionOnSecondary, MotionInfo::alloc(x, y));
+      sendEvent(EventTypes::PrimaryComputerMotionOnSecondary, MotionInfo::alloc(x, y, fromInjected));
     }
   }
 

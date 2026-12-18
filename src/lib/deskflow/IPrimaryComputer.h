@@ -28,7 +28,7 @@ public:
     {
       // do nothing
     }
-    static ButtonInfo *alloc(ButtonID, KeyModifierMask);
+    static ButtonInfo *alloc(ButtonID, KeyModifierMask, bool fromInjected = false);
     static ButtonInfo *alloc(const ButtonInfo &);
 
     static bool equal(const ButtonInfo *, const ButtonInfo *);
@@ -36,6 +36,7 @@ public:
   public:
     ButtonID m_button;
     KeyModifierMask m_mask;
+    bool m_fromInjected = false;
   };
   //! Motion event data
   class MotionInfo

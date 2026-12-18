@@ -45,7 +45,8 @@
 | D01-3 | 反向 | 同 D01-1 / D01-2 |
 | D01-4 | 压力 | 连续 **20 次** 来回越界无边界回跳 |
 | D01-5 | 剪贴板 | 无双边 `grabbed clipboard … from` 自机自抓 |
-| D01-6 | 空闲 | 双机空闲 **5 分钟** 无异常重连 |
+| D01-6 | 交叉态 | Mac 越界到 Win 后，在 Win 屏将**注入**光标推过边界：**Win**（`active==primary`）日志**不得**出现 `switch DESKTOP→NhgMacBook`（规则 1：不 switch、本机光标保持可见）；若 Mac 侧 `active==DESKTOP` 收到**注入**移动，Mac 日志须 `mesh D-01b: reclaiming primary from injected` + entering/showing cursor。**Win 用户物理**越界回 Mac 时 Win 才 `switch`。**全程**不得双方连续 `hiding cursor` 后无 reclaim/物理 switch；单次 Mac 发起越界 **≤1** 次 `switch` |
+| D01-7 | 空闲 | 双机空闲 **5 分钟** 无异常重连 |
 
 取证脚本：`bash tools/ai/mesh-d01-evidence.sh`；日志：`tools/ai/logs.sh`（Mac 默认 `~/deskflow.log`）。
 

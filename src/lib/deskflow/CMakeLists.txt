@@ -189,6 +189,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/input/SwitchCondition.h
   mesh/input/SwitchConditionRegistry.cpp
   mesh/input/SwitchConditionRegistry.h
+  mesh/input/MeshInputOwnership.cpp
+  mesh/input/MeshInputOwnership.h
   mesh/IHostStateProvider.h
   mesh/NullHostStateProvider.cpp
   mesh/NullHostStateProvider.h

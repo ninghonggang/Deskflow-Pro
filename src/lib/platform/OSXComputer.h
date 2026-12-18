@@ -130,7 +130,7 @@ private:
   // mouse button handler.  pressed is true if this is a mousedown
   // event, false if it is a mouseup event.  macButton is the index
   // of the button pressed using the mac button mapping.
-  bool onMouseButton(bool pressed, uint16_t macButton);
+  bool onMouseButton(bool pressed, uint16_t macButton, bool fromInjected = false);
   bool onMouseWheel(int32_t xDelta, int32_t yDelta) const;
 
   void constructMouseButtonEventMap();

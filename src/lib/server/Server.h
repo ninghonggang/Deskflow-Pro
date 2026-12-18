@@ -30,6 +30,7 @@
 #include <mutex>
 #include <set>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include <QElapsedTimer>
@@ -380,11 +381,11 @@ private:
   void syncClipboards();
   qint64 msUntilMouseIdle() const;
   void onScreensaver(bool activated);
-  void onKeyDown(KeyID, KeyModifierMask, KeyButton, const std::string &, const char *computers);
-  void onKeyUp(KeyID, KeyModifierMask, KeyButton, const char *computers);
-  void onKeyRepeat(KeyID, KeyModifierMask, int32_t, KeyButton, const std::string &);
-  void onMouseDown(ButtonID);
-  void onMouseUp(ButtonID);
+  void onKeyDown(KeyID, KeyModifierMask, KeyButton, const std::string &, const char *computers, bool localPhysical = true);
+  void onKeyUp(KeyID, KeyModifierMask, KeyButton, const char *computers, bool localPhysical = true);
+  void onKeyRepeat(KeyID, KeyModifierMask, int32_t, KeyButton, const std::string &, bool localPhysical = true);
+  void onMouseDown(ButtonID, bool localPhysical = true);
+  void onMouseUp(ButtonID, bool localPhysical = true);
   bool onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical = true);
   void onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical = true);
   void onMouseWheel(int32_t xDelta, int32_t yDelta);
@@ -416,6 +417,11 @@ private:
   void forceLeaveClient(const BaseClientProxy *client);
   void nudgeCursorOffJumpZone(BaseClientProxy *client, int32_t &x, int32_t &y) const;
   [[nodiscard]] bool shouldSuppressMeshBorderSwitch() const;
+  [[nodiscard]] bool meshRelayPointerToActive(bool localPhysical) const;
+  [[nodiscard]] bool meshRelayKeyToActive(bool localPhysical) const;
+  void meshTryReclaimInjectedInput(bool localPhysical, bool isButton, int32_t motionDx, int32_t motionDy);
+  bool meshConsumeSuppressedPointerUp(ButtonID id, bool localPhysical);
+  void meshMarkSuppressedPointerDown(ButtonID id);
 
 private:
   //! Metadata of a file clipboard offer (protocol 1.9): no file contents.
@@ -576,5 +582,8 @@ private:
   static constexpr qint64 kReclaimPrimaryAfterSwitchMs = 600;
   static constexpr int32_t kReclaimPrimaryMinMotion = 12;
   static constexpr qint64 kMeshBorderSwitchGraceMs = 200;
+
+  std::unordered_set<KeyButton> m_meshSuppressedKeyButtons;
+  std::unordered_set<ButtonID> m_meshSuppressedMouseButtons;
 
 };

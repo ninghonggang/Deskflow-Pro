@@ -45,11 +45,48 @@ static std::mutex g_keyStateMutex;
 static DWORD g_hookThread = 0;
 static bool g_fakeServerInput = false;
 static BOOL g_isPrimary = TRUE;
-static std::atomic<bool> g_relayedMouseMoveInjected{false};
-
-bool MSWindowsHook::takeRelayedMouseMoveInjected()
+WPARAM MSWindowsHook::packRelayKeyWParam(const WPARAM keyMsg, const bool fromInjected)
 {
-  return g_relayedMouseMoveInjected.exchange(false);
+  if (!fromInjected) {
+    return keyMsg;
+  }
+  return keyMsg | kDeskflowRelayFromInjectedWParamFlag;
+}
+
+WPARAM MSWindowsHook::unpackRelayKeyWParam(const WPARAM packed, bool &fromInjected)
+{
+  fromInjected = (packed & kDeskflowRelayFromInjectedWParamFlag) != 0;
+  return packed & ~kDeskflowRelayFromInjectedWParamFlag;
+}
+
+LPARAM MSWindowsHook::packRelayMouseLParam(const int32_t y, const bool fromInjected)
+{
+  LPARAM packed = static_cast<LPARAM>(y) & static_cast<LPARAM>(~kDeskflowRelayFromInjectedLParamBit);
+  if (fromInjected) {
+    packed |= kDeskflowRelayFromInjectedLParamBit;
+  }
+  return packed;
+}
+
+void MSWindowsHook::unpackRelayMouseLParam(const LPARAM packed, int32_t &y, bool &fromInjected)
+{
+  fromInjected = (packed & kDeskflowRelayFromInjectedLParamBit) != 0;
+  y = static_cast<int32_t>(packed & ~kDeskflowRelayFromInjectedLParamBit);
+}
+
+LPARAM MSWindowsHook::packRelayButtonLParam(const LPARAM data, const bool fromInjected)
+{
+  LPARAM packed = data & ~kDeskflowRelayFromInjectedLParamBit;
+  if (fromInjected) {
+    packed |= kDeskflowRelayFromInjectedLParamBit;
+  }
+  return packed;
+}
+
+LPARAM MSWindowsHook::unpackRelayButtonLParam(const LPARAM packed, bool &fromInjected)
+{
+  fromInjected = (packed & kDeskflowRelayFromInjectedLParamBit) != 0;
+  return packed & ~kDeskflowRelayFromInjectedLParamBit;
 }
 
 MSWindowsHook::~MSWindowsHook()
@@ -339,7 +376,7 @@ static WPARAM mapKeyDown(
   return charAndVirtKey;
 }
 
-static bool keyboardHookHandler(WPARAM wParam, LPARAM lParam)
+static bool keyboardHookHandler(WPARAM wParam, LPARAM lParam, const bool injected)
 {
   DWORD vkCode = static_cast<DWORD>(wParam);
   bool kf_up = (lParam & (KF_UP << 16)) != 0;
@@ -429,7 +466,10 @@ static bool keyboardHookHandler(WPARAM wParam, LPARAM lParam)
     // We're on the server's own screen: we're only watching for the
     // cursor to reach a jump zone, we are NOT relaying keystrokes to a
     // client, so we have no need for the composed character here.
-    PostThreadMessage(g_threadID, DESKFLOW_MSG_KEY, makeKeyMsg((UINT)wParam, 0, false), lParam);
+    PostThreadMessage(
+        g_threadID, DESKFLOW_MSG_KEY,
+        MSWindowsHook::packRelayKeyWParam(makeKeyMsg((UINT)wParam, 0, false), injected), lParam
+    );
     return false;
   }
 
@@ -451,7 +491,7 @@ static bool keyboardHookHandler(WPARAM wParam, LPARAM lParam)
   // forwarding.
   if (charAndVirtKey != 0) {
     PostThreadMessage(g_threadID, DESKFLOW_MSG_DEBUG, charAndVirtKey | 0x07000000, lParam);
-    PostThreadMessage(g_threadID, DESKFLOW_MSG_KEY, charAndVirtKey, lParam);
+    PostThreadMessage(g_threadID, DESKFLOW_MSG_KEY, MSWindowsHook::packRelayKeyWParam(charAndVirtKey, injected), lParam);
   }
 
   if (g_mode == kHOOK_RELAY_EVENTS) {
@@ -511,7 +551,7 @@ static LRESULT CALLBACK keyboardLLHook(int code, WPARAM wParam, LPARAM lParam)
     // key repeat events.
 
     // handle the message
-    if (keyboardHookHandler(wParam, lParam)) {
+    if (keyboardHookHandler(wParam, lParam, injected)) {
       return 1;
     }
   }
@@ -553,7 +593,9 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, 
   case WM_NCRBUTTONUP:
   case WM_NCXBUTTONUP:
     // always relay the event.  eat it if relaying.
-    PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_BUTTON, wParam, data);
+    PostThreadMessage(
+        g_threadID, DESKFLOW_MSG_MOUSE_BUTTON, wParam, MSWindowsHook::packRelayButtonLParam(data, injected)
+    );
     return (g_mode == kHOOK_RELAY_EVENTS);
 
   case WM_MOUSEWHEEL:
@@ -573,8 +615,7 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, 
   case WM_NCMOUSEMOVE:
   case WM_MOUSEMOVE:
     if (g_mode == kHOOK_RELAY_EVENTS) {
-      g_relayedMouseMoveInjected.store(injected);
-      PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_MOVE, x, y);
+      PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_MOVE, static_cast<WPARAM>(x), MSWindowsHook::packRelayMouseLParam(y, injected));
       return true;
     } else if (g_mode == kHOOK_WATCH_JUMP_ZONE) {
       // low level hooks can report bogus mouse positions that are
@@ -618,8 +659,7 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, 
         inside = (y >= g_yComputer + g_hComputer - g_zoneSize);
       }
 
-      g_relayedMouseMoveInjected.store(injected);
-      PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_MOVE, x, y);
+      PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_MOVE, static_cast<WPARAM>(x), MSWindowsHook::packRelayMouseLParam(y, injected));
 
       // if inside and not bogus then eat the event
       return inside && !bogus;

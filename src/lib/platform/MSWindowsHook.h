@@ -67,8 +67,16 @@ public:
   //! Copy the hook's physical key state; false until it has observed an event.
   static bool getPhysicalKeyState(BYTE keys[kVirtualKeyCount]);
 
-  //! Next relayed primary mouse move was LLMHF_INJECTED (mesh-outbound / SendInput).
-  static bool takeRelayedMouseMoveInjected();
+  //! Packed into relay thread messages (one bit per message; no side-channel atomic).
+  static constexpr WPARAM kDeskflowRelayFromInjectedWParamFlag = 0x02000000u;
+  static constexpr LPARAM kDeskflowRelayFromInjectedLParamBit = 0x20000000u;
+
+  static WPARAM packRelayKeyWParam(WPARAM keyMsg, bool fromInjected);
+  static WPARAM unpackRelayKeyWParam(WPARAM packed, bool &fromInjected);
+  static LPARAM packRelayMouseLParam(int32_t y, bool fromInjected);
+  static void unpackRelayMouseLParam(LPARAM packed, int32_t &y, bool &fromInjected);
+  static LPARAM packRelayButtonLParam(LPARAM data, bool fromInjected);
+  static LPARAM unpackRelayButtonLParam(LPARAM packed, bool &fromInjected);
 
   static EHookResult install();
 

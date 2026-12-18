@@ -30,8 +30,11 @@ public:
   class KeyInfo
   {
   public:
-    static KeyInfo *alloc(KeyID, KeyModifierMask, KeyButton, int32_t count);
-    static KeyInfo *alloc(KeyID, KeyModifierMask, KeyButton, int32_t count, const std::set<std::string> &destinations);
+    static KeyInfo *alloc(KeyID, KeyModifierMask, KeyButton, int32_t count, bool fromInjected = false);
+    static KeyInfo *alloc(
+        KeyID, KeyModifierMask, KeyButton, int32_t count, const std::set<std::string> &destinations,
+        bool fromInjected = false
+    );
     static KeyInfo *alloc(const KeyInfo &);
 
     static bool isDefault(const char *computers);
@@ -46,6 +49,7 @@ public:
     KeyButton m_button;
     int32_t m_count;
     std::string m_computers;
+    bool m_fromInjected = false;
   };
 
   using KeyButtonSet = std::set<KeyButton>;

@@ -13,11 +13,14 @@
 // IPrimaryComputer::ButtonInfo
 //
 
-IPrimaryComputer::ButtonInfo *IPrimaryComputer::ButtonInfo::alloc(ButtonID id, KeyModifierMask mask)
+IPrimaryComputer::ButtonInfo *IPrimaryComputer::ButtonInfo::alloc(
+    ButtonID id, KeyModifierMask mask, const bool fromInjected
+)
 {
   auto *info = (ButtonInfo *)malloc(sizeof(ButtonInfo));
   info->m_button = id;
   info->m_mask = mask;
+  info->m_fromInjected = fromInjected;
   return info;
 }
 
@@ -26,6 +29,7 @@ IPrimaryComputer::ButtonInfo *IPrimaryComputer::ButtonInfo::alloc(const ButtonIn
   auto *info = (ButtonInfo *)malloc(sizeof(ButtonInfo));
   info->m_button = x.m_button;
   info->m_mask = x.m_mask;
+  info->m_fromInjected = x.m_fromInjected;
   return info;
 }
 

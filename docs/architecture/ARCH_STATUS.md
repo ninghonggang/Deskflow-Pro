@@ -46,7 +46,7 @@
 | `SettingsLayoutStore` | `gui/` / mesh | as-built | `ILayoutStore` 适配器；WP-5 allowlist | WP-5 |
 | `MeshLayoutSyncApply` | `mesh/` | as-built | 逻辑冻结；仅迁基础设施调用 | WP-5 |
 | `SwitchCondition` | `mesh/input/` | partial | 改名 `CornerJumpZoneCondition` → WP-5b | — |
-| D-01 mesh 输入仲裁 | `Server.cpp` + core IPC | partial | `meshOutboundPeer` IPC、`shouldReclaim` 门闸、边界 grace + nudge；剪贴板双 core 待收口 | M0-9 |
+| D-01 mesh 输入仲裁 | `Server.cpp` + core IPC | partial | D-01a：`meshOutboundPeer` atomic、振荡 reclaim 抑制；**D-01b**：`MeshInputOwnership` 四态所有权（交叉态）；剪贴板双 core 待收口 | M0-9 |
 | `IPeerHandshake` | `connection/` | partial | Epic MB-C1 | MB |
 | `IDiscoveryTransport` | — | to-be | | MB-D1 |
 | `IHostStateProvider` | mesh | partial | 仅 `NullHostStateProvider` | M4 |

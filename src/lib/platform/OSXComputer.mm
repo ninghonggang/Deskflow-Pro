@@ -1133,7 +1133,7 @@ bool OSXComputer::onMouseMove(CGEventRef event)
   return true;
 }
 
-bool OSXComputer::onMouseButton(bool pressed, uint16_t macButton)
+bool OSXComputer::onMouseButton(bool pressed, uint16_t macButton, const bool fromInjected)
 {
   // Buttons 2 and 3 are inverted on the mac
   ButtonID button = mapMacButtonToDeskflow(macButton);
@@ -1142,13 +1142,13 @@ bool OSXComputer::onMouseButton(bool pressed, uint16_t macButton)
     LOG_VERBOSE("event: button press button=%d", button);
     if (button != kButtonNone) {
       KeyModifierMask mask = m_keyState->getActiveModifiers();
-      sendEvent(EventTypes::PrimaryComputerButtonDown, ButtonInfo::alloc(button, mask));
+      sendEvent(EventTypes::PrimaryComputerButtonDown, ButtonInfo::alloc(button, mask, fromInjected));
     }
   } else {
     LOG_VERBOSE("event: button release button=%d", button);
     if (button != kButtonNone) {
       KeyModifierMask mask = m_keyState->getActiveModifiers();
-      sendEvent(EventTypes::PrimaryComputerButtonUp, ButtonInfo::alloc(button, mask));
+      sendEvent(EventTypes::PrimaryComputerButtonUp, ButtonInfo::alloc(button, mask, fromInjected));
     }
   }
 
@@ -1294,9 +1294,12 @@ bool OSXComputer::onKey(CGEventRef event)
     m_keyState->onKey(button, false, mask);
   }
 
+  const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
+  const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
+
   // send key events
   for (OSXKeyState::KeyIDs::const_iterator i = keys.begin(); i != keys.end(); ++i) {
-    m_keyState->sendKeyEvent(getEventTarget(), down, isRepeat, *i, sendMask, 1, button);
+    m_keyState->sendKeyEvent(getEventTarget(), down, isRepeat, *i, sendMask, 1, button, fromInjected);
   }
 
   return true;
@@ -1796,14 +1799,24 @@ CGEventRef OSXComputer::handleCGInputEvent(CGEventTapProxy proxy, CGEventType ty
   switch (type) {
   case kCGEventLeftMouseDown:
   case kCGEventRightMouseDown:
-  case kCGEventOtherMouseDown:
-    computer->onMouseButton(true, CGEventGetIntegerValueField(event, kCGMouseEventButtonNumber) + 1);
+  case kCGEventOtherMouseDown: {
+    const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
+    const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
+    computer->onMouseButton(
+        true, static_cast<uint16_t>(CGEventGetIntegerValueField(event, kCGMouseEventButtonNumber) + 1), fromInjected
+    );
     break;
+  }
   case kCGEventLeftMouseUp:
   case kCGEventRightMouseUp:
-  case kCGEventOtherMouseUp:
-    computer->onMouseButton(false, CGEventGetIntegerValueField(event, kCGMouseEventButtonNumber) + 1);
+  case kCGEventOtherMouseUp: {
+    const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
+    const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
+    computer->onMouseButton(
+        false, static_cast<uint16_t>(CGEventGetIntegerValueField(event, kCGMouseEventButtonNumber) + 1), fromInjected
+    );
     break;
+  }
   case kCGEventLeftMouseDragged:
   case kCGEventRightMouseDragged:
   case kCGEventOtherMouseDragged:

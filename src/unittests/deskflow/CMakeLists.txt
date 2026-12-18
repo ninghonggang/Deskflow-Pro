@@ -70,6 +70,14 @@ create_test(
 )
 
 create_test(
+  NAME MeshInputOwnershipTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE MeshInputOwnershipTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME SwitchConditionTests
   DEPENDS app
   LIBS arch base io ${extra_libs}

@@ -231,6 +231,21 @@ ILayoutStore    { layouts(), upsert(), remove(), applyAuthorityLayout() }
 | **剪贴板（同源）** | 仅 server core 抓取/广播本机剪贴板；outbound 不得与本机 server 争抢同一剪贴板所有权（后续：关闭 outbound 侧 grab 或忽略其本地变更）。 |
 | **验收** | 见 `MESH_DEVELOPMENT_TRACKER.md` § **G1 签收标准（D-01）**。 |
 
+#### 5.2.3 输入所有权（D-01b · 交叉态）
+
+D-01 抑制 reclaim 振荡后仍可能出现 **双 server 同时 active 在对方**（对本机隐藏光标、对端注入光标再触发本机越界）。在 `meshOutboundPeer=1` 时，用 **active 是否为 primary** 与 **`localPhysical`（非 `m_fromInjected`）** 组合：
+
+| active | motion / button | 行为 |
+|--------|-----------------|------|
+| primary | 注入 | 只更新 `m_x/m_y`，**不**越界、**不** switch、**不** reclaim、**不**转发（修 Win 16:40:47 注入撞边 switch 路径）。 |
+| remote | 注入 | **reclaim** 回 primary（nudge 离 jump zone），显示本机光标，让出控制权。 |
+| remote | 本地物理 | 维持：**转发**到 remote client（`ForwardToRemote`），**不** reclaim（mesh 下 `onMouseMoveSecondary` 须 fall-through）。 |
+| primary | 本地物理 | 维持：本地越界 / switch 逻辑。 |
+
+- **实现**：`deskflow/mesh/input/MeshInputOwnership.{h,cpp}` 纯规则 + `Server.cpp` 接线；`MotionInfo` / `ButtonInfo.m_fromInjected`（macOS `CGEventSourceUnixProcessID`、Win `LLMHF_INJECTED`）。
+- **键盘**：与按钮同一 relay 规则；Win `LLKHF_INJECTED` 标注与丢弃/ reclaim 与指针一致（首期与按钮同批次接线时可先日志化未标注键事件）。
+- **边界 grace**：`kMeshBorderSwitchGraceMs`（200ms）仅抑制 **物理** 撞边后的连环 switch；**不**替代 D-01b 对注入撞边的「仅更新坐标」。`outboundPeerConnected` 不再整体禁用注入 reclaim（D-01a），改为按上表分流。
+
 方案 B（单机单输入源 / 非权威 server 不 grab）保留为收敛单进程前的备选，不在首期替换拓扑。
 
 ### 5.3 决策记录（GAP §5）
