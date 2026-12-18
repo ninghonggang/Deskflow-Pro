@@ -15,6 +15,10 @@
 #include "deskflow/ProtocolUtil.h"
 #include "server/MeshLayoutRevisionPublisher.h"
 
+#include "deskflow/mesh/IScreenIdentity.h"
+#include "deskflow/mesh/ScreenCatalogCodec.h"
+#include "deskflow/ProtocolTypes.h"
+
 #include <QString>
 #include "io/IStream.h"
 
@@ -151,7 +155,18 @@ void ClientProxy1_0::handleData()
 
 bool ClientProxy1_0::parseHandshakeMessage(const uint8_t *code)
 {
-  if (memcmp(code, kMsgCNoop, 4) == 0) {
+  if (memcmp(code, kMsgDScreenCatalog, 4) == 0) {
+    QVector<deskflow::mesh::ScreenCatalogEntry> catalog;
+    if (deskflow::mesh::ScreenCatalogCodec::readCatalogPayload(getStream(), catalog)) {
+      const auto hostId = deskflow::mesh::hostStableIdFromCatalog(catalog);
+      if (!hostId.isEmpty()) {
+        setMeshHostStableId(hostId.toStdString());
+      }
+      deskflow::mesh::ScreenCatalogCodec::writeAck(getStream(), hostId.isEmpty() ? 0 : 1);
+      return true;
+    }
+    return false;
+  } else if (memcmp(code, kMsgCNoop, 4) == 0) {
     // discard no-ops
     LOG_VERBOSE("no-op from", getName().c_str());
     return true;

@@ -12,6 +12,7 @@ namespace deskflow::mesh {
 class MeshGroupRegistryBuilder
 {
 public:
+  [[nodiscard]] static bool isLocalPeerHost(const QString &host);
   [[nodiscard]] static StaticNodeRegistry buildFromSettings();
 };
 

@@ -157,8 +157,10 @@ void ProConnectionPanelUseCase::rebuildTopology(QWidget *host, const QString &lo
     link->setFixedSize(40, 2);
     layout->addWidget(link, 0, Qt::AlignVCenter);
     const auto nodeTitle =
-        peer.startsWith(QStringLiteral("DESKTOP"), Qt::CaseInsensitive) ? QObject::tr("Windows") : QObject::tr("组内设备");
-    layout->addWidget(makeTopologyNode(host, nodeTitle, peer));
+        peer.startsWith(QStringLiteral("DESKTOP"), Qt::CaseInsensitive) ? QObject::tr("Windows") : QObject::tr("组内对端");
+    auto *node = makeTopologyNode(host, nodeTitle, peer);
+    node->setMinimumWidth(120);
+    layout->addWidget(node);
   }
 
   layout->addStretch();

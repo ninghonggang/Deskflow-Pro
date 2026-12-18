@@ -62,7 +62,8 @@ bool MeshPeerRediscoveryUseCase::applyPeerEndpoint(const QString &screenName, co
 {
   (void)port;
   const QString trimmedHost = host.trimmed();
-  if (trimmedHost.isEmpty() || !isExpectedPeerScreen(screenName)) {
+  if (trimmedHost.isEmpty() || deskflow::mesh::MeshGroupRegistryBuilder::isLocalPeerHost(trimmedHost) ||
+      !isExpectedPeerScreen(screenName)) {
     return false;
   }
   const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();

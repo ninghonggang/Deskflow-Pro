@@ -194,8 +194,52 @@ void ClientProxyUnknown::initProxy(const std::string &name, int major, int minor
   }
 }
 
+void ClientProxyUnknown::completeProxyHandshake(const std::string &name, int major, int minor,
+                                                const std::string &meshHostStableId)
+{
+  removeHandlers();
+
+  initProxy(name, major, minor);
+
+  if (m_proxy != nullptr && !meshHostStableId.empty()) {
+    m_proxy->setMeshHostStableId(meshHostStableId);
+  }
+
+  m_stream = nullptr;
+
+  LOG_VERBOSE("created proxy for client \"%s\" version %d.%d", name.c_str(), major, minor);
+  addProxyHandlers();
+}
+
 void ClientProxyUnknown::handleData()
 {
+  if (m_awaitingScreenCatalog) {
+    m_awaitingScreenCatalog = false;
+    LOG_VERBOSE("parsing deferred screen catalog");
+    try {
+      std::string meshHostStableId;
+      if (m_pendingMinor >= 9 && m_stream != nullptr && m_stream->isReady()) {
+        const auto catalog = deskflow::mesh::tryConsumeClientScreenCatalog(m_stream, m_pendingMinor);
+        if (catalog.consumed && !catalog.hostStableId.isEmpty()) {
+          meshHostStableId = catalog.hostStableId.toStdString();
+          LOG_DEBUG("mesh client \"%s\" hostStableId=%s", m_pendingClientName.c_str(), meshHostStableId.c_str());
+        }
+      }
+      completeProxyHandshake(m_pendingClientName, m_pendingMajor, m_pendingMinor, meshHostStableId);
+      return;
+    } catch (IncompatibleClientException &e) {
+      LOG_WARN("client \"%s\" has incompatible version %d.%d)", m_pendingClientName.c_str(), e.getMajor(), e.getMinor());
+      ProtocolUtil::writef(m_stream, kMsgEIncompatible, kProtocolMajorVersion, kProtocolMinorVersion);
+    } catch (BadClientException &) {
+      LOG_WARN("protocol error from client \"%s\"", m_pendingClientName.c_str());
+      ProtocolUtil::writef(m_stream, kMsgEBad);
+    } catch (BaseException &e) {
+      LOG_WARN("error communicating with client \"%s\": %s", m_pendingClientName.c_str(), e.what());
+    }
+    sendFailure();
+    return;
+  }
+
   LOG_VERBOSE("parsing hello reply");
 
   std::string name("<unknown>");
@@ -221,6 +265,15 @@ void ClientProxyUnknown::handleData()
 
     std::string meshHostStableId;
     if (minor >= 9) {
+      if (!m_stream->isReady() && !m_screenCatalogWaitAttempted) {
+        m_screenCatalogWaitAttempted = true;
+        m_awaitingScreenCatalog = true;
+        m_pendingClientName = name;
+        m_pendingMajor = major;
+        m_pendingMinor = minor;
+        LOG_VERBOSE("waiting for mesh screen catalog after hello");
+        return;
+      }
       const auto catalog = deskflow::mesh::tryConsumeClientScreenCatalog(m_stream, minor);
       if (catalog.consumed && !catalog.hostStableId.isEmpty()) {
         meshHostStableId = catalog.hostStableId.toStdString();
@@ -228,24 +281,7 @@ void ClientProxyUnknown::handleData()
       }
     }
 
-    // remove stream event handlers.  the proxy we're about to create
-    // may install its own handlers and we don't want to accidentally
-    // remove those later.
-    removeHandlers();
-
-    // create client proxy for highest version supported by the client
-    initProxy(name, major, minor);
-
-    if (m_proxy != nullptr && !meshHostStableId.empty()) {
-      m_proxy->setMeshHostStableId(meshHostStableId);
-    }
-
-    // the proxy is created and now proxy now owns the stream
-    LOG_VERBOSE("created proxy for client \"%s\" version %d.%d", name.c_str(), major, minor);
-    m_stream = nullptr;
-
-    // wait until the proxy signals that it's ready or has disconnected
-    addProxyHandlers();
+    completeProxyHandshake(name, major, minor, meshHostStableId);
     return;
   } catch (IncompatibleClientException &e) {
     // client is incompatible

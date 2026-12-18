@@ -321,7 +321,7 @@ void MainWindow::setupProMainWindow()
   auto *panelTopology = new QFrame(body);
   panelTopology->setObjectName(QStringLiteral("frameProPanel"));
   auto *topoLayout = new QVBoxLayout(panelTopology);
-  auto *topoTitle = new QLabel(tr("屏幕布局（示意）"), panelTopology);
+  auto *topoTitle = new QLabel(tr("组内连接拓扑"), panelTopology);
   topoTitle->setObjectName(QStringLiteral("lblProPanelTitle"));
   m_topologyHost = new QWidget(panelTopology);
   m_topologyHost->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -426,9 +426,14 @@ QStringList MainWindow::collectTopologyPeerNames(const QString &localScreenName)
 {
   QStringList names;
   QSet<QString> seen;
+  const QStringList localGridList = deskflow::gui::usecases::LayoutSyncUseCase::localGridComputerNames(m_serverConfig);
+  const QSet<QString> localGridNames(localGridList.begin(), localGridList.end());
   const auto add = [&](const QString &raw) {
     const auto name = raw.trimmed();
     if (name.isEmpty() || name.compare(localScreenName, Qt::CaseInsensitive) == 0) {
+      return;
+    }
+    if (localGridNames.contains(name)) {
       return;
     }
     if (seen.contains(name)) {
@@ -438,14 +443,15 @@ QStringList MainWindow::collectTopologyPeerNames(const QString &localScreenName)
     names.append(name);
   };
 
-  for (const auto &name : m_groupPeerNames) {
-    add(name);
+  if (!m_groupPeerNames.isEmpty()) {
+    for (const auto &name : m_groupPeerNames) {
+      add(name);
+    }
+    return names;
   }
-  for (const auto &computer : std::as_const(m_serverConfig).computers()) {
-    add(computer.name());
-  }
+
+  // No inbound client: do not mirror the full screen-layout grid (local extended monitors look like extra PCs).
   add(Settings::value(Settings::Pairing::LastPeerScreenName).toString());
-  add(m_serverConfig.getServerName());
 
   if (m_coreProcess.mode() == CoreMode::Client) {
     const auto remoteHost = Settings::value(Settings::Client::RemoteHost).toString();
@@ -460,10 +466,13 @@ QList<deskflow::gui::usecases::ProPeerRow> MainWindow::buildProPeerRows() const
 {
   QList<deskflow::gui::usecases::ProPeerRow> rows;
   const auto proto = Settings::value(Settings::Server::Protocol).toString();
-  const auto defaultHost =
-      Settings::value(Settings::Client::RemoteHost).toString().trimmed().isEmpty()
-          ? Settings::value(Settings::Pairing::LastPeerHost).toString()
-          : Settings::value(Settings::Client::RemoteHost).toString();
+  const auto defaultHost = [&]() {
+    const auto lastHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+    if (!lastHost.isEmpty()) {
+      return lastHost;
+    }
+    return Settings::value(Settings::Client::RemoteHost).toString().trimmed();
+  }();
 
   const QStringList peers =
       !m_groupPeerNames.isEmpty() ? m_groupPeerNames : collectTopologyPeerNames(ui->lblComputerName->text());
@@ -514,9 +523,7 @@ void MainWindow::refreshProConnectionUi()
   model.coreRunning = m_coreProcess.isStarted();
   model.tlsEnabled = m_secureSocket;
   const QStringList topologyPeers = collectTopologyPeerNames(screenName);
-  model.connectedPeerCount =
-      m_coreProcess.connectionState() == ConnectionState::Connected ? qMax(m_groupPeerNames.size(), topologyPeers.size())
-                                                                    : topologyPeers.size();
+  model.connectedPeerCount = m_groupPeerNames.size();
   model.symmetricMesh = meshEnabled;
   model.meshOutboundRunning = m_meshOutbound.isRunning();
   model.meshOutboundConnected = m_meshOutbound.isPeerConnected();
@@ -1457,6 +1464,9 @@ void MainWindow::coreProcessStateChanged(ProcessState state)
       qDebug() << "starting core server for first time";
       messages::showFirstServerStartMessage(this);
       Settings::setValue(Settings::Gui::ShownServerFirstStartMessage, true);
+    }
+    if (m_coreProcess.mode() == CoreMode::Server) {
+      deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
     }
   }
 

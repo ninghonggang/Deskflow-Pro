@@ -17,6 +17,8 @@ public:
   static bool applyCachedAuthorityLayout(ServerConfig &config);
   /** Authority: place local extended monitors as extra grid computers when missing. */
   static bool syncLocalExtendedDisplaysToGrid(ServerConfig &config);
+  /** Screen names for this machine's monitors on the layout grid (primary + extended). */
+  [[nodiscard]] static QStringList localGridComputerNames(const ServerConfig &config);
   static bool applyAuthorityLayoutJson(ServerConfig &config, const QString &layoutJson);
   /** Reload layout keys from disk, apply to ServerConfig; returns true if grid changed. */
   static bool reloadAuthorityLayoutFromSettings(ServerConfig &config);

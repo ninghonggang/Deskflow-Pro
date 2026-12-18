@@ -7,6 +7,7 @@
 
 #include "common/Constants.h"
 #include "common/Settings.h"
+#include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -59,7 +60,7 @@ void MeshOutboundProcess::attachProcess(QProcess *process)
       const int pos = line.indexOf(marker, 0, Qt::CaseInsensitive);
       if (pos >= 0) {
         const QString host = line.mid(pos + marker.size()).trimmed().section(QLatin1Char(':'), 0, 0);
-        if (!host.isEmpty()) {
+        if (!host.isEmpty() && !deskflow::mesh::MeshGroupRegistryBuilder::isLocalPeerHost(host)) {
           Settings::setValue(Settings::Pairing::LastPeerHost, host);
           Settings::setValue(Settings::Client::RemoteHost, host);
           Settings::save(false);
@@ -144,6 +145,10 @@ void MeshOutboundProcess::stop()
 
   if (m_process->state() == QProcess::Running) {
     m_process->terminate();
+    if (!m_process->waitForFinished(4000)) {
+      m_process->kill();
+      m_process->waitForFinished(2000);
+    }
   }
   if (m_peerConnected) {
     m_peerConnected = false;

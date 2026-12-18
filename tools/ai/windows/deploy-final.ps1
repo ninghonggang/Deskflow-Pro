@@ -59,6 +59,11 @@ try {
       Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
     }
     Start-Sleep -Seconds 2
+    $conf = Join-Path $env:APPDATA 'Deskflow\Deskflow.conf'
+    if (Test-Path $conf) {
+      (Get-Content $conf -Raw) -replace 'startCoreWithGui=false','startCoreWithGui=true' | Set-Content $conf -Encoding UTF8
+      W 'startCoreWithGui=true'
+    }
     Start-ScheduledTask -TaskName deskflowgui
     W "deskflowgui started (core via GUI AutoStart)"
     Start-Sleep -Seconds 20

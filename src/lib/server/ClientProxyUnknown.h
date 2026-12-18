@@ -60,12 +60,18 @@ private:
   void handleWriteError();
   void handleTimeout();
   void handleDisconnect();
+  void completeProxyHandshake(const std::string &name, int major, int minor, const std::string &meshHostStableId);
 
 private:
   deskflow::IStream *m_stream = nullptr;
   EventQueueTimer *m_timer = nullptr;
   ClientProxy *m_proxy = nullptr;
   bool m_ready = false;
+  bool m_awaitingScreenCatalog = false;
+  bool m_screenCatalogWaitAttempted = false;
+  std::string m_pendingClientName;
+  int16_t m_pendingMajor = 0;
+  int16_t m_pendingMinor = 0;
   Server *m_server = nullptr;
   IEventQueue *m_events = nullptr;
 };

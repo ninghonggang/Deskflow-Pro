@@ -155,17 +155,12 @@ qint64 meshVirtualXForScreen(const QString &screenName, const std::optional<desk
   return 0;
 }
 
-} // namespace
-
-bool LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(ServerConfig &config)
+QStringList collectLocalGridComputerNames(const ServerConfig &config)
 {
   const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
   if (localName.isEmpty()) {
-    return false;
+    return {};
   }
-
-  const int gridHeight = Settings::value(Settings::Server::GridHeight).toInt();
-  const int layoutRow = gridHeight > 0 ? gridHeight / 2 : 1;
 
   QScreen *primary = QGuiApplication::primaryScreen();
   QList<QScreen *> sortedScreens;
@@ -184,7 +179,6 @@ bool LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(ServerConfig &config)
   });
 
   QStringList ordered;
-  QSet<QString> localNames;
   int displayIndex = 1;
   for (auto *screen : sortedScreens) {
     const bool isPrimary = (screen == primary);
@@ -193,11 +187,34 @@ bool LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(ServerConfig &config)
       ++displayIndex;
     }
     ordered.append(name);
-    localNames.insert(name);
   }
   if (ordered.isEmpty()) {
     ordered.append(localName);
-    localNames.insert(localName);
+  }
+  return ordered;
+}
+
+} // namespace
+
+QStringList LayoutSyncUseCase::localGridComputerNames(const ServerConfig &config)
+{
+  return collectLocalGridComputerNames(config);
+}
+
+bool LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(ServerConfig &config)
+{
+  const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
+  if (localName.isEmpty()) {
+    return false;
+  }
+
+  const int gridHeight = Settings::value(Settings::Server::GridHeight).toInt();
+  const int layoutRow = gridHeight > 0 ? gridHeight / 2 : 1;
+
+  QStringList ordered = collectLocalGridComputerNames(config);
+  QSet<QString> localNames;
+  for (const auto &name : ordered) {
+    localNames.insert(name);
   }
 
   QStringList remotes;

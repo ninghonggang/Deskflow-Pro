@@ -74,7 +74,6 @@ MeshCatalogConsumeResult tryConsumeClientScreenCatalog(deskflow::IStream *stream
 
   QVector<ScreenCatalogEntry> catalog;
   if (!ScreenCatalogCodec::readCatalog(stream, catalog)) {
-    ScreenCatalogCodec::writeAck(stream, 0);
     return result;
   }
 
