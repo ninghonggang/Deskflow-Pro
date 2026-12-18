@@ -30,7 +30,7 @@
 #include "server/ClientProxyUnknown.h"
 #include "server/MeshLayoutRevisionPublisher.h"
 #include "server/PrimaryClient.h"
-#include "server/platform/ServerPlatformDefaults.h"
+#include "deskflow/platform/ServerPlatformDefaults.h"
 
 #include <algorithm>
 #ifdef _WIN32
@@ -78,8 +78,8 @@ void notifyClipboardFailed(const QString &peer, const char *direction, const cha
 
 Server::Server(
     ServerConfig &config, PrimaryClient *primaryClient, deskflow::Computer *computer, IEventQueue *events,
-    std::unique_ptr<deskflow::server::IPlatformEventPump> eventPump,
-    std::unique_ptr<deskflow::server::IPlatformStartupPolicy> startupPolicy
+    std::unique_ptr<deskflow::platform::IPlatformEventPump> eventPump,
+    std::unique_ptr<deskflow::platform::IPlatformStartupPolicy> startupPolicy
 )
     : m_primaryClient(primaryClient),
       m_active(primaryClient),
@@ -88,10 +88,10 @@ Server::Server(
       m_computer(computer),
       m_events(events),
       m_platformEventPump(
-          eventPump ? std::move(eventPump) : deskflow::server::createDefaultServerEventPump()
+          eventPump ? std::move(eventPump) : deskflow::platform::createDefaultServerEventPump()
       ),
       m_platformStartupPolicy(
-          startupPolicy ? std::move(startupPolicy) : deskflow::server::createDefaultServerStartupPolicy()
+          startupPolicy ? std::move(startupPolicy) : deskflow::platform::createDefaultServerStartupPolicy()
       )
 {
   // must have a primary client and it must have a canonical name

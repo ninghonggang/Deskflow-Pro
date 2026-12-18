@@ -133,6 +133,8 @@ elseif(APPLE)
     OSXScreenSaverControl.h
     OSXScreenSaverUtil.h
     OSXScreenSaverUtil.m
+    QtPlatformEventPump.cpp
+    QtPlatformEventPump.h
   )
 elseif(UNIX)
   set(PLATFORM_SOURCES
@@ -214,6 +216,8 @@ elseif(UNIX)
   endif()
 endif()
 
+list(APPEND PLATFORM_SOURCES ServerPlatformEventPumpDefaults.cpp)
+
 # wayland.h is included to check for wayland support
 add_library(platform STATIC ${PLATFORM_SOURCES})
 
@@ -228,7 +232,7 @@ if(UNIX)
 
   if(APPLE)
     find_library(COCOA_LIBRARY Cocoa)
-    target_link_libraries(platform PUBLIC ${COCOA_LIBRARY})
+    target_link_libraries(platform PUBLIC ${COCOA_LIBRARY} Qt6::Core)
   else()
     if(${LIBXKBCOMMON_VERSION} VERSION_GREATER_EQUAL "1.10")
       target_compile_definitions(platform PRIVATE HAVE_XKB_KEYMAP_MOD_GET_MASK=1)

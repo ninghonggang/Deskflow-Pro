@@ -185,6 +185,11 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/HostAppearanceBroadcast.h
   pairing/PairingGroupKey.cpp
   pairing/PairingGroupKey.h
+  platform/IPlatformEventPump.h
+  platform/IPlatformStartupPolicy.h
+  platform/NullPlatformEventPump.cpp
+  platform/NullPlatformEventPump.h
+  platform/ServerPlatformDefaults.h
 )
 
 target_link_libraries(${lib_name}

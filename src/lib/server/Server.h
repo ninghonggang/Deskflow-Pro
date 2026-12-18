@@ -42,8 +42,8 @@ class Computer;
 class IEventQueue;
 class Thread;
 class ClientListener;
-#include "server/platform/IPlatformEventPump.h"
-#include "server/platform/IPlatformStartupPolicy.h"
+#include "deskflow/platform/IPlatformEventPump.h"
+#include "deskflow/platform/IPlatformStartupPolicy.h"
 namespace deskflow::fileclip {
 class Receiver;
 class Sender;
@@ -153,8 +153,8 @@ public:
   */
   Server(
       ServerConfig &config, PrimaryClient *primaryClient, deskflow::Computer *computer, IEventQueue *events,
-      std::unique_ptr<deskflow::server::IPlatformEventPump> eventPump = {},
-      std::unique_ptr<deskflow::server::IPlatformStartupPolicy> startupPolicy = {}
+      std::unique_ptr<deskflow::platform::IPlatformEventPump> eventPump = {},
+      std::unique_ptr<deskflow::platform::IPlatformStartupPolicy> startupPolicy = {}
   );
   Server(Server const &) = delete;
   Server(Server &&) = delete;
@@ -530,8 +530,8 @@ private:
   deskflow::clipboard::CapabilityRegistry m_clipboardCapabilities;
   deskflow::clipboard::ClipboardOrchestrator m_clipboardOrchestrator{m_clipboardCapabilities};
 
-  std::unique_ptr<deskflow::server::IPlatformEventPump> m_platformEventPump;
-  std::unique_ptr<deskflow::server::IPlatformStartupPolicy> m_platformStartupPolicy;
+  std::unique_ptr<deskflow::platform::IPlatformEventPump> m_platformEventPump;
+  std::unique_ptr<deskflow::platform::IPlatformStartupPolicy> m_platformStartupPolicy;
 
   // used in hello message sent to the client
   NetworkProtocol m_protocol = NetworkProtocol::Barrier;
