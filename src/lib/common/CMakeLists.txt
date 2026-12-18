@@ -33,6 +33,16 @@ add_library(common STATIC
   MeshWireHooks.h
   MeshLayoutWireHooks.cpp
   MeshLayoutWireHooks.h
+  adapters/MeshLayoutNotifyAdapter.cpp
+  adapters/MeshLayoutNotifyAdapter.h
+  adapters/QtLocalAddressProbe.cpp
+  adapters/QtLocalAddressProbe.h
+  adapters/SettingsLayoutStore.cpp
+  adapters/SettingsLayoutStore.h
+  adapters/SettingsMeshGroupSource.cpp
+  adapters/SettingsMeshGroupSource.h
+  adapters/SettingsPeerMonitorCatalogStore.cpp
+  adapters/SettingsPeerMonitorCatalogStore.h
   QSettingsProxy.cpp
   QSettingsProxy.h
   UrlConstants.h
@@ -40,7 +50,7 @@ add_library(common STATIC
   ${CMAKE_CURRENT_BINARY_DIR}/VersionInfo.h
 )
 
-target_link_libraries(common PUBLIC Qt6::Core)
+target_link_libraries(common PUBLIC Qt6::Core Qt6::Network)
 
 target_include_directories(common
   PUBLIC

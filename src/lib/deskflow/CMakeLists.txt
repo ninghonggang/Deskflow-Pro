@@ -159,24 +159,32 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/MeshScreenCatalogHandshake.h
   mesh/ScreenLayout.h
   mesh/ILayoutStore.h
-  mesh/SettingsLayoutStore.cpp
-  mesh/SettingsLayoutStore.h
+  mesh/ILocalAddressProbe.h
+  mesh/IPeerMonitorCatalogStore.h
+  mesh/MeshGroupSnapshot.h
+  mesh/MeshGroupConfig.h
+  mesh/MeshInfrastructureServices.cpp
+  mesh/MeshInfrastructureServices.h
+  mesh/MeshInfrastructureBootstrap.cpp
+  mesh/MeshInfrastructureBootstrap.h
+  MeshRuntimeAccess.cpp
+  MeshRuntimeAccess.h
+  MeshAuthorityLayoutBuildService.cpp
+  MeshAuthorityLayoutBuildService.h
+  mesh/MeshLayoutMeshRow.cpp
+  mesh/MeshLayoutMeshRow.h
   mesh/LayoutBroadcastService.cpp
   mesh/LayoutBroadcastService.h
   mesh/LayoutJsonCodec.cpp
   mesh/LayoutJsonCodec.h
   mesh/MeshLayoutAuthority.cpp
   mesh/MeshLayoutAuthority.h
-  mesh/MeshLayoutNotify.cpp
-  mesh/MeshLayoutNotify.h
   mesh/MeshAuthorityLayoutBuilder.cpp
   mesh/MeshAuthorityLayoutBuilder.h
   mesh/MeshLayoutSyncPolicy.cpp
   mesh/MeshLayoutSyncPolicy.h
   mesh/MeshLayoutSyncApply.cpp
   mesh/MeshLayoutSyncApply.h
-  mesh/PeerMonitorCatalogStore.cpp
-  mesh/PeerMonitorCatalogStore.h
   mesh/input/SwitchCondition.cpp
   mesh/input/SwitchCondition.h
   mesh/input/SwitchConditionRegistry.cpp

@@ -24,10 +24,6 @@ private:
   const IMeshConnectionStrategy &m_strategy;
   const INodeRegistry &m_registry;
   IInputRouter &m_inputRouter;
-  mutable MeshRuntimePlan m_cachedPlan;
-  mutable bool m_planDirty = true;
-
-  void refreshPlan() const;
 };
 
 } // namespace deskflow::mesh

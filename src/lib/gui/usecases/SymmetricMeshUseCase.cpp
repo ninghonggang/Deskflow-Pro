@@ -11,9 +11,8 @@
 #include "core/CoreProcess.h"
 #include "core/MeshOutboundProcess.h"
 #include "ports/ITopologyPort.h"
-#include "deskflow/mesh/MeshGroupRegistryBuilder.h"
-#include "deskflow/mesh/MeshPlanService.h"
-#include "deskflow/mesh/SettingsLayoutStore.h"
+#include "common/adapters/SettingsLayoutStore.h"
+#include "deskflow/MeshRuntimeAccess.h"
 
 #include <QDir>
 #include <QFile>
@@ -69,7 +68,7 @@ void copySecurityAndIdentity(QSettings &dest, const QSettings &src)
 
 QString peerScreenFromSettings()
 {
-  const auto registry = deskflow::mesh::MeshGroupRegistryBuilder::buildFromSettings();
+  const auto registry = deskflow::mesh::MeshRuntimeAccess::loadRegistry();
   if (!registry.groupPeers().isEmpty()) {
     return registry.groupPeers().first().screenName;
   }
@@ -80,12 +79,12 @@ QString peerScreenFromSettings()
 
 bool SymmetricMeshUseCase::isEnabled()
 {
-  return deskflow::mesh::MeshPlanService::isMeshGroupConfigured();
+  return deskflow::mesh::MeshRuntimeAccess::isMeshGroupConfigured();
 }
 
 deskflow::mesh::MeshRuntimePlan SymmetricMeshUseCase::currentPlan()
 {
-  return deskflow::mesh::MeshPlanService::runtimePlan();
+  return deskflow::mesh::MeshRuntimeAccess::currentPlan();
 }
 
 void SymmetricMeshUseCase::applyPrimaryServerMode(deskflow::gui::CoreProcess &coreProcess)
@@ -108,7 +107,7 @@ void SymmetricMeshUseCase::prepareSymmetricStart(deskflow::gui::CoreProcess &cor
   Settings::setValue(Settings::Client::AutoServerDiscovery, false);
 
   const auto peerScreen = peerScreenFromSettings();
-  const bool hasAuthorityLayout = deskflow::mesh::SettingsLayoutStore().currentLayout().has_value();
+  const bool hasAuthorityLayout = deskflow::common::adapters::SettingsLayoutStore().currentLayout().has_value();
   if (!hasAuthorityLayout &&
       deskflow::gui::ports::topologyPort().ensurePeerInServerGrid(serverConfig, peerScreen)) {
     serverConfig.commit();

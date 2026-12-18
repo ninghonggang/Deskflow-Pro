@@ -5,17 +5,12 @@
 
 #include "deskflow/mesh/MeshAuthorityLayoutBuilder.h"
 
-#include "common/Settings.h"
 #include "deskflow/mesh/IScreenIdentity.h"
-#include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
-#include "deskflow/mesh/PeerMonitorCatalogStore.h"
-#include "deskflow/mesh/SettingsLayoutStore.h"
-#include "platform/ScreenIdentityFactory.h"
-
-#include <algorithm>
 
 #include <QDateTime>
+
+#include <algorithm>
 
 namespace deskflow::mesh {
 
@@ -83,20 +78,18 @@ void appendGroup(ScreenLayout &layout, QVector<ScreenPlacement> tiles, int offse
 
 } // namespace
 
-ScreenLayout buildAuthorityLayoutFromEnvironment(quint64 revisionBumpFromStore)
+ScreenLayout buildAuthorityLayoutFromEnvironment(const AuthorityLayoutBuildInput &input)
 {
   ScreenLayout layout;
   layout.layoutId = QStringLiteral("mesh-default");
   layout.displayName = QStringLiteral("Mesh group");
-  layout.authorityStableId = localMeshHostStableId();
-  const auto storeRevision = SettingsLayoutStore().revision();
-  layout.revision = std::max(storeRevision, revisionBumpFromStore) + 1;
+  layout.authorityStableId = localMeshHostStableId(input.screenIdentity);
+  layout.revision = std::max(input.storeRevision, input.revisionBumpFromStore) + 1;
   layout.editSource = LayoutEditSource::Default;
   layout.modifiedAtUtcMs = static_cast<quint64>(QDateTime::currentMSecsSinceEpoch());
 
-  const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
-  const auto identity = createScreenIdentity();
-  IScreenIdentity *identityRaw = identity.get();
+  const QString localName = input.localComputerName;
+  IScreenIdentity *identityRaw = input.screenIdentity;
   QVector<ScreenPlacement> localTiles;
   if (identityRaw != nullptr) {
     for (const auto &entry : identityRaw->localScreenCatalog()) {
@@ -113,17 +106,19 @@ ScreenLayout buildAuthorityLayoutFromEnvironment(quint64 revisionBumpFromStore)
   appendGroup(layout, localTiles, offsetX);
   offsetX = boundsOf(layout.placements).right() + 64;
 
-  const auto registry = MeshGroupRegistryBuilder::buildFromSettings();
-  for (const auto &peer : registry.groupPeers()) {
+  const IPeerMonitorCatalogStore *catalogStore = input.peerCatalog;
+  for (const auto &peer : input.registry.groupPeers()) {
     if (peer.screenName.compare(localName, Qt::CaseInsensitive) == 0) {
       continue;
     }
     QVector<ScreenPlacement> peerTiles;
-    const auto peerCatalog = PeerMonitorCatalogStore::catalogForPeer(peer.screenName);
-    if (!peerCatalog.isEmpty()) {
-      for (const auto &entry : peerCatalog) {
-        if (entry.w > 0 && entry.h > 0) {
-          peerTiles.append(displayPlacement(peer.screenName, entry, false, identityRaw));
+    if (catalogStore != nullptr) {
+      const auto peerCatalog = catalogStore->catalogForPeer(peer.screenName);
+      if (!peerCatalog.isEmpty()) {
+        for (const auto &entry : peerCatalog) {
+          if (entry.w > 0 && entry.h > 0) {
+            peerTiles.append(displayPlacement(peer.screenName, entry, false, identityRaw));
+          }
         }
       }
     }

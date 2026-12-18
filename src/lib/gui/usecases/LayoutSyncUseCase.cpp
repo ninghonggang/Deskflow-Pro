@@ -10,10 +10,12 @@
 #include "gui/config/Computer.h"
 #include "deskflow/mesh/LayoutJsonCodec.h"
 #include "deskflow/mesh/MeshAuthorityLayoutBuilder.h"
+#include "common/adapters/SettingsLayoutStore.h"
+#include "deskflow/MeshAuthorityLayoutBuildService.h"
+#include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
-#include "deskflow/mesh/MeshPlanService.h"
+#include "deskflow/mesh/MeshLayoutMeshRow.h"
 #include "deskflow/mesh/ScreenLayout.h"
-#include "deskflow/mesh/SettingsLayoutStore.h"
 
 #include <QGuiApplication>
 #include <QObject>
@@ -41,37 +43,7 @@ bool applyLayoutToConfig(const deskflow::mesh::ScreenLayout &layout, ServerConfi
   }
   const QStringList localExtended = collectLocalExtendedDisplayNames(config);
 
-  QVector<deskflow::mesh::ScreenPlacement> ordered;
-  ordered.reserve(layout.placements.size());
-  for (const auto &placement : layout.placements) {
-    if (placement.kind == deskflow::mesh::ScreenPlacementKind::DisplayTile) {
-      continue;
-    }
-    if (localExtended.contains(placement.screenName, Qt::CaseInsensitive)) {
-      continue;
-    }
-    ordered.append(placement);
-  }
-  if (ordered.size() < 2) {
-    return false;
-  }
-  std::stable_sort(ordered.begin(), ordered.end(), [](const deskflow::mesh::ScreenPlacement &a,
-                                                       const deskflow::mesh::ScreenPlacement &b) {
-    if (a.virtualRect.x() == b.virtualRect.x()) {
-      return a.virtualRect.y() < b.virtualRect.y();
-    }
-    return a.virtualRect.x() < b.virtualRect.x();
-  });
-
-  QStringList meshRow;
-  for (const auto &placement : ordered) {
-    const QString name = placement.screenName.trimmed();
-    if (name.isEmpty() || localExtended.contains(name, Qt::CaseInsensitive)) {
-      continue;
-    }
-    meshRow.append(name);
-  }
-  meshRow.removeDuplicates();
+  const QStringList meshRow = deskflow::mesh::meshComputerNamesForRow(layout, localExtended);
   if (meshRow.size() < 2) {
     return false;
   }
@@ -96,7 +68,7 @@ std::optional<deskflow::mesh::ScreenLayout> captureLayoutFromServerConfig(const 
   layout.layoutId = QStringLiteral("mesh-default");
   layout.displayName = QStringLiteral("Mesh group");
   layout.authorityStableId = deskflow::mesh::localMeshHostStableId();
-  layout.revision = deskflow::mesh::SettingsLayoutStore().revision() + 1;
+  layout.revision = deskflow::common::adapters::SettingsLayoutStore().revision() + 1;
 
   static constexpr int kDefaultCellW = 1920;
   static constexpr int kDefaultCellH = 1080;
@@ -281,7 +253,7 @@ bool LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(ServerConfig &config)
     remotes.append(computer.name());
   }
 
-  const auto meshLayout = deskflow::mesh::SettingsLayoutStore().currentLayout();
+  const auto meshLayout = deskflow::common::adapters::SettingsLayoutStore().currentLayout();
   std::sort(remotes.begin(), remotes.end(), [&](const QString &a, const QString &b) {
     const qint64 xa = meshVirtualXForScreen(a, meshLayout);
     const qint64 xb = meshVirtualXForScreen(b, meshLayout);
@@ -303,7 +275,7 @@ bool LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(ServerConfig &config)
 
 bool LayoutSyncUseCase::applyCachedAuthorityLayout(ServerConfig &config)
 {
-  deskflow::mesh::SettingsLayoutStore store;
+  deskflow::common::adapters::SettingsLayoutStore store;
   const auto layout = store.currentLayout();
   if (!layout.has_value()) {
     return false;
@@ -334,12 +306,12 @@ bool LayoutSyncUseCase::reloadAuthorityLayoutFromSettings(ServerConfig &config)
 
 QString LayoutSyncUseCase::meshLayoutSyncStatusText()
 {
-  if (!deskflow::mesh::MeshPlanService::isMeshGroupConfigured()) {
+  if (!deskflow::mesh::MeshRuntimeAccess::isMeshGroupConfigured()) {
     return {};
   }
-  deskflow::mesh::SettingsLayoutStore store;
+  deskflow::common::adapters::SettingsLayoutStore store;
   const quint64 revision = store.revision();
-  const auto layout = deskflow::mesh::SettingsLayoutStore().currentLayout();
+  const auto layout = deskflow::common::adapters::SettingsLayoutStore().currentLayout();
   const QString source =
       layout.has_value() && layout->editSource == deskflow::mesh::LayoutEditSource::Manual
       ? QObject::tr("手工")
@@ -359,17 +331,17 @@ QString LayoutSyncUseCase::meshLayoutSyncStatusText()
 
 bool LayoutSyncUseCase::persistAuthorityLayoutFromServerConfig(const ServerConfig &config)
 {
-  if (!deskflow::mesh::MeshPlanService::isMeshGroupConfigured()) {
+  if (!deskflow::mesh::MeshRuntimeAccess::isMeshGroupConfigured()) {
     return false;
   }
   ServerConfig &mutableConfig = const_cast<ServerConfig &>(config);
   syncLocalExtendedDisplaysToGrid(mutableConfig);
-  deskflow::mesh::SettingsLayoutStore store;
+  deskflow::common::adapters::SettingsLayoutStore store;
   deskflow::mesh::ScreenLayout layout;
   if (const auto captured = captureLayoutFromServerConfig(mutableConfig)) {
     layout = *captured;
   } else {
-    layout = deskflow::mesh::buildAuthorityLayoutFromEnvironment(store.revision());
+    layout = deskflow::mesh::buildAuthorityLayoutFromSettings(store.revision());
   }
   layout.editSource = deskflow::mesh::LayoutEditSource::Manual;
   layout.modifiedAtUtcMs = static_cast<quint64>(QDateTime::currentMSecsSinceEpoch());
@@ -382,7 +354,7 @@ bool LayoutSyncUseCase::persistAuthorityLayoutFromServerConfig(const ServerConfi
 
 QStringList LayoutSyncUseCase::authorityMeshComputerNames()
 {
-  const auto layout = deskflow::mesh::SettingsLayoutStore().currentLayout();
+  const auto layout = deskflow::common::adapters::SettingsLayoutStore().currentLayout();
   if (!layout.has_value()) {
     return {};
   }
@@ -405,13 +377,16 @@ QStringList LayoutSyncUseCase::authorityMeshComputerNames()
 
 bool LayoutSyncUseCase::isLocalLayoutAuthority(const QString &authorityStableId)
 {
-  if (!deskflow::mesh::isLocalLayoutAuthority()) {
+  const auto plan = deskflow::mesh::MeshRuntimeAccess::currentPlan();
+  const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
+  const QString localStableId = deskflow::mesh::localMeshHostStableId();
+  if (!deskflow::mesh::isLocalLayoutAuthority(plan, localName, localStableId)) {
     return false;
   }
   if (authorityStableId.isEmpty()) {
     return true;
   }
-  return deskflow::mesh::localMeshHostStableId() == authorityStableId;
+  return localStableId == authorityStableId;
 }
 
 } // namespace deskflow::gui::usecases

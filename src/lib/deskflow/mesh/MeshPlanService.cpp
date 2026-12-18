@@ -5,45 +5,24 @@
 
 #include "deskflow/mesh/MeshPlanService.h"
 
-#include "common/Settings.h"
-#include "deskflow/mesh/MeshConnectionStrategyRegistry.h"
-#include "deskflow/mesh/MeshGroupRegistryBuilder.h"
-#include "deskflow/mesh/MeshOrchestrator.h"
+#include "deskflow/mesh/IMeshConnectionStrategy.h"
 #include "deskflow/mesh/LocalInputRouter.h"
-#include "deskflow/pairing/PairingGroupKey.h"
+#include "deskflow/mesh/MeshOrchestrator.h"
 
 namespace deskflow::mesh {
 
-bool MeshPlanService::isMeshGroupConfigured()
+bool MeshPlanService::isMeshGroupConfigured(const MeshGroupConfigView &config)
 {
-  const auto meshFlag = Settings::value(Settings::Pairing::SymmetricMeshEnabled);
-  if (meshFlag.isValid() && !meshFlag.toBool()) {
+  if (config.symmetricMeshEnabled.has_value() && !*config.symmetricMeshEnabled) {
     return false;
   }
-
-  const bool pairedGroup = deskflow::pairing::hasConfiguredGroupKey();
-  if (pairedGroup && !Settings::value(Settings::Pairing::SymmetricMeshEnabled).isValid()) {
-    Settings::setValue(Settings::Pairing::SymmetricMeshEnabled, true);
-  }
-
-  const auto registry = MeshGroupRegistryBuilder::buildFromSettings();
-  return pairedGroup || !registry.groupPeers().isEmpty();
+  return config.hasGroupKey || !config.registry.groupPeers().isEmpty();
 }
 
-MeshRuntimePlan MeshPlanService::runtimePlan()
+MeshRuntimePlan MeshPlanService::runtimePlan(const StaticNodeRegistry &registry, const IMeshConnectionStrategy &strategy)
 {
-  if (!isMeshGroupConfigured()) {
-    return {};
-  }
-
-  const auto registry = MeshGroupRegistryBuilder::buildFromSettings();
-  IMeshConnectionStrategy *strategy = MeshConnectionStrategyRegistry::instance().activeStrategy();
-  if (!strategy) {
-    return {};
-  }
-
   LocalInputRouter router(registry.localScreenName());
-  MeshOrchestrator orchestrator(*strategy, registry, router);
+  MeshOrchestrator orchestrator(strategy, registry, router);
   return orchestrator.runtimePlan();
 }
 

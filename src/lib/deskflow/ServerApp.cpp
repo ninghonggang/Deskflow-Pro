@@ -19,6 +19,7 @@
 #include "deskflow/DisplayException.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/mesh/MeshInfrastructureBootstrap.h"
 #include "deskflow/mesh/MeshRuntime.h"
 #include "net/SocketException.h"
 #include "net/SocketMultiplexer.h"
@@ -59,7 +60,7 @@ using namespace deskflow::server;
 ServerApp::ServerApp(IEventQueue *events, const QString &processName) : App(events, processName)
 {
   m_name = Settings::value(Settings::Core::ComputerName).toString().toStdString();
-  // do nothing
+  deskflow::mesh::ensureMeshInfrastructureInstalled();
 }
 
 void ServerApp::parseArgs()

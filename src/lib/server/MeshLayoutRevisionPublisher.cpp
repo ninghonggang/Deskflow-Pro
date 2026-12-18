@@ -6,12 +6,13 @@
 #include "server/MeshLayoutRevisionPublisher.h"
 
 #include "base/Log.h"
-#include "common/Settings.h"
+#include "common/adapters/SettingsLayoutStore.h"
 #include "deskflow/mesh/LayoutBroadcastService.h"
 #include "deskflow/mesh/LayoutJsonCodec.h"
-#include "deskflow/mesh/MeshAuthorityLayoutBuilder.h"
+#include "deskflow/MeshAuthorityLayoutBuildService.h"
+#include "deskflow/mesh/MeshInfrastructureServices.h"
 #include "deskflow/mesh/MeshLayoutSyncApply.h"
-#include "deskflow/mesh/SettingsLayoutStore.h"
+#include "deskflow/mesh/MeshLayoutSyncPolicy.h"
 #include "server/BaseClientProxy.h"
 
 #include <QDateTime>
@@ -22,12 +23,12 @@ namespace {
 
 ScreenLayout localLayoutForWire()
 {
-  SettingsLayoutStore store;
+  deskflow::common::adapters::SettingsLayoutStore store;
   if (const auto cached = store.currentLayout(); cached.has_value() && cached->revision > 0 &&
                           !cached->placements.isEmpty()) {
     return normalizeWinner(*cached);
   }
-  auto layout = buildAuthorityLayoutFromEnvironment(store.revision());
+  auto layout = buildAuthorityLayoutFromSettings(store.revision());
   layout.editSource = LayoutEditSource::Default;
   if (layout.modifiedAtUtcMs == 0) {
     layout.modifiedAtUtcMs = static_cast<quint64>(QDateTime::currentMSecsSinceEpoch());
@@ -80,7 +81,11 @@ bool handleLayoutOfferFromClient(BaseClientProxy *client, const QString &peerScr
   if (client == nullptr) {
     return false;
   }
-  const auto merge = mergeIncomingLayoutJson(json, nullptr);
+  auto *store = layoutStore();
+  if (store == nullptr) {
+    return false;
+  }
+  const auto merge = mergeIncomingLayoutJson(json, *store, nullptr);
   if (!merge.effectiveLayoutValid) {
     return false;
   }

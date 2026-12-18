@@ -6,7 +6,7 @@ cd "$ROOT"
 
 fail=0
 warn=0
-MESH_INFRA_LEVEL="${ARCH_LINT_MESH_INFRA:-WARN}"
+MESH_INFRA_LEVEL="${ARCH_LINT_MESH_INFRA:-FAIL}"
 ALLOWLIST="$ROOT/tools/ai/arch-lint.allowlist"
 
 is_allowlisted() {

@@ -7,6 +7,7 @@
 
 #include "common/Constants.h"
 #include "common/Settings.h"
+#include "common/adapters/QtLocalAddressProbe.h"
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 
 #include <QCoreApplication>
@@ -60,7 +61,8 @@ void MeshOutboundProcess::attachProcess(QProcess *process)
       const int pos = line.indexOf(marker, 0, Qt::CaseInsensitive);
       if (pos >= 0) {
         const QString host = line.mid(pos + marker.size()).trimmed().section(QLatin1Char(':'), 0, 0);
-        if (!host.isEmpty() && !deskflow::mesh::MeshGroupRegistryBuilder::isLocalPeerHost(host)) {
+        static const deskflow::common::adapters::QtLocalAddressProbe kLocalProbe;
+        if (!host.isEmpty() && !deskflow::mesh::MeshGroupRegistryBuilder::isLocalPeerHost(host, kLocalProbe)) {
           Settings::setValue(Settings::Pairing::LastPeerHost, host);
           Settings::setValue(Settings::Client::RemoteHost, host);
           Settings::save(false);

@@ -9,7 +9,6 @@
 #include "deskflow/mesh/LayoutBroadcastService.h"
 #include "deskflow/mesh/LayoutJsonCodec.h"
 #include "deskflow/mesh/MeshLayoutSyncPolicy.h"
-#include "deskflow/mesh/SettingsLayoutStore.h"
 #include "io/IStream.h"
 
 namespace deskflow::mesh {
@@ -25,7 +24,7 @@ void pushLayoutOffer(deskflow::IStream *stream, const ScreenLayout &layout)
            layout.editSource == LayoutEditSource::Manual ? "manual" : "default");
 }
 
-LayoutWireApplyResult mergeIncomingLayoutJson(const QString &json, deskflow::IStream *pushBackStream)
+LayoutWireApplyResult mergeIncomingLayoutJson(const QString &json, ILayoutStore &store, deskflow::IStream *pushBackStream)
 {
   LayoutWireApplyResult result;
   const auto incomingOpt = LayoutJsonCodec::parse(json);
@@ -34,7 +33,6 @@ LayoutWireApplyResult mergeIncomingLayoutJson(const QString &json, deskflow::ISt
   }
   ScreenLayout incoming = normalizeWinner(*incomingOpt);
 
-  SettingsLayoutStore store;
   const auto localOpt = store.currentLayout();
   result.decision = decideLayoutSync(localOpt, incoming);
 

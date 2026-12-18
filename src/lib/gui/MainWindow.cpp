@@ -27,7 +27,7 @@
 #include "usecases/SymmetricMeshUseCase.h"
 #include "usecases/MeshPeerRediscoveryUseCase.h"
 
-#include "deskflow/mesh/MeshLayoutNotify.h"
+#include "common/adapters/MeshLayoutNotifyAdapter.h"
 #include "deskflow/mesh/MeshRuntime.h"
 
 #include "gui/config/Computer.h"
@@ -597,7 +597,7 @@ void MainWindow::connectSlots()
     }
   });
   m_meshLayoutWatcher = new QFileSystemWatcher(this);
-  const auto stampPath = deskflow::mesh::meshLayoutNotifyStampPath();
+  const auto stampPath = deskflow::common::adapters::meshLayoutNotifyStampPath();
   if (QFile::exists(stampPath)) {
     m_meshLayoutWatcher->addPath(stampPath);
   } else {
@@ -616,8 +616,8 @@ void MainWindow::connectSlots()
           [this, meshLayoutNotifyDebounce](const QString &path) {
             Q_UNUSED(path);
             meshLayoutNotifyDebounce->start();
-            if (m_meshLayoutWatcher && !m_meshLayoutWatcher->files().contains(deskflow::mesh::meshLayoutNotifyStampPath())) {
-              m_meshLayoutWatcher->addPath(deskflow::mesh::meshLayoutNotifyStampPath());
+            if (m_meshLayoutWatcher && !m_meshLayoutWatcher->files().contains(deskflow::common::adapters::meshLayoutNotifyStampPath())) {
+              m_meshLayoutWatcher->addPath(deskflow::common::adapters::meshLayoutNotifyStampPath());
             }
           });
   connect(

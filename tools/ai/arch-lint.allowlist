@@ -1,12 +1,13 @@
-# Mesh domain infrastructure exemptions until WP-5 (exact path, one per line).
-# Format: relative/path  # reason — remove in WP-X
+# Mesh domain infrastructure exemptions — adapters only (under src/lib/common/adapters/).
+# Format: relative/path  # reason
 
-src/lib/deskflow/mesh/MeshAuthorityLayoutBuilder.cpp  # reads Settings for authority layout — WP-5
-src/lib/deskflow/mesh/SettingsLayoutStore.cpp  # ILayoutStore adapter over Settings — WP-5 (may remain as adapter)
-src/lib/deskflow/mesh/SettingsLayoutStore.h  # adapter header comment references QSettings — WP-5
-src/lib/deskflow/mesh/PeerMonitorCatalogStore.cpp  # monitor catalog persistence — WP-5
-src/lib/deskflow/mesh/MeshGroupRegistryBuilder.cpp  # group registry + QNetworkInterface — WP-5
-src/lib/deskflow/mesh/MeshLayoutNotify.cpp  # QSettings IPC sidecar — WP-5
-src/lib/deskflow/mesh/MeshLayoutAuthority.cpp  # layout authority keys in Settings — WP-5
-src/lib/deskflow/mesh/MeshConnectionStrategyRegistry.cpp  # strategy id from Settings — WP-5
-src/lib/deskflow/mesh/MeshPlanService.cpp  # mesh plan + SymmetricMeshEnabled write — WP-5
+src/lib/common/adapters/SettingsLayoutStore.cpp  # ILayoutStore adapter over Settings + layout notify IPC
+src/lib/common/adapters/SettingsLayoutStore.h
+src/lib/common/adapters/SettingsPeerMonitorCatalogStore.cpp  # peer monitor catalog persistence
+src/lib/common/adapters/SettingsPeerMonitorCatalogStore.h
+src/lib/common/adapters/SettingsMeshGroupSource.cpp  # mesh group snapshot from Settings + QNetworkInterface probe
+src/lib/common/adapters/SettingsMeshGroupSource.h
+src/lib/common/adapters/MeshLayoutNotifyAdapter.cpp  # layout revision stamp file for cross-process notify
+src/lib/common/adapters/MeshLayoutNotifyAdapter.h
+src/lib/common/adapters/QtLocalAddressProbe.cpp  # QNetworkInterface local address probe
+src/lib/common/adapters/QtLocalAddressProbe.h

@@ -5,7 +5,6 @@
 
 #include "deskflow/mesh/MeshConnectionStrategyRegistry.h"
 
-#include "common/Settings.h"
 #include "deskflow/mesh/StarHubStrategy.h"
 #include "deskflow/mesh/SymmetricListenAndDialStrategy.h"
 
@@ -91,23 +90,18 @@ void MeshConnectionStrategyRegistry::setPreferredStrategyId(const QString &id)
   m_preferredId = id;
 }
 
-IMeshConnectionStrategy *MeshConnectionStrategyRegistry::activeStrategy() const
+IMeshConnectionStrategy *MeshConnectionStrategyRegistry::resolveStrategy(const QString &strategyId) const
 {
   ensureBuiltinStrategiesRegistered();
 
-  const auto stored = Settings::value(Settings::Pairing::MeshConnectionStrategyId).toString();
-  QString want = stored;
-  if (want.isEmpty()) {
-    const auto meshOn = Settings::value(Settings::Pairing::SymmetricMeshEnabled);
-    const bool symmetric =
-        !meshOn.isValid() || meshOn.toBool();
-    want = symmetric ? QStringLiteral("symmetric-listen-dial") : QStringLiteral("star-hub");
-  }
-
-  for (auto *strategy : m_strategies) {
-    if (strategy && strategy->strategyId() == want) {
-      return strategy;
+  const QString want = strategyId.trimmed();
+  if (!want.isEmpty()) {
+    for (auto *strategy : m_strategies) {
+      if (strategy && strategy->strategyId() == want) {
+        return strategy;
+      }
     }
+    return nullptr;
   }
   for (auto *strategy : m_strategies) {
     if (strategy && strategy->strategyId() == m_preferredId) {

@@ -9,10 +9,8 @@
 #include "common/MeshLayoutWireHooks.h"
 #include "common/MeshWireHooks.h"
 #include "deskflow/mesh/LayoutBroadcastService.h"
-#include "deskflow/mesh/LayoutJsonCodec.h"
+#include "deskflow/mesh/MeshInfrastructureServices.h"
 #include "deskflow/mesh/MeshLayoutSyncApply.h"
-#include "deskflow/mesh/MeshPlanService.h"
-#include "deskflow/mesh/SettingsLayoutStore.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/mesh/IScreenIdentity.h"
 #include "deskflow/mesh/ScreenCatalogCodec.h"
@@ -45,7 +43,11 @@ void registerMeshClientWireHooks()
   wire::setSendScreenCatalog(&sendLocalCatalog);
 
   wire::setApplyLayoutJson([](const QString &json, deskflow::IStream *replyStream) {
-    const auto result = mergeIncomingLayoutJson(json, replyStream);
+    auto *store = layoutStore();
+    if (store == nullptr) {
+      return;
+    }
+    const auto result = mergeIncomingLayoutJson(json, *store, replyStream);
     if (result.effectiveLayoutValid) {
       LOG_INFO(
           "mesh layout: DLRV merge decision %u effective revision %llu",
@@ -56,7 +58,7 @@ void registerMeshClientWireHooks()
   });
 
   wire::setRequestLayoutPull([](deskflow::IStream *stream) {
-    if (!MeshPlanService::isMeshGroupConfigured()) {
+    if (!meshGroupConfigured()) {
       return;
     }
     LayoutBroadcastService::writeLayoutPull(stream, 0);

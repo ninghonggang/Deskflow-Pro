@@ -19,7 +19,7 @@ public:
 
   void ensureBuiltinStrategiesRegistered() const;
   void registerStrategy(IMeshConnectionStrategy *strategy);
-  [[nodiscard]] IMeshConnectionStrategy *activeStrategy() const;
+  [[nodiscard]] IMeshConnectionStrategy *resolveStrategy(const QString &strategyId) const;
   void setPreferredStrategyId(const QString &id);
 
 private:

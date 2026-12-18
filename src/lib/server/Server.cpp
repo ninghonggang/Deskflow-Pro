@@ -49,8 +49,6 @@ using namespace deskflow::server;
 
 namespace {
 
-namespace {
-
 //! Reports a file transfer failure to the GUI (clipboardFailed = peer,direction,reason).
 void notifyClipboardFailed(const QString &peer, const char *direction, const char *reason)
 {

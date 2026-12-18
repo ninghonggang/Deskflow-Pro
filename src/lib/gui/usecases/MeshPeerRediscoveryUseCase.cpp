@@ -6,7 +6,9 @@
 
 #include "common/Settings.h"
 #include "deskflow/ServerDiscovery.h"
+#include "common/adapters/QtLocalAddressProbe.h"
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
+#include "deskflow/MeshRuntimeAccess.h"
 
 namespace deskflow::gui::usecases {
 
@@ -24,7 +26,7 @@ QString expectedPeerScreenName()
   if (!fromSettings.isEmpty()) {
     return fromSettings;
   }
-  const auto registry = deskflow::mesh::MeshGroupRegistryBuilder::buildFromSettings();
+  const auto registry = deskflow::mesh::MeshRuntimeAccess::loadRegistry();
   if (!registry.groupPeers().isEmpty()) {
     return registry.groupPeers().first().screenName.trimmed();
   }
@@ -62,7 +64,8 @@ bool MeshPeerRediscoveryUseCase::applyPeerEndpoint(const QString &screenName, co
 {
   (void)port;
   const QString trimmedHost = host.trimmed();
-  if (trimmedHost.isEmpty() || deskflow::mesh::MeshGroupRegistryBuilder::isLocalPeerHost(trimmedHost) ||
+  static const deskflow::common::adapters::QtLocalAddressProbe kLocalProbe;
+  if (trimmedHost.isEmpty() || deskflow::mesh::MeshGroupRegistryBuilder::isLocalPeerHost(trimmedHost, kLocalProbe) ||
       !isExpectedPeerScreen(screenName)) {
     return false;
   }

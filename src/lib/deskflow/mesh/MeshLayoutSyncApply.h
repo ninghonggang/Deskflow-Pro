@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "deskflow/mesh/ILayoutStore.h"
 #include "deskflow/mesh/MeshLayoutSyncPolicy.h"
 #include "deskflow/mesh/ScreenLayout.h"
 
@@ -24,7 +25,7 @@ struct LayoutWireApplyResult
 };
 
 /** Merge incoming DLRV JSON with local store; optionally push LOFR when local wins (client stream). */
-[[nodiscard]] LayoutWireApplyResult mergeIncomingLayoutJson(const QString &json,
+[[nodiscard]] LayoutWireApplyResult mergeIncomingLayoutJson(const QString &json, ILayoutStore &store,
                                                               deskflow::IStream *pushBackStream = nullptr);
 
 void pushLayoutOffer(deskflow::IStream *stream, const ScreenLayout &layout);

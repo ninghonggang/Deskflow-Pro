@@ -16,18 +16,9 @@ MeshOrchestrator::MeshOrchestrator(
 {
 }
 
-void MeshOrchestrator::refreshPlan() const
-{
-  m_cachedPlan = m_strategy.buildPlan(m_registry);
-  m_planDirty = false;
-}
-
 MeshRuntimePlan MeshOrchestrator::runtimePlan() const
 {
-  if (m_planDirty) {
-    refreshPlan();
-  }
-  return m_cachedPlan;
+  return m_strategy.buildPlan(m_registry);
 }
 
 QString MeshOrchestrator::layoutAuthorityScreenName() const

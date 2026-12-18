@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  */
 
-#include "deskflow/mesh/MeshLayoutNotify.h"
+#include "common/adapters/MeshLayoutNotifyAdapter.h"
 
 #include "common/Settings.h"
 #include "deskflow/ipc/CoreIpc.h"
@@ -14,7 +14,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 
-namespace deskflow::mesh {
+namespace deskflow::common::adapters {
 
 namespace {
 
@@ -76,4 +76,4 @@ void notifyMeshAuthorityLayoutChanged(quint64 revision, const QString &layoutJso
   ipcSendMeshAuthorityLayout(revision, layoutJson);
 }
 
-} // namespace deskflow::mesh
+} // namespace deskflow::common::adapters

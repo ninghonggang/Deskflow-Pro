@@ -5,11 +5,16 @@
 
 #pragma once
 
+#include "deskflow/mesh/MeshTypes.h"
+
 #include <QString>
 
 namespace deskflow::mesh {
 
-[[nodiscard]] bool isLocalLayoutAuthority();
-[[nodiscard]] QString localMeshHostStableId();
+class IScreenIdentity;
+
+[[nodiscard]] QString localMeshHostStableId(IScreenIdentity *screenIdentity = nullptr);
+[[nodiscard]] bool isLocalLayoutAuthority(const MeshRuntimePlan &plan, const QString &localScreenName,
+                                          const QString &localStableId);
 
 } // namespace deskflow::mesh

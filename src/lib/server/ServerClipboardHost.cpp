@@ -8,8 +8,10 @@
 
 #include "base/Event.h"
 #include "base/EventTypes.h"
+#include "deskflow/Computer.h"
 #include "deskflow/FileClip.h"
-#include "deskflow/IStream.h"
+#include "deskflow/FileClipboard.h"
+#include "io/IStream.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "server/BaseClientProxy.h"
 #include "server/PrimaryClient.h"
@@ -78,7 +80,7 @@ void ServerClipboardHost::markAllClipboardsDirtyExceptPrimary(ClipboardID id)
 deskflow::clipboard::ServerClipboardSlot ServerClipboardHost::clipboardSlot(ClipboardID id)
 {
   Server::ClipboardInfo &info = m_server.m_clipboards[id];
-  return ServerClipboardSlot{
+  return deskflow::clipboard::ServerClipboardSlot{
       info.m_clipboard,
       info.m_clipboardData,
       info.m_clipboardOwner,

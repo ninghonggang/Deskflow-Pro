@@ -2,7 +2,7 @@
  * Deskflow-Pro
  */
 
-#include "deskflow/mesh/PeerMonitorCatalogStore.h"
+#include "common/adapters/SettingsPeerMonitorCatalogStore.h"
 
 #include "common/Settings.h"
 
@@ -10,7 +10,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
-namespace deskflow::mesh {
+namespace deskflow::common::adapters {
 
 namespace {
 
@@ -19,7 +19,7 @@ QString settingsKey(const QString &peerScreenName)
   return QStringLiteral("pairing/peerMonitorCatalog_%1").arg(peerScreenName);
 }
 
-QJsonObject entryToJson(const ScreenCatalogEntry &e)
+QJsonObject entryToJson(const deskflow::mesh::ScreenCatalogEntry &e)
 {
   QJsonObject o;
   o.insert(QStringLiteral("stableId"), e.stableId);
@@ -31,9 +31,9 @@ QJsonObject entryToJson(const ScreenCatalogEntry &e)
   return o;
 }
 
-ScreenCatalogEntry entryFromJson(const QJsonObject &o)
+deskflow::mesh::ScreenCatalogEntry entryFromJson(const QJsonObject &o)
 {
-  ScreenCatalogEntry e;
+  deskflow::mesh::ScreenCatalogEntry e;
   e.stableId = o.value(QStringLiteral("stableId")).toString();
   e.x = o.value(QStringLiteral("x")).toInt();
   e.y = o.value(QStringLiteral("y")).toInt();
@@ -45,8 +45,9 @@ ScreenCatalogEntry entryFromJson(const QJsonObject &o)
 
 } // namespace
 
-void PeerMonitorCatalogStore::saveCatalogForPeer(const QString &peerScreenName,
-                                                 const QVector<ScreenCatalogEntry> &catalog)
+void SettingsPeerMonitorCatalogStore::saveCatalogForPeer(
+    const QString &peerScreenName, const QVector<deskflow::mesh::ScreenCatalogEntry> &catalog
+)
 {
   if (peerScreenName.isEmpty() || catalog.isEmpty()) {
     return;
@@ -59,7 +60,9 @@ void PeerMonitorCatalogStore::saveCatalogForPeer(const QString &peerScreenName,
   Settings::save(false);
 }
 
-QVector<ScreenCatalogEntry> PeerMonitorCatalogStore::catalogForPeer(const QString &peerScreenName)
+QVector<deskflow::mesh::ScreenCatalogEntry> SettingsPeerMonitorCatalogStore::catalogForPeer(
+    const QString &peerScreenName
+) const
 {
   const auto raw = Settings::value(settingsKey(peerScreenName)).toString();
   if (raw.isEmpty()) {
@@ -69,7 +72,7 @@ QVector<ScreenCatalogEntry> PeerMonitorCatalogStore::catalogForPeer(const QStrin
   if (!doc.isArray()) {
     return {};
   }
-  QVector<ScreenCatalogEntry> out;
+  QVector<deskflow::mesh::ScreenCatalogEntry> out;
   for (const auto &v : doc.array()) {
     if (v.isObject()) {
       out.append(entryFromJson(v.toObject()));
@@ -78,4 +81,4 @@ QVector<ScreenCatalogEntry> PeerMonitorCatalogStore::catalogForPeer(const QStrin
   return out;
 }
 
-} // namespace deskflow::mesh
+} // namespace deskflow::common::adapters
