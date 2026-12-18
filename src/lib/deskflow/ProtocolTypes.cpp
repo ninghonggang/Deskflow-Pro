@@ -60,6 +60,7 @@ const char *const kMsgCLayoutPull = "LPUL%4i";
 const char *const kMsgCLayoutOffer = "LOFR%s";
 const char *const kMsgCInputSwitchHint = "INSW%s";
 const char *const kMsgDHostAppearance = "HAPP%1i";
+const char *const kMsgDHostState = "HSTA%1i";
 const char *const kMsgQInfo = "QINF";
 const char *const kMsgEIncompatible = "EICV%2i%2i";
 const char *const kMsgEBusy = "EBSY";

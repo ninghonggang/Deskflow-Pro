@@ -139,6 +139,11 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/INonFileClipboardSync.h
   clipboard/BarrierClipboardTextSync.cpp
   clipboard/BarrierClipboardTextSync.h
+  clipboard/BarrierClipboardImageSync.cpp
+  clipboard/BarrierClipboardImageSync.h
+  clipboard/IClipboardImageSync.h
+  pairing/DiscoveryGroupKeyValidator.cpp
+  pairing/DiscoveryGroupKeyValidator.h
   mesh/IInputRouter.h
   mesh/IMeshConnectionStrategy.h
   mesh/INodeRegistry.h
@@ -203,6 +208,12 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/input/MeshInputOwnership.cpp
   mesh/input/MeshInputOwnership.h
   mesh/IHostStateProvider.h
+  mesh/MeshHostStateRegistry.cpp
+  mesh/MeshHostStateRegistry.h
+  mesh/HostStateBroadcast.cpp
+  mesh/HostStateBroadcast.h
+  mesh/PanicKeyHandler.cpp
+  mesh/PanicKeyHandler.h
   mesh/NullHostStateProvider.cpp
   mesh/NullHostStateProvider.h
   mesh/IPanicKeyHandler.h

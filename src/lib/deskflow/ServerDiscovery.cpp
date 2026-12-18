@@ -8,6 +8,8 @@
 
 #include "common/Settings.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/pairing/DiscoveryGroupKeyValidator.h"
+#include "deskflow/pairing/PairingGroupKey.h"
 
 #include <QElapsedTimer>
 #include <QHash>
@@ -155,6 +157,18 @@ void Responder::run()
           parts[2].isEmpty() || parts[2].size() > 255) {
         continue;
       }
+      const QString groupKey = pairing::normalizedGroupKeyFromSettings();
+      if (pairing::hasConfiguredGroupKey()) {
+        if (parts.size() < 4) {
+          continue;
+        }
+        const QByteArray proof = QByteArray::fromBase64(parts[3], QByteArray::Base64UrlEncoding);
+        if (!pairing::discoveryProofMatches(groupKey, parts[1], proof)) {
+          continue;
+        }
+      } else if (parts.size() > 3) {
+        continue;
+      }
       {
         QMutexLocker lock(&m_mutex);
         if (!m_allowedClients.contains(QString::fromUtf8(parts[2]).toCaseFolded())) {
@@ -179,7 +193,11 @@ Result findServer(const QString &clientName, int timeoutMs, quint16 discoveryPor
     return {Result::Status::SocketError, {}, 0};
   }
   const auto nonce = QUuid::createUuid().toString(QUuid::WithoutBraces).toLatin1();
-  const auto query = kQuery + '\n' + nonce + '\n' + name;
+  QByteArray query = kQuery + '\n' + nonce + '\n' + name;
+  const QString groupKey = pairing::normalizedGroupKeyFromSettings();
+  if (pairing::hasConfiguredGroupKey()) {
+  query += '\n' + pairing::discoveryProofToken(groupKey, nonce).toBase64(QByteArray::Base64UrlEncoding);
+  }
   const auto targets = destinations.isEmpty() ? broadcastAddresses() : destinations;
   bool sent = false;
   for (const auto &target : targets) {

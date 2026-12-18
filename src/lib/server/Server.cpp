@@ -26,7 +26,10 @@
 #include "deskflow/mesh/input/MeshInputOwnership.h"
 #include "deskflow/clipboard/BarrierClipboardTextSync.h"
 #include "deskflow/input/InputSwitchHintCodec.h"
+#include "deskflow/mesh/HostStateBroadcast.h"
+#include "deskflow/mesh/MeshHostStateRegistry.h"
 #include "deskflow/mesh/NullHostStateProvider.h"
+#include "deskflow/mesh/PanicKeyHandler.h"
 #include "deskflow/mesh/input/SwitchConditionRegistry.h"
 #include "net/TCPSocket.h"
 #include "server/ClientListener.h"
@@ -1719,9 +1722,19 @@ qint64 Server::msUntilMouseIdle() const
   return std::max(kMouseIdleMs - sinceMouseMs, qint64{0});
 }
 
+void Server::broadcastMeshHostState()
+{
+  const auto flags = deskflow::mesh::HostStateBroadcast::currentLocalFlags();
+  for (ClientList::const_iterator index = m_clients.begin(); index != m_clients.end(); ++index) {
+    deskflow::mesh::HostStateBroadcast::writeState(index->second->getStream(), flags);
+  }
+}
+
 void Server::onScreensaver(bool activated)
 {
   LOG_DEBUG("onScreenSaver %s", activated ? "activated" : "deactivated");
+  deskflow::mesh::MeshHostStateRegistry::setScreensaverActive(activated);
+  broadcastMeshHostState();
 
   if (activated) {
     // save current computer and position
@@ -1779,6 +1792,16 @@ void Server::onKeyDown(
 {
   LOG_VERBOSE("onKeyDown id=%d mask=0x%04x button=0x%04x lang=%s", id, mask, button, lang.c_str());
   assert(m_active != nullptr);
+  if (deskflow::mesh::defaultConfigurablePanicKeyHandler().tryConsumeLocalKey(
+          id, mask, localPhysical, [this](deskflow::mesh::PanicAction action) {
+            if (action == deskflow::mesh::PanicAction::ReclaimPrimary && m_primaryClient != nullptr) {
+              jumpToComputer(m_primaryClient);
+            } else {
+              ipcSendToClient(QStringLiteral("meshPanic"), QStringLiteral("disconnect"));
+            }
+          })) {
+    return;
+  }
   if (!meshRelayKeyToActive(localPhysical)) {
     LOG_INFO(
         "mesh D-01b: drop injected key down id=%d button=0x%04x (active=%s)", id, button, getName(m_active).c_str()

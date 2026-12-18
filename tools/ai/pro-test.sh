@@ -36,6 +36,8 @@ CTEST=(
   InputSwitchHintCodecTests
   ServerConfigLayoutCompilerTests
   MeshInputOwnershipTests
+  DiscoveryGroupKeyValidatorTests
+  HostStateBroadcastTests
 )
 "$CMAKE" --build "$BUILD" --parallel "$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)" --target "${CTEST[@]}"
 

@@ -14,5 +14,8 @@ rg -q 'defaultTlsPeerAuthenticator' "$ROOT/src/lib/net/SecureSocket.cpp"
 rg -q 'defaultLayoutCompiler' "$ROOT/src/lib/gui/usecases/LayoutSyncUseCase.cpp" || rg -q 'defaultLayoutCompiler' "$ROOT/src/lib/gui/layout/ServerConfigLayoutCompiler.cpp"
 rg -q 'defaultNonFileClipboardSync' "$ROOT/src/lib/server/Server.cpp"
 rg -q 'defaultDiscoveryClientTransport' "$ROOT/src/lib/deskflow/discovery/UdpDiscoveryTransport.cpp"
+rg -q 'tryConsumeLocalKey' "$ROOT/src/lib/server/Server.cpp"
+rg -q 'discoveryProofToken' "$ROOT/src/lib/deskflow/ServerDiscovery.cpp"
+rg -q 'kMsgDHostState' "$ROOT/src/lib/deskflow/ProtocolTypes.cpp"
 
 echo "mesh-code-verify: OK"

@@ -14,6 +14,7 @@
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/input/InputSwitchHintCodec.h"
+#include "deskflow/mesh/HostStateBroadcast.h"
 #include "server/MeshLayoutRevisionPublisher.h"
 
 #include "deskflow/mesh/LayoutBroadcastService.h"
@@ -236,6 +237,15 @@ bool ClientProxy1_0::parseMessage(const uint8_t *code)
     return true;
   } else if (memcmp(code, kMsgCInputSwitchHint, 4) == 0) {
     return recvInputSwitchHint();
+  } else if (memcmp(code, kMsgDHostState, 4) == 0) {
+    deskflow::mesh::HostStateWireFlags flags;
+    if (deskflow::mesh::HostStateBroadcast::readState(getStream(), flags)) {
+      LOG_VERBOSE(
+          "mesh HSTA from \"%s\" screensaver=%d locked=%d accepts=%d", getName().c_str(), flags.screensaver,
+          flags.locked, flags.acceptsRemoteInput
+      );
+    }
+    return true;
   }
   return false;
 }

@@ -119,6 +119,8 @@ Q_SIGNALS:
   void activeComputerChanged(const QString &screenName);
   /** Args: revision|layoutJson from core IPC. */
   void meshAuthorityLayoutChanged(const QString &args);
+  /** reclaim = primary only; disconnect = stop mesh-outbound. */
+  void meshPanicRequested(const QString &mode);
 
 private Q_SLOTS:
   void onProcessFinished(int exitCode, QProcess::ExitStatus);

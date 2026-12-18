@@ -16,6 +16,10 @@ struct SwitchEvaluationContext
   /** Hot-corner bits for the active cursor position. */
   uint32_t activeCornerBits = 0;
   bool lockedToComputer = false;
+  /** Set when switching via hotkey / INSW / switchToScreen (bypasses corner/fullscreen gates). */
+  bool explicitSwitch = false;
+  bool activeAppFullScreen = false;
+  bool activeAppMaximized = false;
 };
 
 class SwitchCondition
@@ -36,6 +40,18 @@ public:
 using CornerJumpZoneCondition = CornerSwitchCondition;
 
 class LockToComputerSwitchCondition final : public SwitchCondition
+{
+public:
+  [[nodiscard]] bool preventsSwitch(const SwitchEvaluationContext &ctx) const override;
+};
+
+class FullScreenSwitchCondition final : public SwitchCondition
+{
+public:
+  [[nodiscard]] bool preventsSwitch(const SwitchEvaluationContext &ctx) const override;
+};
+
+class MaximizedSwitchCondition final : public SwitchCondition
 {
 public:
   [[nodiscard]] bool preventsSwitch(const SwitchEvaluationContext &ctx) const override;

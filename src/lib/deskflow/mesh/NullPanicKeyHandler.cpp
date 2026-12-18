@@ -12,10 +12,4 @@ bool NullPanicKeyHandler::onPanicKeyPressed()
   return false;
 }
 
-IPanicKeyHandler &defaultPanicKeyHandler()
-{
-  static NullPanicKeyHandler handler;
-  return handler;
-}
-
 } // namespace deskflow::mesh

@@ -94,6 +94,22 @@ create_test(
 )
 
 create_test(
+  NAME DiscoveryGroupKeyValidatorTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE DiscoveryGroupKeyValidatorTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
+  NAME HostStateBroadcastTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE HostStateBroadcastTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME ServerConfigLayoutCompilerTests
   DEPENDS app
   LIBS arch base io gui ${extra_libs}

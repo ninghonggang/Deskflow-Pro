@@ -382,6 +382,7 @@ private:
   void syncClipboards();
   qint64 msUntilMouseIdle() const;
   void onScreensaver(bool activated);
+  void broadcastMeshHostState();
   void onKeyDown(KeyID, KeyModifierMask, KeyButton, const std::string &, const char *computers, bool localPhysical = true);
   void onKeyUp(KeyID, KeyModifierMask, KeyButton, const char *computers, bool localPhysical = true);
   void onKeyRepeat(KeyID, KeyModifierMask, int32_t, KeyButton, const std::string &, bool localPhysical = true);

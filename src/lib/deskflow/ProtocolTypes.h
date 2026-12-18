@@ -1219,6 +1219,12 @@ extern const char *const kMsgCLayoutOffer;
 extern const char *const kMsgCInputSwitchHint;
 
 /**
+ * @brief Host input/state broadcast (screensaver/lock/accepts remote input)
+ * **Code**: `"HSTA"` — bit0 screensaver, bit1 locked, bit2 accepts remote input
+ */
+extern const char *const kMsgDHostState;
+
+/**
  * @brief Host appearance broadcast (dark mode flag, D-04)
  * **Code**: `"HAPP"` — @c 1 if dark theme active
  */

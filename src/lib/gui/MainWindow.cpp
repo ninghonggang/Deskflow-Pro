@@ -619,6 +619,11 @@ void MainWindow::connectSlots()
     deskflow::mesh::runtimeInputRouter().onActiveScreenChanged(name);
     refreshProConnectionUi();
   });
+  connect(&m_coreProcess, &CoreProcess::meshPanicRequested, this, [this](const QString &mode) {
+    if (mode == QStringLiteral("disconnect")) {
+      deskflow::gui::usecases::SymmetricMeshUseCase::stopOutbound(m_meshOutbound);
+    }
+  });
   connect(&m_coreProcess, &CoreProcess::meshAuthorityLayoutChanged, this, [this](const QString &args) {
     const int sep = args.indexOf(QLatin1Char('|'));
     if (sep > 0) {

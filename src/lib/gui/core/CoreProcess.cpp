@@ -752,6 +752,8 @@ void CoreProcess::onCoreIpcMessageReceived(const QString &command, const QString
     if (!args.isEmpty()) {
       Q_EMIT meshAuthorityLayoutChanged(args);
     }
+  } else if (command == QStringLiteral("meshPanic")) {
+    Q_EMIT meshPanicRequested(args);
   } else if (command == "clipboardFailed") {
     const auto peer = args.section(',', 0, 0);
     const auto direction = args.section(',', 1, 1);

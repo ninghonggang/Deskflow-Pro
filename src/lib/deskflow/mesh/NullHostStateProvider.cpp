@@ -5,6 +5,8 @@
 
 #include "deskflow/mesh/NullHostStateProvider.h"
 
+#include "deskflow/mesh/MeshHostStateRegistry.h"
+
 namespace deskflow::mesh {
 
 bool NullHostStateProvider::isDarkThemeActive() const
@@ -14,11 +16,14 @@ bool NullHostStateProvider::isDarkThemeActive() const
 
 bool NullHostStateProvider::isScreensaverActive() const
 {
-  return false;
+  return MeshHostStateRegistry::screensaverActive();
 }
 
 bool NullHostStateProvider::acceptsRemoteInput() const
 {
+  if (MeshHostStateRegistry::screensaverActive() || MeshHostStateRegistry::inputLocked()) {
+    return false;
+  }
   return true;
 }
 

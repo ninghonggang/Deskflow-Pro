@@ -10,6 +10,8 @@ namespace deskflow::mesh::input {
 SwitchConditionRegistry::SwitchConditionRegistry()
 {
   registerCondition(std::make_unique<CornerSwitchCondition>());
+  registerCondition(std::make_unique<FullScreenSwitchCondition>());
+  registerCondition(std::make_unique<MaximizedSwitchCondition>());
   registerCondition(std::make_unique<LockToComputerSwitchCondition>());
 }
 
@@ -22,6 +24,9 @@ void SwitchConditionRegistry::registerCondition(std::unique_ptr<SwitchCondition>
 
 bool SwitchConditionRegistry::preventsSwitch(const SwitchEvaluationContext &ctx) const
 {
+  if (ctx.explicitSwitch) {
+    return false;
+  }
   for (const auto &condition : m_conditions) {
     if (condition != nullptr && condition->preventsSwitch(ctx)) {
       return true;

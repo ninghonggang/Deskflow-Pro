@@ -20,4 +20,20 @@ bool LockToComputerSwitchCondition::preventsSwitch(const SwitchEvaluationContext
   return ctx.lockedToComputer;
 }
 
+bool FullScreenSwitchCondition::preventsSwitch(const SwitchEvaluationContext &ctx) const
+{
+  if (ctx.explicitSwitch) {
+    return false;
+  }
+  return ctx.activeAppFullScreen;
+}
+
+bool MaximizedSwitchCondition::preventsSwitch(const SwitchEvaluationContext &ctx) const
+{
+  if (ctx.explicitSwitch) {
+    return false;
+  }
+  return ctx.activeAppMaximized;
+}
+
 } // namespace deskflow::mesh::input

@@ -15,6 +15,4 @@ public:
   bool onPanicKeyPressed() override;
 };
 
-IPanicKeyHandler &defaultPanicKeyHandler();
-
 } // namespace deskflow::mesh
