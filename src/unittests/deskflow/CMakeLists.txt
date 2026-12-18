@@ -86,6 +86,22 @@ create_test(
 )
 
 create_test(
+  NAME InputSwitchHintCodecTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE InputSwitchHintCodecTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
+  NAME ServerConfigLayoutCompilerTests
+  DEPENDS app
+  LIBS arch base io gui ${extra_libs}
+  SOURCE ServerConfigLayoutCompilerTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME PairingGroupKeyTests
   DEPENDS app
   LIBS arch base io ${extra_libs}

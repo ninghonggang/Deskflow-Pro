@@ -7,6 +7,9 @@
 
 #include "deskflow/mesh/input/SwitchCondition.h"
 
+#include <memory>
+#include <vector>
+
 namespace deskflow::mesh::input {
 
 class SwitchConditionRegistry
@@ -14,11 +17,12 @@ class SwitchConditionRegistry
 public:
   SwitchConditionRegistry();
 
+  void registerCondition(std::unique_ptr<SwitchCondition> condition);
+
   [[nodiscard]] bool preventsSwitch(const SwitchEvaluationContext &ctx) const;
 
 private:
-  CornerSwitchCondition m_corner;
-  LockToComputerSwitchCondition m_lockToComputer;
+  std::vector<std::unique_ptr<SwitchCondition>> m_conditions;
 };
 
 } // namespace deskflow::mesh::input

@@ -7,14 +7,27 @@
 
 namespace deskflow::mesh::input {
 
-SwitchConditionRegistry::SwitchConditionRegistry() = default;
+SwitchConditionRegistry::SwitchConditionRegistry()
+{
+  registerCondition(std::make_unique<CornerSwitchCondition>());
+  registerCondition(std::make_unique<LockToComputerSwitchCondition>());
+}
+
+void SwitchConditionRegistry::registerCondition(std::unique_ptr<SwitchCondition> condition)
+{
+  if (condition != nullptr) {
+    m_conditions.push_back(std::move(condition));
+  }
+}
 
 bool SwitchConditionRegistry::preventsSwitch(const SwitchEvaluationContext &ctx) const
 {
-  if (m_corner.preventsSwitch(ctx)) {
-    return true;
+  for (const auto &condition : m_conditions) {
+    if (condition != nullptr && condition->preventsSwitch(ctx)) {
+      return true;
+    }
   }
-  return m_lockToComputer.preventsSwitch(ctx);
+  return false;
 }
 
 } // namespace deskflow::mesh::input

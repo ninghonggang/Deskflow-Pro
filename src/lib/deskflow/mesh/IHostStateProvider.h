@@ -13,6 +13,8 @@ public:
   virtual ~IHostStateProvider() = default;
   [[nodiscard]] virtual bool isDarkThemeActive() const = 0;
   [[nodiscard]] virtual bool isScreensaverActive() const = 0;
+  /** False when lock/sleep policies should block remote switches and injection. */
+  [[nodiscard]] virtual bool acceptsRemoteInput() const = 0;
 };
 
 } // namespace deskflow::mesh

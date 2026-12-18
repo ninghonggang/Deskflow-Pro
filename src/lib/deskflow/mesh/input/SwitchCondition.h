@@ -13,7 +13,7 @@ struct SwitchEvaluationContext
 {
   uint32_t cornerMask = 0;
   int32_t cornerSize = 0;
-  /** Bit mask from Server::getCorner for active cursor. */
+  /** Hot-corner bits for the active cursor position. */
   uint32_t activeCornerBits = 0;
   bool lockedToComputer = false;
 };
@@ -26,11 +26,14 @@ public:
   [[nodiscard]] virtual bool preventsSwitch(const SwitchEvaluationContext &ctx) const = 0;
 };
 
+/** Deskflow hot-corner gate (blocks switch when cursor is in a configured corner). */
 class CornerSwitchCondition final : public SwitchCondition
 {
 public:
   [[nodiscard]] bool preventsSwitch(const SwitchEvaluationContext &ctx) const override;
 };
+
+using CornerJumpZoneCondition = CornerSwitchCondition;
 
 class LockToComputerSwitchCondition final : public SwitchCondition
 {

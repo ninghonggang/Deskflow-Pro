@@ -138,6 +138,8 @@ add_library(${target} STATIC
   usecases/SymmetricMeshUseCase.h
   usecases/MeshLayoutUseCase.cpp
   usecases/MeshLayoutUseCase.h
+  layout/ServerConfigLayoutCompiler.cpp
+  layout/ServerConfigLayoutCompiler.h
   usecases/LayoutSyncUseCase.cpp
   usecases/LayoutSyncUseCase.h
   usecases/MeshPeerRediscoveryUseCase.cpp

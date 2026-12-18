@@ -229,6 +229,9 @@ enum class EventTypes : uint32_t
   */
   ClipboardGrabbed,
 
+  /** Mesh INSW: client requests switch to a named screen (data: @ref deskflow::input::InputSwitchHintEventData). */
+  ClientInputSwitchHint,
+
   /** This event is sent whenever the contents of the clipboard has changed.
       The data is a pointer to a ClipboardInfo.
   */

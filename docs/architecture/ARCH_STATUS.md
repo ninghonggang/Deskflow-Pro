@@ -17,7 +17,7 @@
 | `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | WP-4b：Server 文件剪贴板用例已迁入；**状态仍在 `Server`**；`IClipboardHost` 为过渡胖宿主（后续按用例拆分 + 状态收进聚合）；`ServerClipboardSlot` 为引用视图，调用期间不得使 slot 失效 | WP-4b |
 | `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
 | `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |
-| `INonFileClipboardSync` | — | removed (WP-1) | 语义在 `IClipboard` + Proxy | — |
+| `INonFileClipboardSync` | `deskflow/clipboard/` | partial | `BarrierClipboardTextSync` → `Server::syncClipboards` | MB-CL |
 | `IClipboardImageSync` | — | removed (WP-1) | 同上 | — |
 | `FileClipSession` / `FileDescriptor` | — | to-be | 现状 `fileclip::Receiver/Sender/Manifest` | — |
 | `IFileTransferUI` | — | to-be | 现状 progress dialog 在基础设施 | — |
@@ -45,13 +45,15 @@
 | `MeshOrchestrator` | `mesh/` | partial | 缓存；迁出 Settings 前先 `invalidate` 审计 | WP-5 |
 | `SettingsLayoutStore` | `gui/` / mesh | as-built | `ILayoutStore` 适配器；WP-5 allowlist | WP-5 |
 | `MeshLayoutSyncApply` | `mesh/` | as-built | 逻辑冻结；仅迁基础设施调用 | WP-5 |
-| `SwitchCondition` | `mesh/input/` | partial | 改名 `CornerJumpZoneCondition` → WP-5b | — |
+| `SwitchCondition` | `mesh/input/` + `deskflow/input/` | as-built | 注册表 + `CornerJumpZoneCondition` 别名 | — |
 | D-01 mesh 输入仲裁 | `Server.cpp` + core IPC | as-built | D-01a IPC + 边界 grace；D-01b 四态 + 键/按钮/滚轮 `fromInjected` 与 relay 门控；**剪贴板**双 core 仍 partial；真机 D01 签收待 verified | M0-9 |
-| `IPeerHandshake` | `connection/` | partial | Epic MB-C1 | MB |
-| `IDiscoveryTransport` | — | to-be | | MB-D1 |
+| `IPeerHandshake` | `connection/` | as-built | `Barrier19PeerHandshake` + `ClientProxyUnknown` | MB |
+| `ITlsPeerAuthenticator` | `connection/` | as-built | `FingerprintTlsPeerAuthenticator` | MB |
+| `IDiscoveryTransport` | `discovery/` | as-built | UDP 包装 `findServer` / `Responder` | MB |
+| `ILayoutCompiler` | `layout/` + `gui/layout/` | as-built | 端口在 deskflow；实现在 gui | MB |
 | `IHostStateProvider` | mesh | partial | 仅 `NullHostStateProvider` | M4 |
 | `IPanicKeyHandler` | mesh | partial | 仅 `NullPanicKeyHandler` | M4 |
-| `kMsgCInputSwitchHint` | `ProtocolTypes` | partial | 常量登记；无线网 handler | M3 |
+| `kMsgCInputSwitchHint` | `input/InputSwitchHintCodec` | as-built | Server handler + client wire hook | M3 |
 
 ---
 
@@ -75,3 +77,4 @@
 | 2026-12-18 | WP-4a-followup：端口头迁 `deskflow/platform/`；`QtPlatformEventPump` 与 event-pump 工厂迁 `src/lib/platform/`；删除 `server/platform/` |
 | 2026-12-18 | WP-4b：`IClipboardHost` + `ServerClipboardHost`；Server 文件剪贴板用例迁入 `ClipboardOrchestrator` |
 | 2026-12-18 | D-01：对称 mesh 同机双 core 输入仲裁（IPC `meshOutboundPeer`、reclaim 抑制、边界 grace）；真机 R1 待 verified |
+| 2026-12-18 | Epic MB/M3：INSW、四域端口骨架、`mesh-code-verify.sh`；MB-CL3 / M4 / M5 真机仍 partial |

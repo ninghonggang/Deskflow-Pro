@@ -13,6 +13,7 @@
 #include "deskflow/DeskflowException.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
+#include "deskflow/input/InputSwitchHintCodec.h"
 #include "server/MeshLayoutRevisionPublisher.h"
 
 #include "deskflow/mesh/LayoutBroadcastService.h"
@@ -233,6 +234,8 @@ bool ClientProxy1_0::parseMessage(const uint8_t *code)
       deskflow::mesh::handleLayoutOfferFromClient(this, QString::fromStdString(getName()), json);
     }
     return true;
+  } else if (memcmp(code, kMsgCInputSwitchHint, 4) == 0) {
+    return recvInputSwitchHint();
   }
   return false;
 }
@@ -467,6 +470,17 @@ bool ClientProxy1_0::recvClipboard()
 {
   // deprecated in protocol 1.0
   return false;
+}
+
+bool ClientProxy1_0::recvInputSwitchHint()
+{
+  QString target;
+  if (!deskflow::input::InputSwitchHintCodec::readTargetScreen(getStream(), target)) {
+    return false;
+  }
+  auto *info = new deskflow::input::InputSwitchHintEventData(target.toStdString());
+  m_events->addEvent(Event(EventTypes::ClientInputSwitchHint, getEventTarget(), info));
+  return true;
 }
 
 bool ClientProxy1_0::recvGrabClipboard()

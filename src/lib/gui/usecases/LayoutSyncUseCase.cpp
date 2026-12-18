@@ -15,6 +15,7 @@
 #include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
 #include "deskflow/mesh/MeshLayoutMeshRow.h"
+#include "layout/ServerConfigLayoutCompiler.h"
 #include "deskflow/mesh/ScreenLayout.h"
 
 #include <QGuiApplication>
@@ -38,22 +39,11 @@ QStringList collectLocalGridComputerNames(const ServerConfig &config);
 
 bool applyLayoutToConfig(const deskflow::mesh::ScreenLayout &layout, ServerConfig &config)
 {
-  if (layout.placements.isEmpty()) {
-    return false;
-  }
-  const QStringList localExtended = collectLocalExtendedDisplayNames(config);
-
-  const QStringList meshRow = deskflow::mesh::meshComputerNamesForRow(layout, localExtended);
-  if (meshRow.size() < 2) {
-    return false;
-  }
-
-  const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
-  config.absorbLocalExtendedScreensIntoServer(localName, localExtended);
-
-  const int gridHeight = Settings::value(Settings::Server::GridHeight).toInt();
-  const int layoutRow = gridHeight > 0 ? gridHeight / 2 : 1;
-  return config.arrangeComputersInGridRow(meshRow, layoutRow, localExtended);
+  deskflow::layout::LayoutCompileParams params;
+  params.localComputerName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
+  params.localExtendedDisplays = collectLocalExtendedDisplayNames(config);
+  params.gridHeight = Settings::value(Settings::Server::GridHeight).toInt();
+  return deskflow::layout::defaultLayoutCompiler().compile(layout, config, params);
 }
 
 std::optional<deskflow::mesh::ScreenLayout> captureLayoutFromServerConfig(const ServerConfig &config)

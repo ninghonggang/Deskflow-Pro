@@ -4,7 +4,7 @@
 > **规格**：[`MESH_PRODUCT_SPEC.md`](./MESH_PRODUCT_SPEC.md) · **全局**：[`MESH_GLOBAL_PLAN.md`](./MESH_GLOBAL_PLAN.md) · **验收口径**：[`MESH_IMPLEMENTATION_TASKS.md`](./MESH_IMPLEMENTATION_TASKS.md) §关门定义  
 
 **当前阶段**：**Epic MB 端口化（一次到位）**；**M0-9 D-01/D-01b 代码 `done`**，**M0-8 / R1 / D01-* 真机 `verified` 待签收**  
-**最后更新**：2026-12-18  
+**最后更新**：2026-12-18（Epic MB 代码闭包 + `mesh-code-verify.sh`）  
 
 ---
 
@@ -56,15 +56,15 @@
 
 | ID | 任务 | 状态 | 落点 | 更新 |
 |----|------|------|------|------|
-| MB-C1 | `connection/IPeerHandshake` + `Barrier19PeerHandshake` | `in_progress` | `deskflow/connection/` | 2026-12-18 |
-| MB-C2 | `ClientProxyUnknown` 委托握手端口 | `in_progress` | `ClientProxyUnknown.cpp` | 2026-12-18 |
-| MB-C3 | `ITlsPeerAuthenticator` 从 `SecureSocket` 抽 | `todo` | `connection/` | — |
-| MB-D1 | `IDiscoveryTransport` + UDP 实现 | `todo` | `discovery/` | — |
-| MB-L1 | `ILayoutCompiler` 从 `LayoutSyncUseCase` 抽 | `todo` | `layout/` | — |
-| MB-I1 | `input/` 包与 `mesh/input` 合并公开 | `todo` | `deskflow/input/` | — |
-| MB-CL1 | 文/图独立端口（to-be） | `todo` | WP-1 已删死头文件；实现时重做 `INonFile*` + 接线 | 2026-12-18 |
-| MB-CL2 | `BarrierClipboardTextSync` 适配器 + Orchestrator 接线 | `todo` | `clipboard/` | — |
-| MB-CL3 | Server/Client 删剪贴板重复分支 | `todo` | `Server.cpp`/`Client.cpp` | — |
+| MB-C1 | `connection/IPeerHandshake` + `Barrier19PeerHandshake` | `done` | `deskflow/connection/` + 单测 | 2026-12-18 |
+| MB-C2 | `ClientProxyUnknown` 委托握手端口 | `done` | `consumeServerSideExtensions` | 2026-12-18 |
+| MB-C3 | `ITlsPeerAuthenticator` 从 `SecureSocket` 抽 | `done` | `FingerprintTlsPeerAuthenticator`、`SecureSocket` 委托 | 2026-12-18 |
+| MB-D1 | `IDiscoveryTransport` + UDP 实现 | `done` | `IDiscoveryClientTransport` / `UdpDiscoveryServerResponder` | 2026-12-18 |
+| MB-L1 | `ILayoutCompiler` 从 `LayoutSyncUseCase` 抽 | `done` | `ILayoutCompiler` + `gui/layout/ServerConfigLayoutCompiler` | 2026-12-18 |
+| MB-I1 | `input/` 包与 `mesh/input` 合并公开 | `done` | `deskflow/input/PublicInputApi.h`、INSW codec | 2026-12-18 |
+| MB-CL1 | 文/图独立端口（to-be） | `partial` | `INonFileClipboardSync` 已登记；图同步仍 to-be | 2026-12-18 |
+| MB-CL2 | `BarrierClipboardTextSync` 适配器 + Orchestrator 接线 | `done` | `Server::syncClipboards` 经 `defaultNonFileClipboardSync` | 2026-12-18 |
+| MB-CL3 | Server/Client 删剪贴板重复分支 | `partial` | eager 文本已端口化；grab/文件路径仍 Server+Orchestrator | 2026-12-18 |
 
 ---
 
@@ -131,9 +131,9 @@
 
 | ID | 任务 | 状态 | 更新 |
 |----|------|------|------|
-| M3-1 | `SwitchCondition` + 注册表 | `partial` | 已接入 Server；更名/注册表化 → WP-5b | 2026-12-18 |
+| M3-1 | `SwitchCondition` + 注册表 | `done` | 向量注册表 + `CornerJumpZoneCondition` 别名 | 2026-12-18 |
 | M3-2 | `IInputRouter` 多屏/布局绑定 | `done` | `MeshRuntime::rebindRuntimeInputRouter` | 2026-12-17 |
-| M3-3 | `kMsgCInputSwitchHint`（可选） | `partial` | 仅 `ProtocolTypes` 常量；无线网 handler | 2026-12-18 |
+| M3-3 | `kMsgCInputSwitchHint`（可选） | `done` | Server recv + client `MeshWireHooks` 发送 + 单测 | 2026-12-18 |
 
 ---
 
@@ -141,7 +141,7 @@
 
 | ID | 任务 | 状态 | 更新 |
 |----|------|------|------|
-| M4-1 | `IHostStateProvider` | `partial` | 仅 `NullHostStateProvider`；真实现 → WP-6 设计 | 2026-12-18 |
+| M4-1 | `IHostStateProvider` | `partial` | `acceptsRemoteInput()` + `jumpToComputer` 门闸；OS 状态 → WP-6 | 2026-12-18 |
 | M4-2 | `IPanicKeyHandler` | `partial` | 仅 `NullPanicKeyHandler`；真实现 → WP-6 设计 | 2026-12-18 |
 | M4-3 | `kMsgDHostAppearance` 广播 | `done` | `HostAppearanceBroadcast` | 2026-12-17 |
 

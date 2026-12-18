@@ -32,6 +32,10 @@ CTEST=(
   ScreenCatalogCodecTests
   SwitchConditionTests
   PairingGroupKeyTests
+  Barrier19PeerHandshakeTests
+  InputSwitchHintCodecTests
+  ServerConfigLayoutCompilerTests
+  MeshInputOwnershipTests
 )
 "$CMAKE" --build "$BUILD" --parallel "$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)" --target "${CTEST[@]}"
 

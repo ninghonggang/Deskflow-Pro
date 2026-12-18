@@ -76,6 +76,7 @@ private:
   void handleFlatline();
 
   bool recvInfo();
+  bool recvInputSwitchHint();
   bool recvGrabClipboard();
 
 protected:

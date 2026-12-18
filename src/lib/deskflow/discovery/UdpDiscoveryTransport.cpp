@@ -1,0 +1,38 @@
+/*
+ * Deskflow-Pro
+ * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ */
+
+#include "deskflow/discovery/IDiscoveryTransport.h"
+
+namespace deskflow::discovery {
+
+const IDiscoveryClientTransport &defaultDiscoveryClientTransport()
+{
+  static UdpDiscoveryClientTransport transport;
+  return transport;
+}
+
+Result UdpDiscoveryClientTransport::locateServer(const QString &clientScreenName, int timeoutMs) const
+{
+  return findServer(clientScreenName, timeoutMs);
+}
+
+UdpDiscoveryServerResponder::UdpDiscoveryServerResponder(quint16 servicePort, quint16 discoveryPort)
+    : m_responder(servicePort, discoveryPort)
+{
+}
+
+UdpDiscoveryServerResponder::~UdpDiscoveryServerResponder() = default;
+
+bool UdpDiscoveryServerResponder::startListening()
+{
+  return m_responder.startListening();
+}
+
+void UdpDiscoveryServerResponder::setAllowedClients(const QSet<QString> &names)
+{
+  m_responder.setAllowedClients(names);
+}
+
+} // namespace deskflow::discovery

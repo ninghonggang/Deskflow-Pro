@@ -24,6 +24,9 @@
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "deskflow/mesh/input/MeshInputOwnership.h"
+#include "deskflow/clipboard/BarrierClipboardTextSync.h"
+#include "deskflow/input/InputSwitchHintCodec.h"
+#include "deskflow/mesh/NullHostStateProvider.h"
 #include "deskflow/mesh/input/SwitchConditionRegistry.h"
 #include "net/TCPSocket.h"
 #include "server/ClientListener.h"
@@ -561,6 +564,11 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
 void Server::jumpToComputer(BaseClientProxy *newComputer)
 {
   assert(newComputer != nullptr);
+
+  if (!deskflow::mesh::defaultHostStateProvider().acceptsRemoteInput()) {
+    LOG_VERBOSE("mesh host state: remote input blocked; ignoring jump to \"%s\"", getName(newComputer).c_str());
+    return;
+  }
 
   // record the current cursor position on the active computer
   m_active->setJumpCursorPos(m_x, m_y);
@@ -1421,6 +1429,26 @@ void Server::handleSwitchToComputerEvent(const Event &event)
   }
 }
 
+void Server::handleClientInputSwitchHint(const Event &event, BaseClientProxy *sender)
+{
+  if (!m_clientSet.contains(sender)) {
+    return;
+  }
+  const auto *info = static_cast<const deskflow::input::InputSwitchHintEventData *>(event.getData());
+  if (info == nullptr || info->m_targetScreen.empty()) {
+    return;
+  }
+  LOG_INFO(
+      "mesh INSW: client \"%s\" requests switch to \"%s\"", getName(sender).c_str(), info->m_targetScreen.c_str()
+  );
+  const auto index = m_clients.find(info->m_targetScreen);
+  if (index == m_clients.end()) {
+    LOG_WARN("mesh INSW: target \"%s\" is not connected", info->m_targetScreen.c_str());
+    return;
+  }
+  jumpToComputer(index->second);
+}
+
 void Server::handleSwitchInDirectionEvent(const Event &event)
 {
   const auto *info = static_cast<SwitchInDirectionInfo *>(event.getData());
@@ -1679,10 +1707,9 @@ void Server::syncClipboards()
     if (m_clipboardOrchestrator.syncClipboardFileOffer(id)) {
       continue;
     }
-    if (clipboard.m_clipboard.marshall().size() > (m_maximumClipboardSize * 1024)) {
-      continue;
-    }
-    m_active->setClipboard(id, &clipboard.m_clipboard);
+    deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(
+        m_active, id, clipboard.m_clipboard, static_cast<std::size_t>(m_maximumClipboardSize)
+    );
   }
 }
 
@@ -2351,6 +2378,9 @@ bool Server::addClient(BaseClientProxy *client)
   m_events->addHandler(EventTypes::ClipboardChanged, client->getEventTarget(), [this, client](const auto &e) {
     handleClipboardChanged(e, client);
   });
+  m_events->addHandler(EventTypes::ClientInputSwitchHint, client->getEventTarget(), [this, client](const auto &e) {
+    handleClientInputSwitchHint(e, client);
+  });
 
   // add to list
   m_clientSet.insert(client);
@@ -2418,6 +2448,7 @@ bool Server::removeClient(BaseClientProxy *client)
   m_events->removeHandler(ComputerShapeChanged, client->getEventTarget());
   m_events->removeHandler(ClipboardGrabbed, client->getEventTarget());
   m_events->removeHandler(ClipboardChanged, client->getEventTarget());
+  m_events->removeHandler(ClientInputSwitchHint, client->getEventTarget());
 
   cleanupFileClipboardForClient(client);
 

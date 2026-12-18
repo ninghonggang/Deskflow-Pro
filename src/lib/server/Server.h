@@ -356,6 +356,7 @@ private:
   void handleClientDisconnected(BaseClientProxy *client);
   void handleClientCloseTimeout(BaseClientProxy *client);
   void handleSwitchToComputerEvent(const Event &event);
+  void handleClientInputSwitchHint(const Event &event, BaseClientProxy *sender);
   void handleSwitchInDirectionEvent(const Event &event);
   void handleToggleComputerEvent(const Event &);
   void handleKeyboardBroadcastEvent(const Event &event);

@@ -8,6 +8,7 @@
 #include "base/Log.h"
 #include "common/MeshLayoutWireHooks.h"
 #include "common/MeshWireHooks.h"
+#include "deskflow/input/InputSwitchHintCodec.h"
 #include "deskflow/mesh/LayoutBroadcastService.h"
 #include "deskflow/mesh/MeshInfrastructureServices.h"
 #include "deskflow/mesh/MeshLayoutSyncApply.h"
@@ -41,6 +42,10 @@ void sendLocalCatalog(deskflow::IStream *stream)
 void registerMeshClientWireHooks()
 {
   wire::setSendScreenCatalog(&sendLocalCatalog);
+  wire::setSendInputSwitchHint([](deskflow::IStream *stream, const QString &targetScreenName) {
+    deskflow::input::InputSwitchHintCodec::writeTargetScreen(stream, targetScreenName);
+    LOG_DEBUG("mesh input: sent INSW target \"%s\"", qPrintable(targetScreenName));
+  });
 
   wire::setApplyLayoutJson([](const QString &json, deskflow::IStream *replyStream) {
     auto *store = layoutStore();

@@ -128,6 +128,17 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   connection/PeerHandshakeTypes.h
   connection/Barrier19PeerHandshake.cpp
   connection/Barrier19PeerHandshake.h
+  connection/FingerprintTlsPeerAuthenticator.cpp
+  connection/ITlsPeerAuthenticator.h
+  discovery/IDiscoveryTransport.h
+  discovery/UdpDiscoveryTransport.cpp
+  input/InputSwitchHintCodec.cpp
+  input/InputSwitchHintCodec.h
+  input/PublicInputApi.h
+  layout/ILayoutCompiler.h
+  clipboard/INonFileClipboardSync.h
+  clipboard/BarrierClipboardTextSync.cpp
+  clipboard/BarrierClipboardTextSync.h
   mesh/IInputRouter.h
   mesh/IMeshConnectionStrategy.h
   mesh/INodeRegistry.h

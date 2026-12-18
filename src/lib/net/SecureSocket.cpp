@@ -12,6 +12,7 @@
 #include "base/IEventQueue.h"
 #include "base/Log.h"
 #include "common/Settings.h"
+#include "deskflow/connection/ITlsPeerAuthenticator.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "mt/Lock.h"
 #include "net/FingerprintDatabase.h"
@@ -622,42 +623,9 @@ void SecureSocket::disconnect()
 
 bool SecureSocket::verifyCertFingerprint(const QString &FingerprintDatabasePath) const
 {
-  const auto cert = SSL_get_peer_certificate(m_ssl->m_ssl);
-  const auto sha256 = deskflow::sslCertFingerprint(cert, QCryptographicHash::Sha256);
-
-  if (cert)
-    X509_free(cert);
-
-  if (!sha256.isValid())
-    return false;
-
-  const auto fingerprint = deskflow::formatSSLFingerprint(sha256.data, false);
-  LOG_DEBUG("peer fingerprint: %s", qPrintable(fingerprint));
-  ipcSendToClient("peerFingerprint", fingerprint);
-
-  QFile file(FingerprintDatabasePath);
-
-  FingerprintDatabase db;
-  db.read(FingerprintDatabasePath);
-  const bool emptyDB = db.fingerprints().empty();
-
-  const auto &path = FingerprintDatabasePath;
-  if (file.exists() && emptyDB) {
-    LOG_ERR("failed to open trusted fingerprints file: %s", qPrintable(path));
-    return false;
-  }
-
-  if (!emptyDB) {
-    LOG_DEBUG("read %d fingerprint(s) from file: %s", db.fingerprints().size(), qPrintable(path));
-  }
-
-  if (!db.isTrusted(sha256)) {
-    LOG_WARN("fingerprint does not match trusted fingerprint");
-    return false;
-  }
-
-  LOG_DEBUG("fingerprint matches trusted fingerprint");
-  return true;
+  return deskflow::connection::defaultTlsPeerAuthenticator().verifyPeerFingerprint(
+      m_ssl->m_ssl, FingerprintDatabasePath
+  );
 }
 
 ISocketMultiplexerJob *SecureSocket::serviceConnect(ISocketMultiplexerJob *const, bool, bool, bool)

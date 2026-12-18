@@ -17,6 +17,11 @@ bool NullHostStateProvider::isScreensaverActive() const
   return false;
 }
 
+bool NullHostStateProvider::acceptsRemoteInput() const
+{
+  return true;
+}
+
 IHostStateProvider &defaultHostStateProvider()
 {
   static NullHostStateProvider provider;

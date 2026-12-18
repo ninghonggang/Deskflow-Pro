@@ -14,6 +14,7 @@ class NullHostStateProvider final : public IHostStateProvider
 public:
   [[nodiscard]] bool isDarkThemeActive() const override;
   [[nodiscard]] bool isScreensaverActive() const override;
+  [[nodiscard]] bool acceptsRemoteInput() const override;
 };
 
 IHostStateProvider &defaultHostStateProvider();
