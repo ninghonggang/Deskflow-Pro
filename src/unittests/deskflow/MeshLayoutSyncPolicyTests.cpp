@@ -29,6 +29,44 @@ private Q_SLOTS:
     QCOMPARE(decideLayoutSync(std::optional{def}, manual), LayoutSyncDecision::AcceptIncoming);
   }
 
+  void revisionTieBreakerWhenManualAndTimeEqual()
+  {
+    ScreenLayout lowRev;
+    lowRev.editSource = LayoutEditSource::Manual;
+    lowRev.modifiedAtUtcMs = 100;
+    lowRev.revision = 1;
+
+    ScreenLayout highRev;
+    highRev.editSource = LayoutEditSource::Manual;
+    highRev.modifiedAtUtcMs = 100;
+    highRev.revision = 2;
+
+    QCOMPARE(compareLayoutPrecedence(lowRev, highRev), 1);
+    QCOMPARE(compareLayoutPrecedence(highRev, lowRev), -1);
+    QCOMPARE(decideLayoutSync(std::optional{lowRev}, highRev), LayoutSyncDecision::AcceptIncoming);
+  }
+
+  void defaultVsDefaultUsesModifiedAtThenRevision()
+  {
+    ScreenLayout older;
+    older.editSource = LayoutEditSource::Default;
+    older.modifiedAtUtcMs = 10;
+    older.revision = 1;
+
+    ScreenLayout newer;
+    newer.editSource = LayoutEditSource::Default;
+    newer.modifiedAtUtcMs = 20;
+    newer.revision = 1;
+
+    QCOMPARE(decideLayoutSync(std::optional{older}, newer), LayoutSyncDecision::AcceptIncoming);
+
+    ScreenLayout sameTimeLowRev = newer;
+    sameTimeLowRev.revision = 5;
+    ScreenLayout sameTimeHighRev = newer;
+    sameTimeHighRev.revision = 8;
+    QCOMPARE(decideLayoutSync(std::optional{sameTimeLowRev}, sameTimeHighRev), LayoutSyncDecision::AcceptIncoming);
+  }
+
   void newerManualWins()
   {
     ScreenLayout older;

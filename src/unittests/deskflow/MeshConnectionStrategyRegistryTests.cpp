@@ -21,9 +21,12 @@ private Q_SLOTS:
 void MeshConnectionStrategyRegistryTests::registersBuiltinStrategies()
 {
   deskflow::mesh::ensureMeshConnectionStrategiesRegistered();
-  auto *active = deskflow::mesh::MeshConnectionStrategyRegistry::instance().activeStrategy();
-  QVERIFY(active);
-  QCOMPARE(active->strategyId(), QStringLiteral("symmetric-listen-dial"));
+  auto *symmetric =
+      deskflow::mesh::MeshConnectionStrategyRegistry::instance().resolveStrategy(QStringLiteral("symmetric-listen-dial"));
+  QVERIFY(symmetric);
+  QCOMPARE(symmetric->strategyId(), QStringLiteral("symmetric-listen-dial"));
+  QVERIFY(deskflow::mesh::MeshConnectionStrategyRegistry::instance().resolveStrategy(QStringLiteral("missing")) ==
+          nullptr);
 }
 
 void MeshConnectionStrategyRegistryTests::symmetricPlanListenAndOutbound()
