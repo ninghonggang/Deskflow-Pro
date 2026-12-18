@@ -1,0 +1,93 @@
+/*
+ * Deskflow -- mouse and keyboard sharing utility
+ * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
+ * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ */
+
+#pragma once
+
+#include "deskflow/clipboard/IClipboardHost.h"
+
+#include <climits>
+
+namespace deskflow::clipboard {
+
+//! No-op host for unit tests that only exercise registry / lazy-flag sync.
+class NullClipboardHost final : public IClipboardHost
+{
+public:
+  bool clipboardEnabled() const override { return true; }
+  size_t maximumClipboardSizeKb() const override { return SIZE_MAX; }
+  BaseClientProxy *primaryClientProxy() override { return nullptr; }
+  std::string primaryClientName() const override { return {}; }
+  BaseClientProxy *activeClient() override { return nullptr; }
+  std::string clientName(const BaseClientProxy *) const override { return {}; }
+  bool clientFileClipboardSupported(const BaseClientProxy *) const override { return false; }
+  bool knowsClient(const BaseClientProxy *) const override { return false; }
+  BaseClientProxy *findClientByName(const std::string &) override { return nullptr; }
+  void markAllClipboardsDirtyExceptPrimary(ClipboardID) override {}
+  ServerClipboardSlot clipboardSlot(ClipboardID id) override;
+
+  void sendIpc(const QString &, const QString &) override {}
+  void notifyClipboardFailed(const QString &, const char *, const char *) override {}
+  void sendClipboardProgress(const QString &, qint64, qint64, const QString &) override {}
+  void scheduleSyncWhenMouseIdle() override {}
+
+  bool fileClipPortSupportsPromise() const override { return false; }
+  deskflow::platform::IPlatformEventPump *platformEventPump() override { return nullptr; }
+  IEventQueue *eventQueue() override { return nullptr; }
+
+  void failPrimaryReceive() override {}
+  void stopAllFileSenders(const char *) override {}
+  void stopFileSender(BaseClientProxy *, const char *) override {}
+  void resetFileOffer(ClipboardID) override {}
+
+  deskflow::fileclip::Receiver *primaryReceiver() override { return nullptr; }
+  void setPrimaryReceiver(std::unique_ptr<deskflow::fileclip::Receiver>) override {}
+  void abortAndClearPrimaryReceiver() override {}
+  ClipboardID primaryReceiveClipboardId() const override { return 0; }
+  uint32_t primaryReceiveSeq() const override { return 0; }
+  void setPrimaryReceiveContext(ClipboardID, uint32_t, std::shared_ptr<ClipboardFileFetchState>) override {}
+  std::shared_ptr<ClipboardFileFetchState> primaryReceiveState() override { return nullptr; }
+  void clearPrimaryReceiveState() override {}
+  void startPrimaryReceiveWatchdog() override {}
+  void stopPrimaryReceiveWatchdog() override {}
+
+  void setPrimaryPromiseContext(ClipboardID, uint32_t) override {}
+  void clearPrimaryPromiseContext(ClipboardID) override {}
+  std::pair<ClipboardID, uint32_t> primaryPromiseContext() const override { return {0, 0}; }
+  std::mutex &primaryFetchMutex() override { return m_mutex; }
+  std::shared_ptr<ClipboardFileFetchState> primaryFetchState() override { return nullptr; }
+  void setPrimaryFetchState(std::shared_ptr<ClipboardFileFetchState>) override {}
+  void postFileFetchEvent(ClipboardFileFetchEventData *) override {}
+  bool setPrimaryFilePromise(
+      const std::vector<std::string> &, std::function<std::vector<std::string>(int)>
+  ) override
+  {
+    return false;
+  }
+
+  void storeFileSender(BaseClientProxy *, std::unique_ptr<deskflow::fileclip::Sender>) override {}
+  void requestFileClipboardFetch(BaseClientProxy *, ClipboardID, uint32_t) override {}
+  void sendFileClipboardCancelToOwner(BaseClientProxy *, ClipboardID, uint32_t, uint8_t) override {}
+
+  bool primaryGetClipboard(ClipboardID, Clipboard *) override { return false; }
+  void peerSetClipboard(BaseClientProxy *, ClipboardID, Clipboard *) override {}
+  void peerSendFileClipboardOffer(BaseClientProxy *, ClipboardID, uint32_t, const std::string &) override {}
+  void peerSendFileClipboardCancel(BaseClientProxy *, ClipboardID, uint32_t, uint8_t) override {}
+  deskflow::IStream *peerStream(BaseClientProxy *) override { return nullptr; }
+
+private:
+  Clipboard m_dummyClipboard;
+  std::string m_dummyString;
+  uint32_t m_dummySeq = 0;
+  bool m_dummyActive = false;
+  deskflow::filedrag::Manifest m_dummyManifest;
+  std::vector<std::string> m_dummyPaths;
+  std::vector<std::string> m_dummyNames;
+  BaseClientProxy *m_dummySentTo = nullptr;
+  uint32_t m_dummySentSeq = 0;
+  std::mutex m_mutex;
+};
+
+} // namespace deskflow::clipboard

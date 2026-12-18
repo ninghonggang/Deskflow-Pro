@@ -24,7 +24,9 @@ void setLazyFileClipboardEnabled(bool enabled)
 
 } // namespace
 
-ClipboardOrchestrator::ClipboardOrchestrator(CapabilityRegistry &registry) : m_registry(registry)
+ClipboardOrchestrator::ClipboardOrchestrator(CapabilityRegistry &registry, IClipboardHost &host)
+    : m_registry(registry),
+      m_host(host)
 {
 }
 

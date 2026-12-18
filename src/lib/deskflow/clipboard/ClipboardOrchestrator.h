@@ -8,9 +8,13 @@
 
 #include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/CapabilityRegistry.h"
+#include "deskflow/clipboard/IClipboardHost.h"
 
 #include <string>
 #include <vector>
+
+class BaseClientProxy;
+class Event;
 
 namespace deskflow::clipboard {
 
@@ -18,7 +22,7 @@ namespace deskflow::clipboard {
 class ClipboardOrchestrator
 {
 public:
-  explicit ClipboardOrchestrator(CapabilityRegistry &registry);
+  ClipboardOrchestrator(CapabilityRegistry &registry, IClipboardHost &host);
 
   CapabilityRegistry &registry()
   {
@@ -47,8 +51,32 @@ public:
   //! Process-wide lazy file read (only writer: sync* methods in this class).
   static bool lazyFileClipboardEnabled();
 
+  //! Protocol 1.9 primary file offer (paths from OS pasteboard).
+  bool tryHandlePrimaryFileOffer(ClipboardID id, uint32_t seqNum, const std::vector<std::string> &paths);
+
+  //! `syncClipboards` file-offer branch for one clipboard slot; returns true to skip eager setClipboard.
+  bool syncClipboardFileOffer(ClipboardID id);
+
+  void handleFileFetchRequest(const Event &event);
+
+  void onFileClipboardOffer(BaseClientProxy *sender, ClipboardID id, uint32_t seq, const std::string &descriptor);
+  void onFileClipboardFetch(BaseClientProxy *client, ClipboardID id, uint32_t seq);
+  void onFileClipboardChunk(
+      BaseClientProxy *client, ClipboardID id, uint32_t seq, uint32_t entryIndex, uint64_t offset,
+      const std::string &data
+  );
+  void onFileClipboardFinish(
+      BaseClientProxy *client, ClipboardID id, uint32_t seq, uint32_t entryIndex, const std::string &digest
+  );
+  void onFileClipboardCancel(BaseClientProxy *client, ClipboardID id, uint32_t seq, uint8_t reasonByte);
+
 private:
+  void installPrimaryFilePromise(ClipboardID id);
+
+  bool peerSupportsLazyFile(const BaseClientProxy *client) const;
+
   CapabilityRegistry &m_registry;
+  IClipboardHost &m_host;
 };
 
 } // namespace deskflow::clipboard

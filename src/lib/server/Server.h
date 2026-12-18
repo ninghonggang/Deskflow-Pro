@@ -15,10 +15,12 @@
 #include "deskflow/ClipboardTypes.h"
 #include "deskflow/FileDrag.h"
 #include "deskflow/clipboard/ClipboardOrchestrator.h"
+#include "deskflow/clipboard/IClipboardHost.h"
 #include "deskflow/clipboard/CapabilityRegistry.h"
 #include "deskflow/KeyTypes.h"
 #include "deskflow/MouseTypes.h"
 #include "server/Config.h"
+#include "server/ServerClipboardHost.h"
 
 #include <chrono>
 #include <climits>
@@ -55,6 +57,7 @@ This class implements the top-level server algorithms for deskflow.
 */
 class Server
 {
+  friend class ServerClipboardHost;
   using ServerConfig = deskflow::server::Config;
 
 public:
@@ -360,10 +363,7 @@ private:
   // event processing
   void onClipboardChanged(const BaseClientProxy *sender, ClipboardID id, uint32_t seqNum);
 
-  // protocol 1.9 file clipboard helpers
-  bool handlePrimaryFileOffer(ClipboardID id, uint32_t seqNum, const std::vector<std::string> &paths);
-  void installPrimaryFilePromise(ClipboardID id);
-  void handleFileFetchRequest(const Event &event);
+  // protocol 1.9 file clipboard helpers (receive/watchdog/senders stay on server)
   void failPrimaryReceive();
   void checkPrimaryReceiveTimeout();
   void startPrimaryReceiveWatchdog();
@@ -443,27 +443,7 @@ private:
     uint32_t m_fileOfferSentSeq = 0;
   };
 
-  //! State shared with the paste callback of the primary computer (another thread).
-  struct FileFetchState
-  {
-    std::mutex mutex;
-    std::condition_variable cv;
-    ClipboardID id = 0;
-    uint32_t seq = 0;
-    bool finished = false;
-    bool ok = false;
-    std::vector<std::string> paths;
-    //! Time of the last chunk, so waiting for a large transfer does not time out.
-    std::chrono::steady_clock::time_point lastActivity{std::chrono::steady_clock::now()};
-  };
-
-  struct FileFetchRequest
-  {
-    ClipboardID id = 0;
-    uint32_t seq = 0;
-    int itemIndex = -1;
-    std::shared_ptr<FileFetchState> state;
-  };
+  using FileFetchState = deskflow::clipboard::ClipboardFileFetchState;
   // Order suggested by clang
 
   // the Primary Computer Client
@@ -528,7 +508,8 @@ private:
   uint64_t m_lastTransferCancelSerial = 0;
 
   deskflow::clipboard::CapabilityRegistry m_clipboardCapabilities;
-  deskflow::clipboard::ClipboardOrchestrator m_clipboardOrchestrator{m_clipboardCapabilities};
+  ServerClipboardHost m_clipboardHost;
+  deskflow::clipboard::ClipboardOrchestrator m_clipboardOrchestrator;
 
   std::unique_ptr<deskflow::platform::IPlatformEventPump> m_platformEventPump;
   std::unique_ptr<deskflow::platform::IPlatformStartupPolicy> m_platformStartupPolicy;

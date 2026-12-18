@@ -40,6 +40,8 @@ add_library(server STATIC
   PrimaryClient.h
   Server.cpp
   Server.h
+  ServerClipboardHost.cpp
+  ServerClipboardHost.h
   MeshLayoutRevisionPublisher.cpp
   MeshLayoutRevisionPublisher.h
   DefaultPlatformStartupPolicy.cpp

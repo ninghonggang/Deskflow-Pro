@@ -56,8 +56,14 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/CapabilityRegistry.cpp
   clipboard/CapabilityRegistry.h
   clipboard/CapabilityFlags.h
+  clipboard/ClipboardMarshalling.cpp
+  clipboard/ClipboardMarshalling.h
   clipboard/ClipboardOrchestrator.cpp
   clipboard/ClipboardOrchestrator.h
+  clipboard/ClipboardOrchestratorFileClipboard.cpp
+  clipboard/IClipboardHost.h
+  clipboard/NullClipboardHost.cpp
+  clipboard/NullClipboardHost.h
   clipboard/ICapabilityRegistry.h
   clipboard/IClipboardFilePort.h
   clipboard/NullClipboardFilePort.h

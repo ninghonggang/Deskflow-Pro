@@ -7,6 +7,7 @@
 #include "base/Log.h"
 #include "deskflow/clipboard/CapabilityRegistry.h"
 #include "deskflow/clipboard/ClipboardOrchestrator.h"
+#include "deskflow/clipboard/NullClipboardHost.h"
 #include "deskflow/clipboard/TransferPolicy.h"
 
 #include <QtTest>
@@ -44,7 +45,8 @@ private Q_SLOTS:
     CapabilityRegistry registry;
     registry.setLocalPrimaryCapabilities(kLocalMacFileCapabilities);
     registry.setPeerCapabilities("win", kProtoFileClipLazy);
-    ClipboardOrchestrator orchestrator(registry);
+    NullClipboardHost host;
+    ClipboardOrchestrator orchestrator(registry, host);
     orchestrator.syncLazyFileClipboard({"win"});
     QVERIFY(ClipboardOrchestrator::lazyFileClipboardEnabled());
     orchestrator.syncLazyFileClipboard({});

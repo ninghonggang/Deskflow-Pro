@@ -1,0 +1,305 @@
+/*
+ * Deskflow -- mouse and keyboard sharing utility
+ * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
+ * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ */
+
+#include "server/ServerClipboardHost.h"
+
+#include "base/Event.h"
+#include "base/EventTypes.h"
+#include "deskflow/FileClip.h"
+#include "deskflow/IStream.h"
+#include "deskflow/ipc/CoreIpc.h"
+#include "server/BaseClientProxy.h"
+#include "server/PrimaryClient.h"
+#include "server/Server.h"
+
+ServerClipboardHost::ServerClipboardHost(Server &server) : m_server(server)
+{
+}
+
+bool ServerClipboardHost::clipboardEnabled() const
+{
+  return m_server.m_enableClipboard;
+}
+
+size_t ServerClipboardHost::maximumClipboardSizeKb() const
+{
+  return m_server.m_maximumClipboardSize;
+}
+
+BaseClientProxy *ServerClipboardHost::primaryClientProxy()
+{
+  return m_server.m_primaryClient;
+}
+
+std::string ServerClipboardHost::primaryClientName() const
+{
+  return m_server.getName(m_server.m_primaryClient);
+}
+
+BaseClientProxy *ServerClipboardHost::activeClient()
+{
+  return m_server.m_active;
+}
+
+std::string ServerClipboardHost::clientName(const BaseClientProxy *client) const
+{
+  return m_server.getName(client);
+}
+
+bool ServerClipboardHost::clientFileClipboardSupported(const BaseClientProxy *client) const
+{
+  return client != nullptr && client->fileClipboardSupported();
+}
+
+bool ServerClipboardHost::knowsClient(const BaseClientProxy *client) const
+{
+  return client != nullptr && m_server.m_clientSet.contains(const_cast<BaseClientProxy *>(client));
+}
+
+BaseClientProxy *ServerClipboardHost::findClientByName(const std::string &name)
+{
+  const auto it = m_server.m_clients.find(name);
+  if (it == m_server.m_clients.end()) {
+    return nullptr;
+  }
+  return it->second;
+}
+
+void ServerClipboardHost::markAllClipboardsDirtyExceptPrimary(ClipboardID id)
+{
+  for (const auto &[name, client] : m_server.m_clients) {
+    client->setClipboardDirty(id, client != m_server.m_primaryClient);
+  }
+}
+
+deskflow::clipboard::ServerClipboardSlot ServerClipboardHost::clipboardSlot(ClipboardID id)
+{
+  Server::ClipboardInfo &info = m_server.m_clipboards[id];
+  return ServerClipboardSlot{
+      info.m_clipboard,
+      info.m_clipboardData,
+      info.m_clipboardOwner,
+      info.m_clipboardSeqNum,
+      info.m_fileOffer.m_active,
+      info.m_fileOffer.m_descriptor,
+      info.m_fileOffer.m_manifest,
+      info.m_fileOffer.m_paths,
+      info.m_fileOffer.m_itemNames,
+      info.m_fileOfferSentTo,
+      info.m_fileOfferSentSeq,
+  };
+}
+
+void ServerClipboardHost::sendIpc(const QString &tag, const QString &payload)
+{
+  ipcSendToClient(tag, payload);
+}
+
+void ServerClipboardHost::notifyClipboardFailed(const QString &peer, const char *direction, const char *reason)
+{
+  ipcSendToClient(
+      QStringLiteral("clipboardFailed"),
+      QStringLiteral("%1,%2,%3")
+          .arg(peer, QString::fromLatin1(direction), QString::fromLatin1(reason))
+  );
+}
+
+void ServerClipboardHost::sendClipboardProgress(const QString &phase, qint64 done, qint64 total, const QString &peer)
+{
+  ipcSendClipboardProgress(phase, done, total, peer);
+}
+
+void ServerClipboardHost::scheduleSyncWhenMouseIdle()
+{
+  m_server.syncClipboardsWhenMouseIdle();
+}
+
+bool ServerClipboardHost::fileClipPortSupportsPromise() const
+{
+  return m_server.m_computer != nullptr && m_server.m_computer->fileClipPortSupportsPromise();
+}
+
+deskflow::platform::IPlatformEventPump *ServerClipboardHost::platformEventPump()
+{
+  return m_server.m_platformEventPump.get();
+}
+
+IEventQueue *ServerClipboardHost::eventQueue()
+{
+  return m_server.m_events;
+}
+
+void ServerClipboardHost::failPrimaryReceive()
+{
+  m_server.failPrimaryReceive();
+}
+
+void ServerClipboardHost::stopAllFileSenders(const char *failToken)
+{
+  m_server.stopAllFileSenders(failToken);
+}
+
+void ServerClipboardHost::stopFileSender(BaseClientProxy *client, const char *failToken)
+{
+  m_server.stopFileSender(client, failToken);
+}
+
+void ServerClipboardHost::resetFileOffer(ClipboardID id)
+{
+  m_server.resetFileOffer(id);
+}
+
+deskflow::fileclip::Receiver *ServerClipboardHost::primaryReceiver()
+{
+  return m_server.m_primaryReceiver.get();
+}
+
+void ServerClipboardHost::setPrimaryReceiver(std::unique_ptr<deskflow::fileclip::Receiver> receiver)
+{
+  m_server.m_primaryReceiver = std::move(receiver);
+}
+
+void ServerClipboardHost::abortAndClearPrimaryReceiver()
+{
+  if (m_server.m_primaryReceiver) {
+    m_server.m_primaryReceiver->abort();
+    m_server.m_primaryReceiver.reset();
+  }
+}
+
+ClipboardID ServerClipboardHost::primaryReceiveClipboardId() const
+{
+  return m_server.m_primaryReceiveId;
+}
+
+uint32_t ServerClipboardHost::primaryReceiveSeq() const
+{
+  return m_server.m_primaryReceiveSeq;
+}
+
+void ServerClipboardHost::setPrimaryReceiveContext(
+    ClipboardID id, uint32_t seq, std::shared_ptr<deskflow::clipboard::ClipboardFileFetchState> state
+)
+{
+  m_server.m_primaryReceiveId = id;
+  m_server.m_primaryReceiveSeq = seq;
+  m_server.m_primaryReceiveState = std::move(state);
+}
+
+std::shared_ptr<deskflow::clipboard::ClipboardFileFetchState> ServerClipboardHost::primaryReceiveState()
+{
+  return m_server.m_primaryReceiveState;
+}
+
+void ServerClipboardHost::clearPrimaryReceiveState()
+{
+  m_server.m_primaryReceiveState.reset();
+}
+
+void ServerClipboardHost::startPrimaryReceiveWatchdog()
+{
+  m_server.startPrimaryReceiveWatchdog();
+}
+
+void ServerClipboardHost::stopPrimaryReceiveWatchdog()
+{
+  m_server.stopPrimaryReceiveWatchdog();
+}
+
+void ServerClipboardHost::setPrimaryPromiseContext(ClipboardID id, uint32_t seq)
+{
+  m_server.m_primaryPromiseId = id;
+  m_server.m_primaryPromiseSeq = seq;
+}
+
+void ServerClipboardHost::clearPrimaryPromiseContext(ClipboardID id)
+{
+  if (m_server.m_primaryPromiseId == id) {
+    m_server.m_primaryPromiseId = 0;
+    m_server.m_primaryPromiseSeq = 0;
+    std::scoped_lock lock(m_server.m_primaryFetchMutex);
+    m_server.m_primaryFetch.reset();
+    m_server.m_primaryClient->clearFilePromise();
+  }
+}
+
+std::pair<ClipboardID, uint32_t> ServerClipboardHost::primaryPromiseContext() const
+{
+  return {m_server.m_primaryPromiseId, m_server.m_primaryPromiseSeq};
+}
+
+std::mutex &ServerClipboardHost::primaryFetchMutex()
+{
+  return m_server.m_primaryFetchMutex;
+}
+
+std::shared_ptr<deskflow::clipboard::ClipboardFileFetchState> ServerClipboardHost::primaryFetchState()
+{
+  return m_server.m_primaryFetch;
+}
+
+void ServerClipboardHost::setPrimaryFetchState(std::shared_ptr<deskflow::clipboard::ClipboardFileFetchState> state)
+{
+  m_server.m_primaryFetch = std::move(state);
+}
+
+void ServerClipboardHost::postFileFetchEvent(deskflow::clipboard::ClipboardFileFetchEventData *request)
+{
+  m_server.m_events->addEvent(Event(EventTypes::ServerFileFetchRequest, &m_server, request));
+}
+
+bool ServerClipboardHost::setPrimaryFilePromise(
+    const std::vector<std::string> &names, std::function<std::vector<std::string>(int itemIndex)> provider
+)
+{
+  return m_server.m_primaryClient->setFilePromise(names, std::move(provider));
+}
+
+void ServerClipboardHost::storeFileSender(BaseClientProxy *client, std::unique_ptr<deskflow::fileclip::Sender> sender)
+{
+  m_server.m_fileSenders[client] = std::move(sender);
+}
+
+void ServerClipboardHost::requestFileClipboardFetch(BaseClientProxy *owner, ClipboardID id, uint32_t seq)
+{
+  owner->sendFileClipboardFetch(id, seq);
+}
+
+void ServerClipboardHost::sendFileClipboardCancelToOwner(
+    BaseClientProxy *owner, ClipboardID id, uint32_t seq, uint8_t reasonByte
+)
+{
+  owner->sendFileClipboardCancel(id, seq, reasonByte);
+}
+
+bool ServerClipboardHost::primaryGetClipboard(ClipboardID id, Clipboard *out)
+{
+  return m_server.m_primaryClient->getClipboard(id, out);
+}
+
+void ServerClipboardHost::peerSetClipboard(BaseClientProxy *peer, ClipboardID id, Clipboard *data)
+{
+  peer->setClipboard(id, data);
+}
+
+void ServerClipboardHost::peerSendFileClipboardOffer(
+    BaseClientProxy *peer, ClipboardID id, uint32_t seq, const std::string &descriptor
+)
+{
+  peer->sendFileClipboardOffer(id, seq, descriptor);
+}
+
+void ServerClipboardHost::peerSendFileClipboardCancel(
+    BaseClientProxy *peer, ClipboardID id, uint32_t seq, uint8_t reasonByte
+)
+{
+  peer->sendFileClipboardCancel(id, seq, reasonByte);
+}
+
+deskflow::IStream *ServerClipboardHost::peerStream(BaseClientProxy *peer)
+{
+  return peer->getStream();
+}
