@@ -9,7 +9,7 @@
 |------|------|------|
 | **[USER_GOALS.md](./USER_GOALS.md)** | **用户 P0 目标 + 首期不做 + 实施顺序** | **真源** |
 | [DESKFLOW_PRO_PRODUCT_DESIGN.md](./DESKFLOW_PRO_PRODUCT_DESIGN.md) | 产品背景、流程图（次要） | 草案，冲突以 USER_GOALS 为准 |
-| [../architecture/DESKFLOW_PRO_ARCHITECTURE.md](../architecture/DESKFLOW_PRO_ARCHITECTURE.md) | 技术架构、剪贴板端口、§8 多机 mesh | §1–7 草案；§8 草案 |
+| [../architecture/DESKFLOW_PRO_ARCHITECTURE.md](../architecture/DESKFLOW_PRO_ARCHITECTURE.md) | 技术架构、剪贴板端口、§6 多机 mesh | §1–4/7–8 草案；§3.2/§6 标 partial；状态见 [ARCH_STATUS](../architecture/ARCH_STATUS.md) |
 | [ui/MAIN_WINDOW_REDESIGN.md](./ui/MAIN_WINDOW_REDESIGN.md) | 主窗口信息架构、线框、Qt 映射 | **已冻结 · UI-1b 已施工** |
 | [ui/UI-1b_VERIFICATION.md](./ui/UI-1b_VERIFICATION.md) | 主窗验收与自动化命令 | 2026-12-17 |
 | [ui/UI_PLUGIN_ARCHITECTURE.md](./ui/UI_PLUGIN_ARCHITECTURE.md) | 主界面/配对/布局的 DDD·策略·静态插件 | **已冻结 2026-12-17** |
@@ -22,6 +22,8 @@
 | [MESH_IMPLEMENTATION_TASKS.md](./MESH_IMPLEMENTATION_TASKS.md) | Epic 验收口径与执行顺序（状态见 TRACKER） | 2026-12-17 |
 | [prototypes/index.html](./prototypes/index.html) | **效果图导航**（主窗口 / 屏幕布局 / 视觉对比） | 草案 v0 |
 | [ui/PAIRING_AND_SECURITY.md](./ui/PAIRING_AND_SECURITY.md) | MWB/配对白话说明 | 说明 |
+| [../architecture/ARCH_REVIEW_2026-12-18.md](../architecture/ARCH_REVIEW_2026-12-18.md) | 架构审查：根因 / 整改 WP / 设计复核（对照 ShareMouse 事实） | 2026-12-18 |
+| [../dev/CURSOR_HANDOVER_ARCH_FIX.md](../dev/CURSOR_HANDOVER_ARCH_FIX.md) | Cursor 交接执行单（WP-0..WP-6） | 2026-12-18 |
 
 ## 行为真源（非 redesign）
 

@@ -16,9 +16,9 @@
 
 | 类型 | 候选 | 说明 |
 |------|------|------|
-| 实体 | `FileClipSession` | 有 `seq`，生命周期跨越 offer→fetch→finish |
-| 值对象 | `FileDescriptor`（名、大小、hash 元数据） | COFR 载荷，不可变 |
-| 值对象 | `CapabilitySet` | 位集，握手后固定 |
+| 实体 | `FileClipSession` **[to-be]** | 有 `seq`，生命周期跨越 offer→fetch→finish；现状分散在 `fileclip::Receiver/Sender` |
+| 值对象 | `FileDescriptor` **[to-be]** | COFR 载荷，不可变 |
+| 值对象 | `CapabilitySet` **[as-built]** | 位集，握手后固定 |
 | 领域事件（可选） | `FileOfferInstalled`、`PasteFulfillmentStarted` | 日志/测试用，Phase 1 可用函数调用代替 |
 
 ### 1.3 分层与现有代码映射
@@ -44,13 +44,13 @@
 
 ### 2.2 本项目三类策略
 
-1. **传输策略** `IFileClipTransport`  
-   - `LazyFileTransport`：COFR → 粘贴 → CFET → 分块  
-   - `EagerFileTransport`：1.8 全量（兼容回落）
+1. **传输策略** `IFileClipTransport` **[to-be]**（WP-1 删除未接线头文件）  
+   - 目标：`LazyFileTransport` / `EagerFileTransport`  
+   - 现状：COFR/CFET 在 `ClientProxy1_9` + `deskflow::fileclip`
 
-2. **同步策略** `TransferPolicy::decide(ClipboardPayload)`  
+2. **同步策略** `TransferPolicy::decide(ClipboardPayload)` **[to-be]**  
    - 含 `FileList` → 文件端口 + lazy（若能力允许）  
-   - 否则 → `INonFileClipboardSync`（eager，无弹窗）
+   - 否则 → 文本/图 eager（现状：`IClipboard` + Proxy，非独立端口）
 
 3. **平台策略** `IClipboardFilePort`  
    - 每 OS 一种实现；Linux 初期可为 `NullClipboardFilePort`（`supports()=false`）
@@ -99,36 +99,40 @@ void registerPlatformClipboardModule(PlatformClipboardModule);
 ## 4. 决策树：这段代码放哪？
 
 ```
+是否读写的键在 Settings / QSettings / QNetworkInterface / QFile / QStandardPaths？
+  是 → gui/ports/* 或 common 适配器；mesh 领域只收快照（WP-5）
+  否 ↓
 是否涉及 NSPasteboard / Win32 Clipboard / X11 selection？
   是 → IClipboardFilePort 适配器（或其实现文件）
   否 ↓
 是否涉及 COFR/CFET/线协议版本？
-  是 → IFileClipTransport 适配器（挂到 Proxy 内侧）
+  是 → Proxy 内侧（目标 IFileClipTransport [to-be]）
   否 ↓
 是否决定 lazy vs eager 或能否对某 peer 开 lazy？
-  是 → TransferPolicy + CapabilityRegistry
+  是 → ClipboardOrchestrator + CapabilityRegistry（唯一写 lazy 开关，WP-1）
   否 ↓
 是否编排“复制/切屏/粘贴/取消”多步？
   是 → ClipboardOrchestrator（应用/用例层）
   否 ↓
 是否纯 owner/seq/校验规则？
-  是 → 领域（FileClipSession / fileclip 命名空间）
+  是 → 领域（fileclip 命名空间；长期 FileClipSession [to-be]）
 ```
 
 ---
 
 ## 5. Phase 1 任务分解（实施 backlog）
 
-状态（2026-12-16）：1–5 **已落地初版**；6 待真机回归。
+状态（2026-12-18，见 `ARCH_STATUS.md`）：
 
-1. **端口骨架**：`deskflow/clipboard/*`（`IClipboardFilePort`、`IFileClipTransport`、`PlatformClipboardModule`）。
-2. **OSX Adapter**：`OSXClipboardFileAdapter`（phase + ⌘V fulfill）；`OSXComputer` 委托。
-3. **Win Adapter**：`MSWindowsClipboardFileAdapter` + `fileClip*` 实现体。
-4. **CapabilityRegistry + TransferPolicy**：Server 握手注册 peer 能力。
-5. **Orchestrator**：`Server::updateLazyFileClipboard` / `peerSupportsLazyFile`。
-6. **回归**：A1–A15（用户验收）。
+1. **端口骨架** [partial]：`IClipboardFilePort`、模块注册 [as-built]；`IFileClipTransport` / `INonFile*` / `IClipboardImageSync` [dead，WP-1 删]。
+2. **OSX Adapter** [partial]：adapter 存在；工厂仍可能桥 `PlatformComputerFilePort`（WP-2）。
+3. **Win Adapter** [partial]：同上。
+4. **CapabilityRegistry** [as-built]：`TransferPolicy::decide(payload)` [to-be]；legacy `fileClipboardSupported()` 映射仍在。
+5. **Orchestrator** [partial]：`syncLazyFileClipboard` [as-built]；全局 `lazyFileClipboard()` 仍多处读，写点待收口（WP-1）。
+6. **回归** [partial]：`pro-test.sh` 单测通过；A1–A15 真机待签字。
 
-**Phase 2 后续**：将 `Server.cpp` 内 file-offer/send/receive 大块迁入 `ClipboardOrchestrator`；Client 侧对称能力注册。
+**架构整改 WP-0→6**：见 `docs/dev/CURSOR_HANDOVER_ARCH_FIX.md`。  
+**Phase 2 后续**：Server/Client 剪贴板大块迁入 Orchestrator（MB-CL3 / WP-4）。
 
 每步单独 commit，便于 bisect。
 

@@ -13,6 +13,7 @@ description: >-
 
 **产品唯一闸门**：`docs/design/USER_GOALS.md`（G1–G8）。  
 **目标架构真源**：`docs/architecture/PRO_TARGET_ARCHITECTURE.md`（四域端口 + Epic MB）。  
+**实现状态真源**：`docs/architecture/ARCH_STATUS.md`（as-built / partial / dead / to-be + 豁免表）。  
 演进说明：`docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md`；治理 `.cursor/rules/deskflow-pro-design-governance.mdc`。  
 **禁止**以「冻结 / Phase 未做完 / 只迁一部分」为由停止 G1/G2 或停止端口抽取。  
 行为语义（懒传、验收用例）：`docs/dev/clipboard_lazy_transfer.md`、`docs/dev/AI_HANDOVER.md`。  
@@ -44,15 +45,37 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 
 ## 2. DDD 在本项目中的落点
 
-| DDD 概念 | Deskflow-Pro 对应 | 允许依赖 |
-|----------|-------------------|----------|
-| **限界上下文** | `Clipboard`（含 File 子域 `deskflow::fileclip`） | 不直接 include 平台头文件 |
-| **聚合** | `FileClipSession`（owner、seq、临时路径、校验、取消） | 端口接口 |
-| **领域服务** | `TransferPolicy`（文件 lazy / 非文件 eager） | 纯规则 + `ICapabilityRegistry` 只读 |
-| **应用服务** | `ClipboardOrchestrator`（从 `Server.cpp`/`Client.cpp` 抽出的用例） | 领域 + 端口 |
-| **端口** | `IClipboardFilePort`、`IFileClipTransport`、`IFileTransferUI` | 仅抽象 |
-| **适配器** | `OSX*Adapter`、`Win*Adapter`、`Network*1_9`、`Network*1_8` | 实现端口 |
-| **防腐层** | Proxy 层把线协议消息映射为端口调用 | 不反向暴露 wire 格式给 OS 层 |
+| DDD 概念 | Deskflow-Pro 对应 | 状态 | 允许依赖 |
+|----------|-------------------|------|----------|
+| **限界上下文** | `Clipboard`（含 File 子域 `deskflow::fileclip`） | [as-built] | 不直接 include 平台头文件 |
+| **聚合** | `FileClipSession`（owner、seq、临时路径、校验、取消） | [to-be] | 端口接口；现状见 `fileclip::Receiver/Sender/Manifest` |
+| **领域服务** | `TransferPolicy`（文件 lazy / 非文件 eager） | [partial] | 纯规则 + `ICapabilityRegistry`；`decide(ClipboardPayload)` [to-be] |
+| **应用服务** | `ClipboardOrchestrator` | [partial] | 领域 + 端口；lazy 同步已有，文图/大块 Server 分支待迁 |
+| **端口** | `IClipboardFilePort` | [as-built] | 仅抽象 |
+| **端口** | `IFileClipTransport`、`IFileTransferUI` | [to-be] | 无实现；`IFileClipTransport.h` 仅 `isLazy()` 标记且零引用 → **WP-1 删除** |
+| **端口** | `INonFileClipboardSync`、`IClipboardImageSync` | [dead] | 零引用 → **WP-1 删除**；语义见 `clipboard_lazy_transfer.md` |
+| **适配器** | `OSX*Adapter`、`Win*Adapter`、`ClientProxy1_9` | [partial] | 文件 adapter 有；网络传输策略未抽象为 `IFileClipTransport` |
+| **防腐层** | Proxy 层把线协议消息映射为端口调用 | [as-built] | 不反向暴露 wire 格式给 OS 层 |
+
+### 2.1 Qt 与基础设施边界
+
+领域包 `src/lib/deskflow/{mesh,clipboard,connection,pairing}/` 内**领域逻辑**：
+
+- **允许**：Qt 基础值类型（`QString`、`QVector`、`QRect`、`QJsonObject` 等）。
+- **禁止**：`Settings`、`QSettings`、`QNetworkInterface` / `QHostAddress`、`QFile` / `QDir` / `QStandardPaths`、GUI IPC 直连。  
+  → 上述调用只能出现在 **适配器**、`gui/`、`platform/`、`net/`；mesh 迁出见 WP-5。  
+- **守门**：`bash tools/ai/arch-lint.sh`（WP-1 起；mesh 命中 WP-1 为 WARN，WP-5 后为 FAIL）。
+
+### 2.2 四域最小 DDD 表（状态摘要）
+
+| 域 | 聚合/核心 | 端口（目标） | 适配器（现状） | 禁止 |
+|----|-----------|--------------|----------------|------|
+| **Connection** | 会话、握手扩展 | `IPeerHandshake`、`IMeshConnectionStrategy` | `SymmetricListenAndDialStrategy`、握手仍在 Proxy [partial] | Proxy 内长期堆 mesh 特例 |
+| **Layout** | `ScreenLayout`、revision | `ILayoutStore`、`ILayoutCompiler` | `SettingsLayoutStore`、`LayoutSyncUseCase` [partial] | mesh 领域文件直读 `Settings` [WP-5] |
+| **Input** | active primary、越界 | `IInputRouter`、`ISwitchCondition` | `MeshRuntime`、`SwitchCondition` [partial] | `Server.cpp` 新增 mesh 长 `if` 链 |
+| **Clipboard** | `fileclip` 协议状态 | `IClipboardFilePort`、`ClipboardOrchestrator` | Mac/Win module + `CapabilityRegistry` [partial] | 全局 `lazyFileClipboard()` 散落读写 [WP-1] |
+
+详表：`PRO_TARGET_ARCHITECTURE.md` §3；逐项状态：`ARCH_STATUS.md`。
 
 **依赖规则（强制）**
 
@@ -70,12 +93,13 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 
 ### 3.1 用在哪
 
-| 策略接口 | 变体 | 选择依据 |
-|----------|------|----------|
-| `IFileClipTransport` | 1.9 lazy（COFR/CFET） / 1.8 eager | `ICapabilityRegistry` 对 **每个 peer** 的协议位 |
-| `INonFileClipboardSync` | eager（保持现状） | 固定；** never **与文件共用 lazy 路径 |
-| `TransferPolicy` | lazy file / fallback eager | `all(peers, kProtoFileClipLazy)` **且** Primary/本机 `kPlatformFilePromise` |
-| `IClipboardFilePort` | OSX / Win / Linux / Stub | 编译期注册 + 运行时 `supports()` |
+| 策略接口 | 变体 | 选择依据 | 状态 |
+|----------|------|----------|------|
+| `IFileClipTransport` [to-be] | Lazy COFR/CFET / Eager 1.8 | `ICapabilityRegistry` 按 peer | 未实现；逻辑在 Proxy + `fileclip` |
+| `INonFileClipboardSync` [dead] | 文本 eager | 固定；**不得**与文件共用 lazy 路径 | WP-1 删头文件；现状 `IClipboard` + Proxy |
+| `IClipboardImageSync` [dead] | 位图 eager | 同上 | WP-1 删除 |
+| `TransferPolicy` [partial] | lazy file / fallback eager | `all(peers, kProtoFileClipLazy)` **且** 本机 `kPlatformFilePromise` | `ClipboardOrchestrator::syncLazy*` [as-built] |
+| `IClipboardFilePort` [as-built] | OSX / Win / Null | 模块注册 + `supports()` | 工厂仍可能桥回 Computer [WP-2] |
 
 ### 3.2 写法要求
 
@@ -108,7 +132,7 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 ### GUI / 连接 / 配对（与剪贴板并列）
 
 - 主界面与配对：**已冻结** IA 与品牌色见 `docs/design/ui/MAIN_WINDOW_REDESIGN.md`；架构见 `docs/design/ui/UI_PLUGIN_ARCHITECTURE.md`。
-- **禁止写死**：配对、发现、主题、mesh 策略须为 **端口 + 可替换 Strategy/Module**（`IPairingPort`、`IDiscoveryTransport`、`IUiThemePort`、`MeshConnectionStrategyRegistry`）。
+- **禁止写死**：配对、发现、主题、mesh 策略须为 **端口 + 可替换 Strategy/Module**（`IPairingPort`、`IDiscoveryTransport` [to-be]、`IUiTheme` [as-built]、`MeshConnectionStrategyRegistry` [as-built]）。
 - **Mesh 任务状态**：开发与 Agent 更新 `docs/design/MESH_DEVELOPMENT_TRACKER.md`（真源），验收口径见 `MESH_IMPLEMENTATION_TASKS.md`。
 - **Mesh 线协议（W-07）**：新消息必须走 `docs/dev/mesh_protocol_checklist.md`；`ProtocolUtil::readf/writef` 定宽整数（`uint8_t`/`uint16_t`/`uint32_t`），与 `ScreenCatalogCodec` / `LayoutBroadcastService` 一致。
 - `MainWindow` / 布局对话框 **只调用应用层 UseCase**，不嵌入密钥生成、UDP、对称连接逻辑。
@@ -117,7 +141,7 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 
 - [ ] 模块只导出工厂 + 能力描述，不导出全局 mutable 状态
 - [ ] 缺能力时返回 **Stub**（明确 `supports() == false`），不 silent 失败
-- [ ] 模块不得写 `lazyFileClipboard()` 全局原子；改 `ICapabilityRegistry::effectivePolicy()`
+- [ ] **禁止新增**对 `lazyFileClipboard()` / `setLazyFileClipboard()` 的直接读写；**唯一写点** = `ClipboardOrchestrator`（WP-1）；存量豁免见 `ARCH_STATUS.md`，按 WP 清零
 
 ---
 
@@ -151,7 +175,8 @@ kPlatformPasteHook   = 1 << 10  // macOS 等
 
 ### 6.3 完成后
 
-- [ ] 更新 `DESKFLOW_PRO_ARCHITECTURE.md` 若边界/模块名变化
+- [ ] 跑 `bash tools/ai/pro-test.sh`；自 WP-1 起必跑 `bash tools/ai/arch-lint.sh`（FAIL 则 pro-test 也应失败）
+- [ ] 更新 `ARCH_STATUS.md` / `DESKFLOW_PRO_ARCHITECTURE.md` 若边界或状态变化
 - [ ] 在 commit message 中写 **why**（端口化/能力/fix 行为）
 - [ ] Mac↔Win 相关：按 ops skill 构建部署；回归文件 ⌘V/Ctrl+V + 文本/图 eager
 

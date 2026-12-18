@@ -2,6 +2,7 @@
 
 > **效力**：与 `docs/design/USER_GOALS.md` 并列；**无「冻结 / Phase 挡编码」**。  
 > 本文描述 **To-Be** 边界与接口；遗留 `Server.cpp` / `ClientProxy*` 代码是 **待删待委托的适配层**，不是长期形态。  
+> **As-built 对照**：`docs/architecture/ARCH_STATUS.md`（接口状态 + WP 豁免；改接口后同步更新）。  
 > **验收**：G1–G8 真机通过 + 各域可单测注入 Stub。
 
 ---

@@ -116,14 +116,19 @@ flowchart TB
 
 macOS `LazyClipboardPhase`（`Normal` / `AwaitingRemotePaste` / `IgnoringOwnPasteboardWrite`）应收拢到 **OSX Adapter**，不泄漏到 `Server.cpp`。
 
-### 3.2 扩展与故障隔离（已实现）
+### 3.2 扩展与故障隔离 **[partial]**
 
-- **`PlatformClipboardModuleRegistry`**：Mac / Win / Null 静态模块；宿主按 OS 选一个，否则 **Null**（能力 0）。
-- **`SafeClipboardFilePort`**：包装平台 port；`setFilePromise` 失败只返回 false + 日志，**不拖垮** Server/Client 主路径。
-- **`Computer::m_fileClipPort`**：文件剪贴板唯一入口；核心只认 `IClipboardFilePort` + 能力位。
-- **加新平台**：新增 `IPlatformClipboardModule` 实现 + `registerXxxClipboardModule()`，**不改** Orchestrator 用例代码；模块异常时回退 Null。
+**现状（as-built）**：注册表 + `SafeClipboardFilePort` + `Computer::m_fileClipPort` 骨架已接线；模块工厂仍可能桥回 `IPlatformComputer`（见 `ARCH_STATUS.md`）。
 
-Pro 独立单测：`bash tools/ai/pro-test.sh`（仅 `build-pro/`，与 deskflow 稳定线无关）。
+**WP-2 完成后应成立**：
+
+- **`PlatformClipboardModuleRegistry`**：Mac / Win / Null 静态模块；工厂返回**真平台适配器**，`Computer` 不再对 `m_computer` 回退文件路径。
+- **`SafeClipboardFilePort`**：异常边界完整（WP-3）；失败只记日志，**不拖垮** Server/Client 主路径。
+- **`Computer::m_fileClipPort`**：文件剪贴板**唯一**入口；核心只认 `IClipboardFilePort` + 能力位。
+- **加新平台**：新增 `IPlatformClipboardModule` + `registerXxxClipboardModule()`，**不改** Orchestrator 用例代码。
+
+接口与豁免清单：**`docs/architecture/ARCH_STATUS.md`**。  
+Pro 独立单测：`bash tools/ai/pro-test.sh`；架构守门：`bash tools/ai/arch-lint.sh`（WP-1 起）。
 
 ---
 
@@ -134,16 +139,24 @@ Pro 独立单测：`bash tools/ai/pro-test.sh`（仅 `build-pro/`，与 deskflow
 | **0** | 独立 GitHub 仓、`build-pro` 约定、本文档 | 稳定线可并行使用 |
 | **1** | `IClipboardFilePort` + Orchestrator + CapabilityRegistry | Mac/Win 回归 A1–A15 |
 | **2** | Linux 文件 Adapter | 至少一种桌面环境粘贴文件成功 |
-| **3** | 多机 mesh：发现、对称角色、输入路由（见 §8） | 设计评审 + Phase 1/2 稳定后编码 |
+| **3** | 多机 mesh：发现、对称角色、输入路由（见 §6） | G1/G2 与 Phase 1/2 **并行**；规格见 `MESH_PRODUCT_SPEC.md` |
 | **4** | 可选动态插件 | ABI 评审后再编码 |
 
 ---
 
-## 8. 多机拓扑与发现（Pro 设计补充 · 草案）
+## 5. 构建与部署隔离
+
+- Pro：**仅** `build-pro/`。
+- 稳定线：`build-clipboard/` → `Deskflow-TIS.app`。
+- Pro 独立 `CFBundleIdentifier`：`org.deskflow.pro`；显示名 **Deskflow Pro**；数据目录 `~/Library/Deskflow Pro/`（自 TIS 首次启动可迁移）。
+
+---
+
+## 6. 多机拓扑与发现（Pro 设计补充 · 草案）
 
 **产品目标**：2～N 台机器（Mac / Win / 未来 Linux）组成同一 **Deskflow 组**；任意边屏幕布局；**哪台机器的物理键鼠都能控制组内其它屏幕**（与当前「固定一台 Primary + 一台 Server」解耦）。剪贴板/文件 lazy 策略仍服从 `TransferPolicy` + `ICapabilityRegistry`，不因拓扑改变而回退 eager。
 
-### 8.1 现状（Deskflow / Deskflow-Pro As-Is）
+### 6.1 现状（Deskflow / Deskflow-Pro As-Is）
 
 | 维度 | 行为 |
 |------|------|
@@ -156,7 +169,7 @@ Pro 独立单测：`bash tools/ai/pro-test.sh`（仅 `build-pro/`，与 deskflow
 
 Pro Phase 3 在 **不破坏 24800 线协议** 的前提下，用 **新编排层** 实现「体验像 MWB / Barrier 全网可用」，底层可仍是一条 logical control plane。
 
-### 8.2 参考：Microsoft Mouse Without Borders（MWB）
+### 6.2 参考：Microsoft Mouse Without Borders（MWB）
 
 来源：[PowerToys MWB](https://learn.microsoft.com/en-us/windows/powertoys/mouse-without-borders)、[社区协议分析](https://github.com/fcelsa/mwbmac/blob/main/docs/analisi.md)。
 
@@ -169,15 +182,15 @@ Pro Phase 3 在 **不破坏 24800 线协议** 的前提下，用 **新编排层*
 | 切换 | 越界 → `MachineSwitched` / `NextMachine` 双向交还 | 扩展 `Server` 边界事件为 **peer 无关** 路由表 |
 | 安全 | AES-256-CBC + PBKDF2(security key) | TLS + 现有 fingerprint；组密钥用于 **发现/配对** 层 |
 
-MWB **不要求**「一台永远是 server」：每台都暴露服务并主动拨号 peers。Deskflow-Pro 应用层可对等，**wire 协议可暂保留一个 logical hub**（见 8.4）。
+MWB **不要求**「一台永远是 server」：每台都暴露服务并主动拨号 peers。Deskflow-Pro 应用层可对等，**wire 协议可暂保留一个 logical hub**（见 6.4）。
 
-### 8.3 参考：Deskflow 上游与社区
+### 6.3 参考：Deskflow 上游与社区
 
 - **多地址 / 漫游**：客户端 `RemoteHost = ip1, ip2, name.local`（已实现）；Pro 应 **默认启用** 并和 `resolve-win-host` 运维脚本对齐。
 - **自动发现增强**：在现有 UDP 24801 + Bonjour 上增加 **server 主动 announce**（DHCP 变更后 client 不必重启 — [#9627](https://github.com/deskflow/deskflow/issues/9627) 痛点）。
 - **Barrier / Input-Leap**：历史多平台 KVM；无标准 mesh，但 **screen 名 + 相对位置** 模型与 Deskflow 兼容。
 
-### 8.4 目标模型（To-Be · Deskflow-Pro）
+### 6.4 目标模型（To-Be · Deskflow-Pro）
 
 ```mermaid
 flowchart LR
@@ -211,7 +224,7 @@ flowchart LR
 
 **施工任务清单**：`docs/design/MESH_IMPLEMENTATION_TASKS.md`（Epic M0 连接闭环 → M1 stableId → M2 布局同步）。
 
-### 8.5 非目标（首版 mesh）
+### 6.5 非目标（首版 mesh）
 
 - 不完全复刻 MWB 双端口二进制协议（与 Deskflow 24800 生态不兼容）。
 - 不默认跨公网裸连（Tailscale / VPN 另论）。
@@ -219,15 +232,7 @@ flowchart LR
 
 ---
 
-## 5. 构建与部署隔离
-
-- Pro：**仅** `build-pro/`。
-- 稳定线：`build-clipboard/` → `Deskflow-TIS.app`。
-- Pro 独立 `CFBundleIdentifier`：`org.deskflow.pro`；显示名 **Deskflow Pro**；数据目录 `~/Library/Deskflow Pro/`（自 TIS 首次启动可迁移）。
-
----
-
-## 6. 参考（稳定线已落地）
+## 7. 参考（稳定线已落地）
 
 - `docs/dev/clipboard_lazy_transfer.md`
 - `docs/dev/AI_HANDOVER.md`
@@ -237,11 +242,12 @@ flowchart LR
 |------|------|
 | 2026-12-16 | 初稿 |
 | 2026-12-16 | 增加开发规范 skill：`.cursor/skills/deskflow-pro-development/` |
-| 2026-12-17 | §8 多机发现 / MWB 参考 / mesh 分期 |
+| 2026-12-17 | §6 多机发现 / MWB 参考 / mesh 分期 |
+| 2026-12-18 | 章节重排（§5 构建 → §6 mesh）；§3.2 标 partial；链接 `ARCH_STATUS.md` |
 
 ---
 
-## 7. 开发规范（Agent / 人工）
+## 8. 开发规范（Agent / 人工）
 
 - **仓库边界**：见 `AGENTS.md` — 默认只改 Deskflow-Pro，不改稳定线 `ninghonggang/deskflow`。
 - **DDD + 策略 + 静态插件**：`.cursor/skills/deskflow-pro-development/SKILL.md`；模式详解见同目录 `reference.md`。

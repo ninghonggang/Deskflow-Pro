@@ -12,12 +12,15 @@
 
 | 状态 | 含义 |
 |------|------|
-| `done` | 代码/文档已落地，单测或本地构建通过 |
-| `verified` | 双机或指定验收已通过 |
+| `done` | **代码 + 接线 + 单测**（或等价自动化验收）；非“仅有头文件/Null” |
+| `partial` | 骨架、仅 Null 实现、或缺 handler/真机未签字 |
+| `verified` | 双机或指定验收已通过（在 `done` 之上） |
 | `in_progress` | 正在开发 |
 | `todo` | 未开始 |
 | `blocked` | 被依赖或环境问题阻塞 |
 | `n/a` | 首期不做 |
+
+实现对照：`docs/architecture/ARCH_STATUS.md`。
 
 ---
 
@@ -45,7 +48,7 @@
 | MB-D1 | `IDiscoveryTransport` + UDP 实现 | `todo` | `discovery/` | — |
 | MB-L1 | `ILayoutCompiler` 从 `LayoutSyncUseCase` 抽 | `todo` | `layout/` | — |
 | MB-I1 | `input/` 包与 `mesh/input` 合并公开 | `todo` | `deskflow/input/` | — |
-| MB-CL1 | `INonFileClipboardSync` / `IClipboardImageSync` 端口 | `in_progress` | `clipboard/*.h` | 2026-12-18 |
+| MB-CL1 | `INonFileClipboardSync` / `IClipboardImageSync` 端口 | `todo` | 死头文件零引用；**WP-1 确认删除** | 2026-12-18 |
 | MB-CL2 | `BarrierClipboardTextSync` 适配器 + Orchestrator 接线 | `todo` | `clipboard/` | — |
 | MB-CL3 | Server/Client 删剪贴板重复分支 | `todo` | `Server.cpp`/`Client.cpp` | — |
 
@@ -113,9 +116,9 @@
 
 | ID | 任务 | 状态 | 更新 |
 |----|------|------|------|
-| M3-1 | `SwitchCondition` + 注册表 | `done` | `mesh/input/`、`Server` 接入 | 2026-12-17 |
+| M3-1 | `SwitchCondition` + 注册表 | `partial` | 已接入 Server；更名/注册表化 → WP-5b | 2026-12-18 |
 | M3-2 | `IInputRouter` 多屏/布局绑定 | `done` | `MeshRuntime::rebindRuntimeInputRouter` | 2026-12-17 |
-| M3-3 | `kMsgCInputSwitchHint`（可选） | `done` | 协议登记；线网 handler 随 R1 加深 | 2026-12-17 |
+| M3-3 | `kMsgCInputSwitchHint`（可选） | `partial` | 仅 `ProtocolTypes` 常量；无线网 handler | 2026-12-18 |
 
 ---
 
@@ -123,8 +126,8 @@
 
 | ID | 任务 | 状态 | 更新 |
 |----|------|------|------|
-| M4-1 | `IHostStateProvider` | `done` | `NullHostStateProvider` 首期 | 2026-12-17 |
-| M4-2 | `IPanicKeyHandler` | `done` | `NullPanicKeyHandler` 首期 | 2026-12-17 |
+| M4-1 | `IHostStateProvider` | `partial` | 仅 `NullHostStateProvider`；真实现 → WP-6 设计 | 2026-12-18 |
+| M4-2 | `IPanicKeyHandler` | `partial` | 仅 `NullPanicKeyHandler`；真实现 → WP-6 设计 | 2026-12-18 |
 | M4-3 | `kMsgDHostAppearance` 广播 | `done` | `HostAppearanceBroadcast` | 2026-12-17 |
 
 ---
@@ -133,8 +136,8 @@
 
 | ID | 任务 | 状态 | 更新 |
 |----|------|------|------|
-| M5-1 | A1–A15 子集（对称连接） | `done` | 现有 lazy 路径未改；`pro-test.sh` 回归 | 2026-12-17 |
-| M5-2 | 双 client + CFET 回归 | `done` | 单测覆盖；R1-7 真机待签字 | 2026-12-17 |
+| M5-1 | A1–A15 子集（对称连接） | `partial` | `pro-test.sh` 单测通过；真机待 R1-7 签字 | 2026-12-18 |
+| M5-2 | 双 client + CFET 回归 | `partial` | 单测覆盖；真机待 R1-7 签字 | 2026-12-18 |
 
 ---
 
@@ -174,6 +177,7 @@
 | 2026-12-17 | 初版 TRACKER；MA-1~MA-9 done |
 | 2026-12-17 | M1-4/5；M2-1/2/3/5 |
 | 2026-12-17 | M2-4/6/7；M1-6；M3–M7 收口；R1 待 verified |
+| 2026-12-18 | WP-0：done 定义收紧；M3-1/3-3、M4-1/2、M5、MB-CL1 → partial/todo |
 
 ---
 

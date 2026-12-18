@@ -21,7 +21,7 @@ alwaysApply: true
 |------|------|
 | 1 | `docs/design/USER_GOALS.md` |
 | 2 | `docs/design/README.md` |
-| 3 | `docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md` §8 |
+| 3 | `docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md` §6 · `docs/architecture/ARCH_STATUS.md` |
 | 4 | `docs/design/ui/MAIN_WINDOW_REDESIGN.md` |
 | 5 | `.cursor/skills/deskflow-pro-development/SKILL.md` |
 
