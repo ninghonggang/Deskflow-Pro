@@ -36,6 +36,19 @@
 | R1-6 | 越界双向 + switch 日志 | `todo` | |
 | R1-7 | 文本剪贴板双向 | `todo` | M5 抽测随 R1 |
 
+### G1 签收标准（D-01 · 每个 WP 回归必跑）
+
+| # | 标准 | 通过判据 |
+|---|------|----------|
+| D01-1 | 单次越界 | 目标侧日志 **仅 1 次** `switch A→B`，随后 **5s 内** 无反向 `switch`、无 `reclaiming primary` |
+| D01-2 | 对端注入 | 对端 core 有 enter/注入记录；目标屏鼠标移动、点击、键盘 **真实生效**（非仅 server 状态机切屏） |
+| D01-3 | 反向 | 同 D01-1 / D01-2 |
+| D01-4 | 压力 | 连续 **20 次** 来回越界无边界回跳 |
+| D01-5 | 剪贴板 | 无双边 `grabbed clipboard … from` 自机自抓 |
+| D01-6 | 空闲 | 双机空闲 **5 分钟** 无异常重连 |
+
+取证脚本：`bash tools/ai/mesh-d01-evidence.sh`；日志：`tools/ai/logs.sh`（Mac 默认 `~/deskflow.log`）。
+
 ---
 
 ## Epic MB — 四域一次到位（真源：`PRO_TARGET_ARCHITECTURE.md`）
@@ -81,7 +94,8 @@
 | M0-5 | mesh-outbound 握手阶段日志 | `done` | `MeshOutboundProcess` | 2026-12-17 |
 | M0-6 | StatusBar ↔ Pro 双徽章一致 | `done` | `ConnectionDashboardUseCase`、`MainWindow` | 2026-12-17 |
 | M0-7 | 布局过渡验收写入手册 | `done` | `AI_HANDOVER.md` §5.4 | 2026-12-17 |
-| M0-8 | **R1 真机签字** | `todo` | 上表 R1-1~R1-7 | — |
+| M0-8 | **R1 真机签字** | `todo` | 上表 R1-1~R1-7 + D01-1~D01-6 | — |
+| M0-9 | **D-01 同机双 core 输入仲裁** | `in_progress` | `Server` + `meshOutboundPeer` IPC、`MESH_PRODUCT_SPEC` §5.2.2 | 2026-12-18 |
 
 ---
 

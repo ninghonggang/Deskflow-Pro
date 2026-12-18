@@ -579,7 +579,13 @@ void MainWindow::connectSlots()
   connect(&m_coreProcess, &CoreProcess::error, this, &MainWindow::coreProcessError);
   connect(&m_coreProcess, &CoreProcess::logLine, this, &MainWindow::handleLogLine);
   connect(&m_meshOutbound, &MeshOutboundProcess::logLine, this, &MainWindow::handleLogLine);
-  connect(&m_meshOutbound, &MeshOutboundProcess::peerConnectionChanged, this, [this] { refreshProConnectionUi(); });
+  connect(&m_meshOutbound, &MeshOutboundProcess::peerConnectionChanged, this, [this](bool connected) {
+    m_coreProcess.syncMeshOutboundPeerState(connected);
+    refreshProConnectionUi();
+  });
+  connect(&m_coreProcess, &CoreProcess::coreIpcConnected, this, [this] {
+    m_coreProcess.syncMeshOutboundPeerState(m_meshOutbound.isPeerConnected());
+  });
   connect(&m_coreProcess, &CoreProcess::activeComputerChanged, this, [this](const QString &name) {
     m_meshActiveScreen = name;
     deskflow::mesh::runtimeInputRouter().onActiveScreenChanged(name);

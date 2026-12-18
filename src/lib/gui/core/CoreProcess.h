@@ -51,6 +51,8 @@ public:
   void retryDaemon();
   //! Tells the core to stop the running file transfer (Cancel button).
   void cancelClipboardTransfer();
+  //! Informs primary server core of mesh-outbound peer session (D-01).
+  void syncMeshOutboundPeerState(bool connected);
 
   // getters
   Settings::CoreMode mode() const

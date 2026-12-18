@@ -218,11 +218,25 @@ ILayoutStore    { layouts(), upsert(), remove(), applyAuthorityLayout() }
 
 - `src/lib/deskflow/mesh/input/SwitchCondition.h` + 注册表（`CornerCondition`、`FullScreenCondition`…），`IInputRouter` 询问策略，禁止 `Server` 内 `if` 链。
 
+### 5.2.2 同机双 core 输入仲裁（D-01 · 对称 mesh 过渡态）
+
+每台对等机同时运行 **primary `deskflow-core server`**（`:24800` listen）与 **`mesh-outbound client`**（`--new-instance`，拨号对端 server）。在收敛到单进程双角色之前，必须避免 **本机 outbound 注入** 被 **本机 server** 的本地输入路径当作物理操作（`shouldReclaimPrimaryFromLocalInput` / event tap），以及与 **边界越界** 叠加的 switch↔reclaim 振荡。
+
+| 规则 | 实现要点 |
+|------|----------|
+| **A·入站 reclaim** | 本机 mesh-outbound 与对端 **已连接** 时，GUI 经 core IPC（`meshOutboundPeer=1`）通知 primary server：**禁止 reclaim**（不单靠加大 12px / 600ms 防抖）。 |
+| **A·注入辨识** | reclaim 仅响应 **本地物理** 事件：macOS `CGEventSourceUnixProcessID`≠本进程；Windows 侧同机注入在过渡期由 outbound 连接态与 hook 纪律兜底。 |
+| **边界稳定** | 切换后短窗（`kMeshBorderSwitchGraceMs`）内抑制对端边界立即回跳；reclaim 回本机时 **nudge** 光标离开 jump zone，避免落点贴在右缘（如 3711）触发下一帧越界。 |
+| **剪贴板（同源）** | 仅 server core 抓取/广播本机剪贴板；outbound 不得与本机 server 争抢同一剪贴板所有权（后续：关闭 outbound 侧 grab 或忽略其本地变更）。 |
+| **验收** | 见 `MESH_DEVELOPMENT_TRACKER.md` § **G1 签收标准（D-01）**。 |
+
+方案 B（单机单输入源 / 非权威 server 不 grab）保留为收敛单进程前的备选，不在首期替换拓扑。
+
 ### 5.3 决策记录（GAP §5）
 
 | ID | 决策 | 本产品默认 | 备注 |
 |----|------|------------|------|
-| D-01 | 剪贴板热键 | **不做** | 与粘贴语义冲突 |
+| D-01 | 剪贴板热键 | **不做** | 与粘贴语义冲突；**同机双 core 仲裁**见 §5.2.2 |
 | D-02 | `rc_*` 远控 | **out of scope** | |
 | D-03 | 布局权威 | **(a) 单权威** | stableId 字典序最小；见 USER_GOALS §3 |
 | D-04 | Win 深色代改 | **(a) 只广播** | |

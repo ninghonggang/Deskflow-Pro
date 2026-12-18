@@ -24,6 +24,10 @@ public:
 
   static CoreIpcServer &instance();
 
+Q_SIGNALS:
+  //! GUI → primary server core: symmetric mesh outbound peer session up/down.
+  void meshOutboundPeerStateChanged(bool connected);
+
 private:
   void processCommand(QLocalSocket *clientSocket, const QString &command, const QStringList &parts) override;
 };

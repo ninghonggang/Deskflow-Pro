@@ -28,6 +28,8 @@
 #include "mt/Lock.h"
 #include "mt/Mutex.h"
 #include "mt/Thread.h"
+
+#include <unistd.h>
 #include "platform/OSXClipboard.h"
 #include "platform/OSXEventQueueBuffer.h"
 #include "platform/OSXKeyState.h"
@@ -1108,7 +1110,11 @@ bool OSXComputer::onMouseMove(CGEventRef event)
     m_xCursor = (int32_t)mx;
     m_yCursor = (int32_t)my;
 
-    sendEvent(EventTypes::PrimaryComputerMotionOnPrimary, MotionInfo::alloc(m_xCursor, m_yCursor));
+    const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
+    const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
+    sendEvent(
+        EventTypes::PrimaryComputerMotionOnPrimary, MotionInfo::alloc(m_xCursor, m_yCursor, fromInjected)
+    );
   } else {
     // motion on secondary computer.  the cursor is frozen (see leave()), so read
     // raw deltas from the event instead of diffing position.
@@ -1118,7 +1124,9 @@ bool OSXComputer::onMouseMove(CGEventRef event)
     LOG_VERBOSE("mouse delta %+d,%+d", dx, dy);
 
     if (dx != 0 || dy != 0) {
-      sendEvent(EventTypes::PrimaryComputerMotionOnSecondary, MotionInfo::alloc(dx, dy));
+      const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
+      const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
+      sendEvent(EventTypes::PrimaryComputerMotionOnSecondary, MotionInfo::alloc(dx, dy, fromInjected));
     }
   }
 

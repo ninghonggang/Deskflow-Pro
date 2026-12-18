@@ -515,6 +515,14 @@ void ServerApp::handleComputerSwitched(const Event &event) const
   ipcSendToClient(QStringLiteral("activeComputer"), screen);
 }
 
+void ServerApp::setMeshOutboundPeerConnected(bool connected)
+{
+  if (m_server == nullptr) {
+    return;
+  }
+  m_server->setMeshOutboundPeerConnected(connected);
+}
+
 std::unique_ptr<ISocketFactory> ServerApp::getSocketFactory() const
 {
   return std::make_unique<TCPSocketFactory>(getEvents(), getSocketMultiplexer());

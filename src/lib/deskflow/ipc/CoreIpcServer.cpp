@@ -44,6 +44,13 @@ void CoreIpcServer::processCommand(QLocalSocket *clientSocket, const QString &co
     deskflow::fileclip::requestTransferCancel();
     return;
   }
+  if (command == QStringLiteral("meshOutboundPeer")) {
+    const bool connected = parts.size() >= 2 && parts.at(1) == QLatin1String("1");
+    LOG_INFO("core ipc: mesh outbound peer %s", connected ? "connected" : "disconnected");
+    writeToClientSocket(clientSocket, QStringLiteral("ok"));
+    Q_EMIT meshOutboundPeerStateChanged(connected);
+    return;
+  }
   LOG_WARN("core ipc server got unknown command: %s", command.toUtf8().constData());
 }
 

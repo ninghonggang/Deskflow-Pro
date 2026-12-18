@@ -22,6 +22,8 @@ public:
   void sendStop();
   //! Asks the core to stop the file transfer that is currently running.
   void sendCancelClipboardTransfer();
+  //! Tells the primary server core whether mesh-outbound has a live peer (D-01 input arbitration).
+  void sendMeshOutboundPeerConnected(bool connected);
 
 Q_SIGNALS:
   void commandReceived(const QString &command, const QString &args);

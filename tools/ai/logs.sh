@@ -6,10 +6,10 @@
 #   bash tools/ai/logs.sh --errors           # Windows ERROR/WARN/fail/timeout lines, last 80
 #   bash tools/ai/logs.sh --grep 'file clip' # filter Windows log by regex, last 80
 #   bash tools/ai/logs.sh --deploy-out       # Windows deploy-final.out
-#   bash tools/ai/logs.sh --mac              # Mac core + GUI logs, last 80 (use -n / --errors / --grep with --mac)
+#   bash tools/ai/logs.sh --mac              # Mac server core + GUI logs, last 80
 #
 # Env overrides: DESKFLOW_WIN_HOST, DESKFLOW_WIN_USER, DESKFLOW_WIN_PASS,
-#                MAC_CORE_LOG (/tmp/core-m4.log), MAC_GUI_LOG (/tmp/gui-m4.log)
+#                MAC_CORE_LOG (default ~/deskflow.log), MAC_GUI_LOG (/tmp/gui-m4.log)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -17,7 +17,7 @@ eval "$(bash "$ROOT/tools/ai/resolve-win-host.sh")"
 WIN_HOST="${DESKFLOW_WIN_HOST}"
 WIN_USER="${DESKFLOW_WIN_USER:-nhg}"
 WIN_PASS="${DESKFLOW_WIN_PASS:-nhg211981}"
-MAC_CORE_LOG="${MAC_CORE_LOG:-/tmp/core-m4.log}"
+MAC_CORE_LOG="${MAC_CORE_LOG:-$HOME/deskflow.log}"
 MAC_GUI_LOG="${MAC_GUI_LOG:-/tmp/gui-m4.log}"
 
 MODE="win"
@@ -59,17 +59,33 @@ fi
 
 command -v sshpass >/dev/null 2>&1 || { echo "sshpass missing" >&2; exit 1; }
 export SSHPASS="$WIN_PASS"
-LOG='C:\Users\nhg\core-interactive.log'
+
+# Live Win core log: default Settings path %USERPROFILE%\deskflow.log; fall back to newest candidate.
+WIN_LOG_PS='
+$ProgressPreference = "SilentlyContinue"
+$home = [Environment]::GetFolderPath("UserProfile")
+$candidates = @(
+  (Join-Path $home "deskflow.log"),
+  "C:\Users\nhg\deskflow.log",
+  "C:\Users\nhg\core-interactive.log"
+) | ForEach-Object { if (Test-Path $_) { Get-Item $_ } } | Sort-Object LastWriteTime -Descending
+if (-not $candidates) { Write-Output "(no deskflow log found under $home)"; exit 0 }
+$log = $candidates[0].FullName
+Write-Output "=== Win core ($log) ==="
+'
 
 if [ "$DEPLOY_OUT" = 1 ]; then
   ps="\$ProgressPreference='SilentlyContinue'; Get-Content -Path 'C:\\Users\\nhg\\deploy-final.out' -Encoding UTF8"
 elif [ -n "$PATTERN" ]; then
   pat=${PATTERN//\'/\'\'}
-  ps="\$ProgressPreference='SilentlyContinue'; Get-Content -Path '$LOG' -Encoding UTF8 | Select-String -Pattern '$pat' | Select-Object -Last $N | ForEach-Object { \$_.Line }"
+  ps="${WIN_LOG_PS}
+Get-Content -Path \$log -Encoding UTF8 | Select-String -Pattern '$pat' | Select-Object -Last $N | ForEach-Object { \$_.Line }"
 elif [ "$ERRORS" = 1 ]; then
-  ps="\$ProgressPreference='SilentlyContinue'; Get-Content -Path '$LOG' -Encoding UTF8 | Select-String -Pattern 'ERROR|WARN|fail|timeout|stall|exception' | Select-Object -Last $N | ForEach-Object { \$_.Line }"
+  ps="${WIN_LOG_PS}
+Get-Content -Path \$log -Encoding UTF8 | Select-String -Pattern 'ERROR|WARN|fail|timeout|stall|exception' | Select-Object -Last $N | ForEach-Object { \$_.Line }"
 else
-  ps="\$ProgressPreference='SilentlyContinue'; Get-Content -Path '$LOG' -Tail $N -Encoding UTF8"
+  ps="${WIN_LOG_PS}
+Get-Content -Path \$log -Tail $N -Encoding UTF8"
 fi
 
 ENC="$(printf '%s' "$ps" | iconv -f UTF-8 -t UTF-16LE | base64 | tr -d '\n')"

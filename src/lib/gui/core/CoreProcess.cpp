@@ -771,6 +771,13 @@ void CoreProcess::cancelClipboardTransfer()
   }
 }
 
+void CoreProcess::syncMeshOutboundPeerState(bool connected)
+{
+  if (m_coreIpcClient && m_coreIpcClient->isConnected()) {
+    m_coreIpcClient->sendMeshOutboundPeerConnected(connected);
+  }
+}
+
 bool CoreProcess::checkSecureSocket(const QString &line)
 {
   static const QString tlsCheckString = "network encryption protocol: ";

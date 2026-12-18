@@ -1356,13 +1356,13 @@ void Server::handleButtonUpEvent(const Event &event)
 void Server::handleMotionPrimaryEvent(const Event &event)
 {
   const auto *info = static_cast<IPlatformComputer::MotionInfo *>(event.getData());
-  onMouseMovePrimary(info->m_x, info->m_y);
+  onMouseMovePrimary(info->m_x, info->m_y, !info->m_fromInjected);
 }
 
 void Server::handleMotionSecondaryEvent(const Event &event)
 {
   const auto *info = static_cast<IPlatformComputer::MotionInfo *>(event.getData());
-  onMouseMoveSecondary(info->m_x, info->m_y);
+  onMouseMoveSecondary(info->m_x, info->m_y, !info->m_fromInjected);
 }
 
 void Server::handleWheelEvent(const Event &event)
@@ -1803,8 +1803,55 @@ void Server::onKeyRepeat(KeyID id, KeyModifierMask mask, int32_t count, KeyButto
   m_active->keyRepeat(id, mask, count, button, lang);
 }
 
-bool Server::shouldReclaimPrimaryFromLocalInput(int32_t motionDx, int32_t motionDy, bool isButton) const
+void Server::setMeshOutboundPeerConnected(bool connected)
 {
+  if (m_meshOutboundPeerConnected == connected) {
+    return;
+  }
+  m_meshOutboundPeerConnected = connected;
+  LOG_INFO("mesh outbound peer %s (D-01 input arbitration)", connected ? "connected" : "disconnected");
+}
+
+bool Server::shouldSuppressMeshBorderSwitch() const
+{
+  return m_meshOutboundPeerConnected && m_sinceLastComputerSwitch.isValid() &&
+         m_sinceLastComputerSwitch.elapsed() < kMeshBorderSwitchGraceMs;
+}
+
+void Server::nudgeCursorOffJumpZone(BaseClientProxy *client, int32_t &x, int32_t &y) const
+{
+  if (client == nullptr) {
+    return;
+  }
+  int32_t ax;
+  int32_t ay;
+  int32_t aw;
+  int32_t ah;
+  client->getShape(ax, ay, aw, ah);
+  const int32_t zoneSize = getJumpZoneSize(client);
+  const int32_t inset = zoneSize + 3;
+  if (x < ax + zoneSize) {
+    x = std::min(ax + aw - 1, ax + inset);
+  } else if (x >= ax + aw - zoneSize) {
+    x = std::max(ax, ax + aw - 1 - inset);
+  }
+  if (y < ay + zoneSize) {
+    y = std::min(ay + ah - 1, ay + inset);
+  } else if (y >= ay + ah - zoneSize) {
+    y = std::max(ay, ay + ah - 1 - inset);
+  }
+}
+
+bool Server::shouldReclaimPrimaryFromLocalInput(
+    int32_t motionDx, int32_t motionDy, bool isButton, bool localPhysical
+) const
+{
+  if (!localPhysical) {
+    return false;
+  }
+  if (m_meshOutboundPeerConnected) {
+    return false;
+  }
   if (m_sinceLastComputerSwitch.isValid() &&
       m_sinceLastComputerSwitch.elapsed() < kReclaimPrimaryAfterSwitchMs) {
     return false;
@@ -1824,7 +1871,8 @@ void Server::onMouseDown(ButtonID id)
     int32_t px = 0;
     int32_t py = 0;
     m_primaryClient->getCursorPos(px, py);
-    if (shouldReclaimPrimaryFromLocalInput(0, 0, true)) {
+    if (shouldReclaimPrimaryFromLocalInput(0, 0, true, true)) {
+      nudgeCursorOffJumpZone(m_primaryClient, px, py);
       LOG_INFO("reclaiming primary from local mouse button at %d,%d", px, py);
       switchComputer(m_primaryClient, px, py, false);
     }
@@ -1845,7 +1893,7 @@ void Server::onMouseUp(ButtonID id)
   m_active->mouseUp(id);
 }
 
-bool Server::onMouseMovePrimary(int32_t x, int32_t y)
+bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
 {
   LOG_VERBOSE("onMouseMovePrimary %d,%d", x, y);
   m_sinceMouseActivity.start();
@@ -1854,9 +1902,14 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y)
   if (m_active != m_primaryClient) {
     const int32_t mdx = std::abs(x - m_x);
     const int32_t mdy = std::abs(y - m_y);
-    if (shouldReclaimPrimaryFromLocalInput(mdx, mdy, false)) {
-      LOG_INFO("reclaiming primary from local mouse motion at %d,%d", x, y);
-      switchComputer(m_primaryClient, x, y, false);
+    if (!localPhysical) {
+      LOG_VERBOSE("mesh: skip reclaim for injected primary motion at %d,%d", x, y);
+    } else if (shouldReclaimPrimaryFromLocalInput(mdx, mdy, false, localPhysical)) {
+      int32_t px = x;
+      int32_t py = y;
+      nudgeCursorOffJumpZone(m_primaryClient, px, py);
+      LOG_INFO("reclaiming primary from local mouse motion at %d,%d", px, py);
+      switchComputer(m_primaryClient, px, py, false);
     }
     return true;
   }
@@ -1939,6 +1992,10 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y)
 
     // should we switch or not?
     if (isSwitchOkay(newComputer, dir, x, y, xc, yc)) {
+      if (newComputer != m_active && shouldSuppressMeshBorderSwitch()) {
+        noSwitch(x, y);
+        return false;
+      }
       // switch computer
       switchComputer(newComputer, x, y, false);
       return true;
@@ -1948,7 +2005,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y)
   return false;
 }
 
-void Server::onMouseMoveSecondary(int32_t dx, int32_t dy)
+void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical)
 {
   LOG_VERBOSE("mouse move on secondary: %+d,%+d", dx, dy);
   m_sinceMouseActivity.start();
@@ -1957,12 +2014,13 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy)
   }
 
   if (m_active != m_primaryClient && m_primaryClient != nullptr) {
-    if (!shouldReclaimPrimaryFromLocalInput(dx, dy, false)) {
+    if (!shouldReclaimPrimaryFromLocalInput(dx, dy, false, localPhysical)) {
       return;
     }
     int32_t px = 0;
     int32_t py = 0;
     m_primaryClient->getCursorPos(px, py);
+    nudgeCursorOffJumpZone(m_primaryClient, px, py);
     LOG_INFO("reclaiming primary from local mouse motion (%+d,%+d) at %d,%d", dx, dy, px, py);
     switchComputer(m_primaryClient, px, py, false);
     return;
@@ -2102,6 +2160,10 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy)
       jump = false;
     }
   } while (false);
+
+  if (jump && newComputer != m_active && shouldSuppressMeshBorderSwitch()) {
+    jump = false;
+  }
 
   if (jump) {
     int32_t newX = m_x;

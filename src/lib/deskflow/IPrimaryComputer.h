@@ -41,11 +41,13 @@ public:
   class MotionInfo
   {
   public:
-    static MotionInfo *alloc(int32_t x, int32_t y);
+    static MotionInfo *alloc(int32_t x, int32_t y, bool fromInjected = false);
 
   public:
     int32_t m_x;
     int32_t m_y;
+    //! True when the OS reports the event as posted by another process (e.g. mesh-outbound inject).
+    bool m_fromInjected = false;
   };
   //! Wheel motion event data
   class WheelInfo

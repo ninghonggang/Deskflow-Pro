@@ -199,6 +199,9 @@ public:
     m_clientListener = p;
   }
 
+  //! Symmetric mesh D-01: GUI reports mesh-outbound peer session (reclaim / border arbitration).
+  void setMeshOutboundPeerConnected(bool connected);
+
   //@}
   //! @name accessors
   //@{
@@ -385,10 +388,12 @@ private:
   void onKeyRepeat(KeyID, KeyModifierMask, int32_t, KeyButton, const std::string &);
   void onMouseDown(ButtonID);
   void onMouseUp(ButtonID);
-  bool onMouseMovePrimary(int32_t x, int32_t y);
-  void onMouseMoveSecondary(int32_t dx, int32_t dy);
+  bool onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical = true);
+  void onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical = true);
   void onMouseWheel(int32_t xDelta, int32_t yDelta);
-  [[nodiscard]] bool shouldReclaimPrimaryFromLocalInput(int32_t motionDx, int32_t motionDy, bool isButton) const;
+  [[nodiscard]] bool shouldReclaimPrimaryFromLocalInput(
+      int32_t motionDx, int32_t motionDy, bool isButton, bool localPhysical
+  ) const;
 
   // add client to list and attach event handlers for client
   bool addClient(BaseClientProxy *);
@@ -412,6 +417,8 @@ private:
 
   // force the cursor off of \p client
   void forceLeaveClient(const BaseClientProxy *client);
+  void nudgeCursorOffJumpZone(BaseClientProxy *client, int32_t &x, int32_t &y) const;
+  [[nodiscard]] bool shouldSuppressMeshBorderSwitch() const;
 
 private:
   //! Metadata of a file clipboard offer (protocol 1.9): no file contents.
@@ -571,4 +578,7 @@ private:
   static constexpr qint64 kMouseIdleMs = 50;
   static constexpr qint64 kReclaimPrimaryAfterSwitchMs = 600;
   static constexpr int32_t kReclaimPrimaryMinMotion = 12;
+  static constexpr qint64 kMeshBorderSwitchGraceMs = 200;
+
+  bool m_meshOutboundPeerConnected = false;
 };
