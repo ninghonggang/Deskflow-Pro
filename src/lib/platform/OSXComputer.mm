@@ -1155,10 +1155,10 @@ bool OSXComputer::onMouseButton(bool pressed, uint16_t macButton, const bool fro
   return true;
 }
 
-bool OSXComputer::onMouseWheel(int32_t xDelta, int32_t yDelta) const
+bool OSXComputer::onMouseWheel(int32_t xDelta, int32_t yDelta, const bool fromInjected) const
 {
-  LOG_VERBOSE("event: button wheel delta=%+d,%+d", xDelta, yDelta);
-  sendEvent(EventTypes::PrimaryComputerWheel, WheelInfo::alloc(xDelta, yDelta));
+  LOG_VERBOSE("event: button wheel delta=%+d,%+d injected=%d", xDelta, yDelta, fromInjected ? 1 : 0);
+  sendEvent(EventTypes::PrimaryComputerWheel, WheelInfo::alloc(xDelta, yDelta, fromInjected));
   return true;
 }
 
@@ -1825,12 +1825,16 @@ CGEventRef OSXComputer::handleCGInputEvent(CGEventTapProxy proxy, CGEventType ty
     // the move below instead of returning (leaking) it to local apps.
     computer->onMouseMove(event);
     break;
-  case kCGEventScrollWheel:
+  case kCGEventScrollWheel: {
+    const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
+    const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
     computer->onMouseWheel(
         computer->mapScrollWheelToDeskflow(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis2)),
-        computer->mapScrollWheelToDeskflow(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1))
+        computer->mapScrollWheelToDeskflow(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1)),
+        fromInjected
     );
     break;
+  }
   case kCGEventKeyDown:
   case kCGEventKeyUp:
   case kCGEventFlagsChanged:

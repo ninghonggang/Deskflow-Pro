@@ -131,7 +131,7 @@ private:
   // event, false if it is a mouseup event.  macButton is the index
   // of the button pressed using the mac button mapping.
   bool onMouseButton(bool pressed, uint16_t macButton, bool fromInjected = false);
-  bool onMouseWheel(int32_t xDelta, int32_t yDelta) const;
+  bool onMouseWheel(int32_t xDelta, int32_t yDelta, bool fromInjected = false) const;
 
   void constructMouseButtonEventMap();
 

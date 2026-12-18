@@ -54,11 +54,12 @@ public:
   class WheelInfo
   {
   public:
-    static WheelInfo *alloc(int32_t xDelta, int32_t yDelta);
+    static WheelInfo *alloc(int32_t xDelta, int32_t yDelta, bool fromInjected = false);
 
   public:
     int32_t m_xDelta;
     int32_t m_yDelta;
+    bool m_fromInjected = false;
   };
   //! Hot key event data
   class HotKeyInfo

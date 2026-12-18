@@ -36,7 +36,7 @@ if [ -f "$LOG" ]; then
       if (substr(line, 1, 1) != "[") return ""
       return substr(line, 2, 19)
     }
-    /switch from|reclaiming primary|mesh outbound peer/ {
+    /switch from|reclaiming primary|mesh outbound peer|mesh D-01b/ {
       t = ts($0)
       if (t != "" && t >= cutoff) print
     }

@@ -270,7 +270,8 @@ static void setDeadKey(WCHAR wc[], int size, UINT flags)
 }
 
 static WPARAM mapKeyDown(
-    WPARAM wParam, LPARAM lParam, BYTE (&keys)[MSWindowsHook::kVirtualKeyCount], UINT control, UINT menu, UINT flags
+    WPARAM wParam, LPARAM lParam, BYTE (&keys)[MSWindowsHook::kVirtualKeyCount], UINT control, UINT menu, UINT flags,
+    const bool injected
 )
 {
   DWORD vkCode = static_cast<DWORD>(wParam);
@@ -353,8 +354,14 @@ static WPARAM mapKeyDown(
     // previous dead key not composed.  send a fake key press
     // and release for the dead key to our window.
     WPARAM deadCharAndVirtKey = makeKeyMsg((UINT)g_deadVirtKey, wc[0], noAltGr);
-    PostThreadMessage(g_threadID, DESKFLOW_MSG_KEY, deadCharAndVirtKey, g_deadLParam & 0x7fffffffu);
-    PostThreadMessage(g_threadID, DESKFLOW_MSG_KEY, deadCharAndVirtKey, g_deadLParam | 0x80000000u);
+    PostThreadMessage(
+        g_threadID, DESKFLOW_MSG_KEY, MSWindowsHook::packRelayKeyWParam(deadCharAndVirtKey, injected),
+        g_deadLParam & 0x7fffffffu
+    );
+    PostThreadMessage(
+        g_threadID, DESKFLOW_MSG_KEY, MSWindowsHook::packRelayKeyWParam(deadCharAndVirtKey, injected),
+        g_deadLParam | 0x80000000u
+    );
 
     // use uncomposed character
     charAndVirtKey = makeKeyMsg((UINT)wParam, wc[1], noAltGr);
@@ -480,7 +487,7 @@ static bool keyboardHookHandler(WPARAM wParam, LPARAM lParam, const bool injecte
     bool noAltGr = (vkCode < MSWindowsHook::kVirtualKeyCount) && (g_lastNoAltGr[vkCode] != 0);
     charAndVirtKey = makeKeyMsg((UINT)wParam, prev, noAltGr);
   } else {
-    charAndVirtKey = mapKeyDown(wParam, lParam, keys, control, menu, flags);
+    charAndVirtKey = mapKeyDown(wParam, lParam, keys, control, menu, flags, injected);
   }
 
   // forward message to our window.  do this whether or not we're
@@ -600,15 +607,19 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, 
 
   case WM_MOUSEWHEEL:
     if (g_mode == kHOOK_RELAY_EVENTS) {
-      // relay event
-      PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_WHEEL, data, 0);
+      PostThreadMessage(
+          g_threadID, DESKFLOW_MSG_MOUSE_WHEEL, static_cast<WPARAM>(data),
+          MSWindowsHook::packRelayButtonLParam(0, injected)
+      );
     }
     return (g_mode == kHOOK_RELAY_EVENTS);
 
   case WM_MOUSEHWHEEL:
     if (g_mode == kHOOK_RELAY_EVENTS) {
-      // relay event
-      PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_WHEEL, 0, data);
+      PostThreadMessage(
+          g_threadID, DESKFLOW_MSG_MOUSE_WHEEL, 0,
+          MSWindowsHook::packRelayButtonLParam(static_cast<LPARAM>(data), injected)
+      );
     }
     return (g_mode == kHOOK_RELAY_EVENTS);
 

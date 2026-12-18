@@ -224,7 +224,7 @@ ILayoutStore    { layouts(), upsert(), remove(), applyAuthorityLayout() }
 
 | 规则 | 实现要点 |
 |------|----------|
-| **A·入站 reclaim** | 本机 mesh-outbound 与对端 **已连接** 时，GUI 经 core IPC（`meshOutboundPeer=1`）更新进程内 atomic；primary server 在事件线程 **读取** 该标志后 **禁止 reclaim**（不单靠加大 12px / 600ms 防抖）。primary core 重启后标志为 false，直到 `coreIpcConnected` 时 GUI 按 `isPeerConnected()` **重发**。 |
+| **A·入站 reclaim** | 本机 mesh-outbound 已连接时，GUI 经 IPC（`meshOutboundPeer=1`）置 atomic；**D-01b（§5.2.3）**：mesh 下 **本地物理** 在 `active==remote` **不 reclaim**（转发）；**注入** 在 `active==remote` **须 reclaim**。非 mesh 沿用 legacy 物理 reclaim。 |
 | **A·Win 注入** | `LLMHF_INJECTED` 经 hook 传入 `MotionInfo.m_fromInjected`，与 mesh 标志双保险。 |
 | **A·注入辨识** | reclaim 仅响应 **本地物理** 事件：macOS `CGEventSourceUnixProcessID`≠本进程；Windows 侧同机注入在过渡期由 outbound 连接态与 hook 纪律兜底。 |
 | **边界稳定** | 切换后短窗（`kMeshBorderSwitchGraceMs`）内抑制对端边界立即回跳；reclaim 回本机时 **nudge** 光标离开 jump zone，避免落点贴在右缘（如 3711）触发下一帧越界。 |
@@ -237,13 +237,13 @@ D-01 抑制 reclaim 振荡后仍可能出现 **双 server 同时 active 在对�
 
 | active | motion / button | 行为 |
 |--------|-----------------|------|
-| primary | 注入 | 只更新 `m_x/m_y`，**不**越界、**不** switch、**不** reclaim、**不**转发（修 Win 16:40:47 注入撞边 switch 路径）。 |
+| primary | 注入（指针/滚轮/键/按钮） | 指针只更新 `m_x/m_y`，**不**越界 switch；键鼠滚轮 **不** relay 到 `m_active`（修 Win 16:40:47 注入撞边 switch 路径）。 |
 | remote | 注入 | **reclaim** 回 primary（nudge 离 jump zone），显示本机光标，让出控制权。 |
 | remote | 本地物理 | 维持：**转发**到 remote client（`ForwardToRemote`），**不** reclaim（mesh 下 `onMouseMoveSecondary` 须 fall-through）。 |
 | primary | 本地物理 | 维持：本地越界 / switch 逻辑。 |
 
 - **实现**：`deskflow/mesh/input/MeshInputOwnership.{h,cpp}` 纯规则 + `Server.cpp` 接线；`MotionInfo` / `ButtonInfo.m_fromInjected`（macOS `CGEventSourceUnixProcessID`、Win `LLMHF_INJECTED`）。
-- **键盘**：与按钮同一 relay 规则；Win `LLKHF_INJECTED` 标注与丢弃/ reclaim 与指针一致（首期与按钮同批次接线时可先日志化未标注键事件）。
+- **键盘/滚轮**：与按钮同一 `shouldRelay*ToActive`；macOS `CGEventSourceUnixProcessID`、Win `LLKHF_INJECTED` / 打包位；广播键列表同样门控。
 - **边界 grace**：`kMeshBorderSwitchGraceMs`（200ms）仅抑制 **物理** 撞边后的连环 switch；**不**替代 D-01b 对注入撞边的「仅更新坐标」。`outboundPeerConnected` 不再整体禁用注入 reclaim（D-01a），改为按上表分流。
 
 方案 B（单机单输入源 / 非权威 server 不 grab）保留为收敛单进程前的备选，不在首期替换拓扑。

@@ -190,7 +190,7 @@ private: // HACK
   bool onHotKey(WPARAM, LPARAM);
   bool onMouseButton(WPARAM, LPARAM);
   bool onMouseMove(int32_t x, int32_t y, bool fromInjected = false);
-  bool onMouseWheel(int32_t xDelta, int32_t yDelta);
+  bool onMouseWheel(int32_t xDelta, int32_t yDelta, bool fromInjected = false);
   bool onScreensaver(bool activated);
   bool onDisplayChange();
   void onClipboardChange();

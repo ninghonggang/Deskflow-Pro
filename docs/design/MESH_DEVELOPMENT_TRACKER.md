@@ -3,7 +3,7 @@
 > **维护规则**：每完成或开工一项，更新下表 **状态** 与 **更新日期**；真机验收通过标记 **verified**。  
 > **规格**：[`MESH_PRODUCT_SPEC.md`](./MESH_PRODUCT_SPEC.md) · **全局**：[`MESH_GLOBAL_PLAN.md`](./MESH_GLOBAL_PLAN.md) · **验收口径**：[`MESH_IMPLEMENTATION_TASKS.md`](./MESH_IMPLEMENTATION_TASKS.md) §关门定义  
 
-**当前阶段**：**Epic MB 端口化（一次到位）** + **M0-8 / R1** 双机 `verified`  
+**当前阶段**：**Epic MB 端口化（一次到位）**；**M0-9 D-01/D-01b 代码 `done`**，**M0-8 / R1 / D01-* 真机 `verified` 待签收**  
 **最后更新**：2026-12-18  
 
 ---
@@ -28,7 +28,7 @@
 
 | # | 验收项 | 状态 | 备注 |
 |---|--------|------|------|
-| R1-1 | Mac/Win **同 git 前缀** 部署 | `todo` | 开发完成后 `pro-deploy` + `win-deploy` |
+| R1-1 | Mac/Win **同 git 前缀** 部署 | `partial` | 随提交 `pro-deploy`+`win-deploy`；签收以 fingerprint 为准 |
 | R1-2 | 每机 server + mesh-outbound 两 core | `todo` | |
 | R1-3 | 24800 Listen + 对端 ESTABLISHED | `todo` | |
 | R1-4 | 入站 `client "…" has connected` 稳定 | `todo` | B-02 代码已缓解，待 verified |
@@ -95,8 +95,8 @@
 | M0-5 | mesh-outbound 握手阶段日志 | `done` | `MeshOutboundProcess` | 2026-12-17 |
 | M0-6 | StatusBar ↔ Pro 双徽章一致 | `done` | `ConnectionDashboardUseCase`、`MainWindow` | 2026-12-17 |
 | M0-7 | 布局过渡验收写入手册 | `done` | `AI_HANDOVER.md` §5.4 | 2026-12-17 |
-| M0-8 | **R1 真机签字** | `todo` | 上表 R1-1~R1-7 + D01-1~D01-6 | — |
-| M0-9 | **D-01 同机双 core 输入仲裁** | `in_progress` | `Server` + `meshOutboundPeer` IPC、`MESH_PRODUCT_SPEC` §5.2.2 | 2026-12-18 |
+| M0-8 | **R1 真机签字** | `todo` | 上表 R1-1~R1-7 + D01-1~D01-7 | — |
+| M0-9 | **D-01 同机双 core 输入仲裁** | `done` | D-01a IPC + D-01b `MeshInputOwnership`/键鼠滚轮门控；**D01-* verified 未签收** | 2026-12-18 |
 
 ---
 

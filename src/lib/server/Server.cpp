@@ -1369,7 +1369,7 @@ void Server::handleMotionSecondaryEvent(const Event &event)
 void Server::handleWheelEvent(const Event &event)
 {
   const auto *info = static_cast<IPlatformComputer::WheelInfo *>(event.getData());
-  onMouseWheel(info->m_xDelta, info->m_yDelta);
+  onMouseWheel(info->m_xDelta, info->m_yDelta, !info->m_fromInjected);
 }
 
 void Server::handleSwitchWaitTimeout()
@@ -1752,7 +1752,7 @@ void Server::onKeyDown(
 {
   LOG_VERBOSE("onKeyDown id=%d mask=0x%04x button=0x%04x lang=%s", id, mask, button, lang.c_str());
   assert(m_active != nullptr);
-  if (IKeyState::KeyInfo::isDefault(computers) && !meshRelayKeyToActive(localPhysical)) {
+  if (!meshRelayKeyToActive(localPhysical)) {
     LOG_INFO(
         "mesh D-01b: drop injected key down id=%d button=0x%04x (active=%s)", id, button, getName(m_active).c_str()
     );
@@ -1789,15 +1789,13 @@ void Server::onKeyUp(KeyID id, KeyModifierMask mask, KeyButton button, const cha
 {
   LOG_VERBOSE("onKeyUp id=%d mask=0x%04x button=0x%04x", id, mask, button);
   assert(m_active != nullptr);
-  if (IKeyState::KeyInfo::isDefault(computers)) {
-    if (button != 0 && m_meshSuppressedKeyButtons.erase(button) > 0) {
-      LOG_VERBOSE("mesh D-01b: suppressed matching key up button=0x%04x", button);
-      return;
-    }
-    if (!meshRelayKeyToActive(localPhysical)) {
-      LOG_INFO("mesh D-01b: drop injected key up id=%d (active=%s)", id, getName(m_active).c_str());
-      return;
-    }
+  if (button != 0 && m_meshSuppressedKeyButtons.erase(button) > 0) {
+    LOG_VERBOSE("mesh D-01b: suppressed matching key up button=0x%04x", button);
+    return;
+  }
+  if (!meshRelayKeyToActive(localPhysical)) {
+    LOG_INFO("mesh D-01b: drop injected key up id=%d (active=%s)", id, getName(m_active).c_str());
+    return;
   }
 
   // relay
@@ -2321,11 +2319,16 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical)
   }
 }
 
-void Server::onMouseWheel(int32_t xDelta, int32_t yDelta)
+void Server::onMouseWheel(int32_t xDelta, int32_t yDelta, const bool localPhysical)
 {
   LOG_VERBOSE("onMouseWheel %+d,%+d", xDelta, yDelta);
   m_sinceMouseActivity.start();
   assert(m_active != nullptr);
+  if (!meshRelayPointerToActive(localPhysical)) {
+    LOG_VERBOSE("mesh D-01b: drop injected mouse wheel %+d,%+d (active=%s)", xDelta, yDelta, getName(m_active).c_str());
+    meshTryReclaimInjectedInput(localPhysical, false, 0, 0);
+    return;
+  }
 
   // relay
   m_active->mouseWheel(xDelta, yDelta);

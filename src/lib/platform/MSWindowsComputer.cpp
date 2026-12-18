@@ -1186,8 +1186,15 @@ bool MSWindowsComputer::onPreDispatchPrimary(HWND, UINT message, WPARAM wParam, 
     return onMouseMove(static_cast<int32_t>(wParam), y, fromInjected);
   }
 
-  case DESKFLOW_MSG_MOUSE_WHEEL:
-    return onMouseWheel(static_cast<int32_t>(lParam), static_cast<int32_t>(wParam));
+  case DESKFLOW_MSG_MOUSE_WHEEL: {
+    bool fromInjected = false;
+    if (wParam != 0) {
+      MSWindowsHook::unpackRelayButtonLParam(lParam, fromInjected);
+      return onMouseWheel(0, static_cast<int32_t>(wParam), fromInjected);
+    }
+    const LPARAM data = MSWindowsHook::unpackRelayButtonLParam(lParam, fromInjected);
+    return onMouseWheel(static_cast<int32_t>(data), 0, fromInjected);
+  }
 
   case DESKFLOW_MSG_PRE_WARP: {
     // save position to compute delta of next motion
@@ -1590,12 +1597,12 @@ bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my, const bool fromInjec
   return true;
 }
 
-bool MSWindowsComputer::onMouseWheel(int32_t xDelta, int32_t yDelta)
+bool MSWindowsComputer::onMouseWheel(int32_t xDelta, int32_t yDelta, const bool fromInjected)
 {
   // ignore message if posted prior to last mark change
   if (!ignore()) {
-    LOG_VERBOSE("event: button wheel delta=%+d,%+d", xDelta, yDelta);
-    sendEvent(EventTypes::PrimaryComputerWheel, WheelInfo::alloc(xDelta, yDelta));
+    LOG_VERBOSE("event: button wheel delta=%+d,%+d injected=%d", xDelta, yDelta, fromInjected ? 1 : 0);
+    sendEvent(EventTypes::PrimaryComputerWheel, WheelInfo::alloc(xDelta, yDelta, fromInjected));
   }
   return true;
 }

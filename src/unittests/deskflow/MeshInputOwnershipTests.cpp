@@ -15,6 +15,7 @@ private Q_SLOTS:
   void mesh_remoteInjected_reclaims();
   void mesh_remotePhysical_forwards();
   void reclaimInjected_whenMesh();
+  void relayKey_matchesPointerGate();
 };
 
 void MeshInputOwnershipTests::mesh_primaryInjected_updatesOnly()
@@ -40,6 +41,15 @@ void MeshInputOwnershipTests::reclaimInjected_whenMesh()
   using namespace deskflow::mesh::input;
   QVERIFY(shouldReclaimPrimaryFromMeshPointer(true, false, 1, 0, false, 0, 600, 12));
   QVERIFY(!shouldReclaimPrimaryFromMeshPointer(true, true, 20, 0, false, 0, 600, 12));
+}
+
+void MeshInputOwnershipTests::relayKey_matchesPointerGate()
+{
+  using namespace deskflow::mesh::input;
+  QCOMPARE(
+      shouldRelayKeyToActive(true, true, false), shouldRelayMouseButtonToActive(true, true, false)
+  );
+  QVERIFY(!shouldRelayKeyToActive(true, false, false));
 }
 
 QTEST_MAIN(MeshInputOwnershipTests)

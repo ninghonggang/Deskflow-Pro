@@ -388,7 +388,7 @@ private:
   void onMouseUp(ButtonID, bool localPhysical = true);
   bool onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical = true);
   void onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical = true);
-  void onMouseWheel(int32_t xDelta, int32_t yDelta);
+  void onMouseWheel(int32_t xDelta, int32_t yDelta, bool localPhysical = true);
   [[nodiscard]] bool shouldReclaimPrimaryFromLocalInput(
       int32_t motionDx, int32_t motionDy, bool isButton, bool localPhysical
   ) const;
