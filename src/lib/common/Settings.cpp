@@ -12,11 +12,94 @@
 #include "common/KeyboardModifier.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QFileSystemWatcher>
 #include <QRect>
 #include <QRegularExpression>
 #include <QStandardPaths>
+
+namespace {
+
+void copyIfMissing(const QString &sourcePath, const QString &destPath)
+{
+  if (!QFile::exists(sourcePath) || QFile::exists(destPath)) {
+    return;
+  }
+  QFileInfo destInfo(destPath);
+  QDir().mkpath(destInfo.absolutePath());
+  if (!QFile::copy(sourcePath, destPath)) {
+    qWarning("settings migration: failed to copy %s", qPrintable(sourcePath));
+  }
+}
+
+void copyDirIfMissing(const QString &sourceDir, const QString &destDir)
+{
+  QDir src(sourceDir);
+  if (!src.exists()) {
+    return;
+  }
+  QDir().mkpath(destDir);
+  const auto entries = src.entryInfoList(QDir::Files | QDir::NoDotAndDotDot);
+  for (const auto &entry : entries) {
+    copyIfMissing(entry.absoluteFilePath(), destDir + QLatin1Char('/') + entry.fileName());
+  }
+}
+
+void migrateDeskflowTisSettingsIfNeeded()
+{
+  if (kAppName == QStringLiteral("Deskflow")) {
+    return;
+  }
+  if (QFile::exists(Settings::UserSettingFile)) {
+    return;
+  }
+
+  const QString legacyLibrary = QStringLiteral("%1/Library/Deskflow").arg(QDir::homePath());
+  const QString legacyConf = QStringLiteral("%1/Deskflow.conf").arg(legacyLibrary);
+  if (!QFile::exists(legacyConf)) {
+    return;
+  }
+
+  qInfo("migrating Deskflow-TIS data from %s to %s", qPrintable(legacyLibrary),
+        qPrintable(Settings::UserDir));
+  QDir().mkpath(Settings::UserDir);
+  copyIfMissing(legacyConf, Settings::UserSettingFile);
+  copyIfMissing(QStringLiteral("%1/deskflow-server.conf").arg(legacyLibrary),
+                QStringLiteral("%1/deskflow-server.conf").arg(Settings::UserDir));
+  copyDirIfMissing(QStringLiteral("%1/tls").arg(legacyLibrary),
+                   QStringLiteral("%1/tls").arg(Settings::UserDir));
+
+  {
+    QSettings migrated(Settings::UserSettingFile, QSettings::IniFormat);
+    const QString legacyServerPath = QStringLiteral("%1/deskflow-server.conf").arg(legacyLibrary);
+    const auto extKey = QStringLiteral("server/externalConfigFile");
+    if (migrated.value(extKey).toString().startsWith(legacyLibrary)) {
+      migrated.setValue(extKey, Settings::value(Settings::Server::ExternalConfigFile));
+      migrated.sync();
+    }
+    const auto certKey = Settings::Security::Certificate;
+    if (migrated.value(certKey).toString().contains(QStringLiteral("/Deskflow/"))) {
+      migrated.setValue(certKey, Settings::value(certKey));
+      migrated.sync();
+    }
+  }
+
+#if defined(Q_OS_MACOS)
+  const QString legacyPrefs =
+      QStringLiteral("%1/Library/Preferences/Deskflow/Deskflow").arg(QDir::homePath());
+  const QString proPrefs =
+      QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+  if (!proPrefs.isEmpty()) {
+    QDir().mkpath(proPrefs);
+    copyIfMissing(legacyPrefs + QStringLiteral("/mesh-outbound-client.ini"),
+                  proPrefs + QStringLiteral("/mesh-outbound-client.ini"));
+    copyDirIfMissing(legacyPrefs + QStringLiteral("/tls"), proPrefs + QStringLiteral("/tls"));
+  }
+#endif
+}
+
+} // namespace
 
 Settings *Settings::instance()
 {
@@ -76,15 +159,16 @@ Settings::Settings(QObject *parent) : QObject(parent), m_settingsWatcher{new QFi
   if (QFile(portableFile).exists())
     fileToLoad = portableFile;
 #else
+  migrateDeskflowTisSettingsIfNeeded();
   if (const auto xdgConfigHome = qEnvironmentVariable("XDG_CONFIG_HOME"); !xdgConfigHome.isEmpty())
     fileToLoad = QStringLiteral("%1/%2/%2.conf").arg(xdgConfigHome, kAppName);
-#endif
   else if (QFile(UserSettingFile).exists())
     fileToLoad = UserSettingFile;
   else if (QFile(SystemSettingFile).exists())
     fileToLoad = SystemSettingFile;
   else
     fileToLoad = UserSettingFile;
+#endif
 
   m_settings = new QSettings(fileToLoad, QSettings::IniFormat, this);
   m_settingsWritable = m_settings->isWritable();

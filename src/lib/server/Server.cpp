@@ -354,12 +354,12 @@ void Server::adoptClient(BaseClientProxy *client)
     Settings::setValue(Settings::Pairing::LastPeerStableId, QString::fromStdString(meshStableId));
     Settings::save();
   }
-  deskflow::mesh::publishLayoutRevisionIfAuthority(client, QString::fromStdString(getName(client)));
   ipcSendConnectionState(deskflow::core::ConnectionState::Connected);
   sendConnectedClientsIpc();
 
-  // send configuration options to client
+  // Finish handshake (DSOP) before mesh DLRV so legacy clients do not abort in parseHandshakeMessage.
   sendOptions(client);
+  deskflow::mesh::publishLayoutRevisionIfAuthority(client, QString::fromStdString(getName(client)));
 
   // activate computer saver on new client if active on the primary computer
   if (m_activeSaver != nullptr) {

@@ -1470,10 +1470,6 @@ void MainWindow::coreProcessStateChanged(ProcessState state)
     }
   }
 
-  if (state == Stopped) {
-    deskflow::gui::usecases::SymmetricMeshUseCase::stopOutbound(m_meshOutbound);
-  }
-
   if (state == Started || state == Starting || state == RetryPending) {
     disconnect(ui->btnToggleCore, &QPushButton::clicked, m_actionStartCore, &QAction::trigger);
     connect(ui->btnToggleCore, &QPushButton::clicked, m_actionStopCore, &QAction::trigger, Qt::UniqueConnection);

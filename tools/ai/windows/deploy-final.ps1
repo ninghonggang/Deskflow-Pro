@@ -61,8 +61,12 @@ try {
     Start-Sleep -Seconds 2
     $conf = Join-Path $env:APPDATA 'Deskflow\Deskflow.conf'
     if (Test-Path $conf) {
-      (Get-Content $conf -Raw) -replace 'startCoreWithGui=false','startCoreWithGui=true' | Set-Content $conf -Encoding UTF8
-      W 'startCoreWithGui=true'
+      $raw = Get-Content $conf -Raw -Encoding UTF8
+      $raw = $raw -replace 'startCoreWithGui=false', 'startCoreWithGui=true'
+      # Service mode (0) requires Windows daemon IPC → "Background service offline". Pro mesh uses desktop core.
+      $raw = $raw -replace 'processMode=0', 'processMode=1'
+      Set-Content -Path $conf -Value $raw -Encoding UTF8
+      W 'startCoreWithGui=true processMode=1'
     }
     Start-ScheduledTask -TaskName deskflowgui
     W "deskflowgui started (core via GUI AutoStart)"

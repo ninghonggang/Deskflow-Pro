@@ -95,13 +95,16 @@ void MeshOutboundProcess::attachProcess(QProcess *process)
       handleLine(line);
     }
   });
-  connect(process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus) {
+  connect(process, &QProcess::finished, this, [this, process](int exitCode, QProcess::ExitStatus) {
     qInfo("mesh outbound core exited with code %d", exitCode);
     if (m_peerConnected) {
       m_peerConnected = false;
       Q_EMIT peerConnectionChanged(false);
     }
-    m_process = nullptr;
+    if (m_process == process) {
+      m_process = nullptr;
+    }
+    process->deleteLater();
   });
 }
 
@@ -139,23 +142,26 @@ void MeshOutboundProcess::start(const QString &settingsFilePath)
 
 void MeshOutboundProcess::stop()
 {
-  if (!m_process) {
+  QProcess *process = m_process;
+  if (process == nullptr) {
     return;
   }
+  m_process = nullptr;
 
-  if (m_process->state() == QProcess::Running) {
-    m_process->terminate();
-    if (!m_process->waitForFinished(4000)) {
-      m_process->kill();
-      m_process->waitForFinished(2000);
+  if (process->state() != QProcess::NotRunning) {
+    process->terminate();
+    if (!process->waitForFinished(4000)) {
+      process->kill();
+      process->waitForFinished(2000);
     }
+    // `finished` handler owns deleteLater()
+  } else {
+    process->deleteLater();
   }
   if (m_peerConnected) {
     m_peerConnected = false;
     Q_EMIT peerConnectionChanged(false);
   }
-  m_process->deleteLater();
-  m_process = nullptr;
 }
 
 } // namespace deskflow::gui

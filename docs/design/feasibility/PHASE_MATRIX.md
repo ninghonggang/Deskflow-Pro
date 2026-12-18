@@ -25,7 +25,7 @@
 | 屏幕 stableId + 布局同步 | ✅ | ✅ | ✅ | **W-01/W-02** 已落地；待 R1 verified |
 | 长密钥配对 | 🟡 GUI ✅ | 🟡 core | 🟡 | **USER_GOALS G5**；core 组密钥校验可后补，不挡 G1 |
 | 主界面「设备拓扑」 | ✅ UI-1b | — | — | **USER_GOALS G3** |
-| 任意机作键鼠 primary | — | — | 🔧 | **USER_GOALS G1**；`IInputRouter` + Server 待接 |
+| 任意机作键鼠 primary | 🔧 | 🔧 | 🔧 | **G1**；`IInputRouter`/`SwitchCondition` 已接；R1 越界验收 |
 | client↔client 文件中继 | 📋 | 📋 | 🔴 | `clipboard_lazy_transfer` 未定义 |
 | Linux 文件端口 | 🟡 Phase 2 | 🟡 | 🟡 | 独立 Phase 2 |
 

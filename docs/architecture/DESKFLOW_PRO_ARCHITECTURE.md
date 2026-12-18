@@ -223,7 +223,7 @@ flowchart LR
 
 - Pro：**仅** `build-pro/`。
 - 稳定线：`build-clipboard/` → `Deskflow-TIS.app`。
-- 未来独立 `CFBundleIdentifier`（如 `org.deskflow.pro`）。
+- Pro 独立 `CFBundleIdentifier`：`org.deskflow.pro`；显示名 **Deskflow Pro**；数据目录 `~/Library/Deskflow Pro/`（自 TIS 首次启动可迁移）。
 
 ---
 

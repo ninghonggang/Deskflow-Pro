@@ -16,6 +16,8 @@
 #include "deskflow/mesh/SettingsLayoutStore.h"
 
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -33,13 +35,32 @@ QString meshOutboundSettingsPath()
   return dir + QStringLiteral("/mesh-outbound-client.ini");
 }
 
+void syncMeshOutboundTlsFiles(const QString &outboundSettingsPath)
+{
+  const auto meshTlsDir = QFileInfo(outboundSettingsPath).absolutePath() + QStringLiteral("/tls");
+  QDir().mkpath(meshTlsDir);
+
+  const auto copyIfSourceExists = [&](const QString &sourcePath) {
+    if (sourcePath.isEmpty() || !QFile::exists(sourcePath)) {
+      return;
+    }
+    const auto destPath = meshTlsDir + QLatin1Char('/') + QFileInfo(sourcePath).fileName();
+    QFile::remove(destPath);
+    QFile::copy(sourcePath, destPath);
+  };
+
+  copyIfSourceExists(Settings::tlsTrustedServersDb());
+  copyIfSourceExists(Settings::tlsTrustedClientsDb());
+}
+
 void copySecurityAndIdentity(QSettings &dest, const QSettings &src)
 {
   const QStringList keys = src.allKeys();
   for (const auto &key : keys) {
     if (key.startsWith(QStringLiteral("security/")) || key.startsWith(QStringLiteral("core/computerName")) ||
         key.startsWith(QStringLiteral("core/useHooks")) || key.startsWith(QStringLiteral("core/display")) ||
-        key.startsWith(QStringLiteral("client/")) || key.startsWith(QStringLiteral("server/enableClipboard")) ||
+        (key.startsWith(QStringLiteral("client/")) && key != QStringLiteral("client/autoServerDiscovery")) ||
+        key.startsWith(QStringLiteral("server/enableClipboard")) ||
         key.startsWith(QStringLiteral("pairing/groupKey"))) {
       dest.setValue(key, src.value(key));
     }
@@ -110,14 +131,15 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
   QSettings outbound(path, QSettings::IniFormat);
   outbound.clear();
   copySecurityAndIdentity(outbound, mainSettings);
+  // After TIS→Pro migration, main settings may still reference legacy certificate paths.
+  outbound.setValue(Settings::Security::Certificate, Settings::value(Settings::Security::Certificate).toString());
 
   outbound.setValue(Settings::Core::CoreMode, static_cast<int>(Settings::CoreMode::Client));
   outbound.setValue(Settings::Client::RemoteHost, peerHost);
-  const bool tlsAndPeers = Settings::value(Settings::Security::TlsEnabled).toBool() &&
-                           Settings::value(Settings::Security::CheckPeers).toBool();
-  // Mesh outbound: UDP 24801 broadcast (same group TLS + screen name in server grid), ShareMouse-style LAN find.
-  outbound.setValue(Settings::Client::AutoServerDiscovery, tlsAndPeers);
+  // Always dial the planned peer host; LAN discovery can match this machine's own :24800 listener.
+  outbound.setValue(Settings::Client::AutoServerDiscovery, false);
   outbound.sync();
+  syncMeshOutboundTlsFiles(path);
 
   return path;
 }

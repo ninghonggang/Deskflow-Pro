@@ -99,33 +99,38 @@ int main(int argc, char **argv)
     return s_exitSuccess;
   }
 
-  // Before we check any more args we need to check for a duplicate process.
-  // Create a shared memory segment with a unique key
-  // This is to prevent a new instance from running if one is already running
-  QSharedMemory sharedMemory(kCoreBinName);
-
-  // Attempt to attach first and detach in order to clean up stale shm chunks
-  // This can happen if the previous instance was killed or crashed
-  if (sharedMemory.attach())
-    sharedMemory.detach();
-
-  if (!sharedMemory.create(1) && parser.singleInstanceOnly()) {
-    LOG_WARN("an instance of deskflow core is already running");
-    return s_exitDuplicate;
-  }
-
   parser.parse();
+
+  // Primary server/client instance: one deskflow-core per machine via shared memory.
+  // Mesh outbound uses `client --new-instance` and must not touch this segment (attach/detach
+  // races with the primary core and can trip s_exitDuplicate or kill the listener).
+  if (parser.singleInstanceOnly()) {
+    QSharedMemory sharedMemory(kCoreIpcName);
+
+    if (sharedMemory.attach())
+      sharedMemory.detach();
+
+    if (!sharedMemory.create(1)) {
+      LOG_WARN("an instance of deskflow core is already running");
+      return s_exitDuplicate;
+    }
+  }
 
   EventQueue events;
   const auto processName = QFileInfo(argv[0]).fileName();
 
   App *coreApp = createApp(parser, events, processName);
 
-  const auto ipcServer = new deskflow::core::ipc::CoreIpcServer(&app); // NOSONAR - Qt managed
-  QObject::connect(
-      ipcServer, &deskflow::core::ipc::IpcServer::stopProcessRequested, coreApp, &App::quit, Qt::DirectConnection
-  );
-  ipcServer->listen();
+  // Mesh outbound uses `client --new-instance`; it must not bind the primary core IPC socket
+  // or the GUI adopts the wrong process and stops outbound (startup appears broken).
+  deskflow::core::ipc::CoreIpcServer *ipcServer = nullptr;
+  if (parser.singleInstanceOnly()) {
+    ipcServer = new deskflow::core::ipc::CoreIpcServer(&app); // NOSONAR - Qt managed
+    QObject::connect(
+        ipcServer, &deskflow::core::ipc::IpcServer::stopProcessRequested, coreApp, &App::quit, Qt::DirectConnection
+    );
+    ipcServer->listen();
+  }
 
   QThread coreThread;
   QObject::connect(&coreThread, &QThread::finished, &app, &QApplication::quit);

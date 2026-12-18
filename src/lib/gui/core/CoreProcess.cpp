@@ -230,12 +230,14 @@ void CoreProcess::onProcessFinished(int exitCode, QProcess::ExitStatus)
     m_retryTimer.stop();
   }
 
+  if (exitCode == s_exitDuplicate) {
+    // Do not emit Stopped here — MainWindow stops mesh outbound on Stopped.
+    checkExistingProcess();
+    return;
+  }
+
   if (exitCode != s_exitSuccess) {
     setProcessState(Stopped);
-    if (exitCode == s_exitDuplicate) {
-      checkExistingProcess();
-      return;
-    }
     qWarning("desktop process exited with code: %d", exitCode);
     return;
   }

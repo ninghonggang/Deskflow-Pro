@@ -7,6 +7,7 @@ if(WIN32)
 endif()
 
 configure_file(Constants.h.in Constants.h @ONLY)
+# DESKFLOW_RUNTIME_ID is set in root CMakeLists.txt (IPC / GUI single-instance keys).
 configure_file(VersionInfo.h.in VersionInfo.h @ONLY)
 
 add_library(common STATIC

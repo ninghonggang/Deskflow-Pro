@@ -197,7 +197,18 @@ ServerProxy::ConnectionResult ServerProxy::parseHandshakeMessage(const uint8_t *
     LOG_ERR("server disconnected due to a protocol error");
     requestRefuseConnection(ProtocolError, "server reported a protocol error");
     return Disconnect;
-  } else {
+  }
+
+  else if (memcmp(code, kMsgDLayoutRevision, 4) == 0) {
+    // Authority may push DLRV immediately after connect, before kMsgDSetOptions.
+    quint64 revision = 0;
+    QString json;
+    if (deskflow::mesh::LayoutBroadcastService::readRevision(m_stream, revision, json)) {
+      deskflow::mesh::wire::applyLayoutJsonIfConfigured(json);
+    }
+  }
+
+  else {
     return Unknown;
   }
 

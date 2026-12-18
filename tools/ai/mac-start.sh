@@ -29,7 +29,7 @@ _default_app() {
 APP="${DESKFLOW_MAC_APP:-$(_default_app)}"
 MAC_GUI_LOG="${MAC_GUI_LOG:-/tmp/gui-launch.log}"
 GUI="$APP/Contents/MacOS/Deskflow"
-WAIT_SEC="${DESKFLOW_MAC_WAIT_SEC:-12}"
+WAIT_SEC="${DESKFLOW_MAC_WAIT_SEC:-25}"
 
 STATUS=0
 RESTART=0
