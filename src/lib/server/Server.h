@@ -22,6 +22,7 @@
 #include "server/Config.h"
 #include "server/ServerClipboardHost.h"
 
+#include <atomic>
 #include <chrono>
 #include <climits>
 #include <condition_variable>
@@ -580,5 +581,5 @@ private:
   static constexpr int32_t kReclaimPrimaryMinMotion = 12;
   static constexpr qint64 kMeshBorderSwitchGraceMs = 200;
 
-  bool m_meshOutboundPeerConnected = false;
+  std::atomic<bool> m_meshOutboundPeerConnected{false};
 };

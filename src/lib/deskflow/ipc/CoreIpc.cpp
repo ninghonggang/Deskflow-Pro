@@ -9,6 +9,7 @@
 #include "CoreIpcServer.h"
 
 #include <QElapsedTimer>
+#include <atomic>
 #include <QMetaEnum>
 #include <QMutex>
 #include <QMutexLocker>
@@ -16,6 +17,10 @@
 #include <algorithm>
 
 namespace {
+
+std::atomic<MeshOutboundPeerIpcHandler> g_meshOutboundPeerHandler{nullptr};
+std::atomic<bool> g_meshOutboundPeerPending{false};
+std::atomic<bool> g_meshOutboundPeerPendingValid{false};
 
 struct ProgressThrottle
 {
@@ -30,6 +35,23 @@ ProgressThrottle &progressThrottle()
 }
 
 } // namespace
+
+void ipcSetMeshOutboundPeerHandler(MeshOutboundPeerIpcHandler handler)
+{
+  g_meshOutboundPeerHandler.store(handler);
+  if (handler != nullptr && g_meshOutboundPeerPendingValid.load()) {
+    handler(g_meshOutboundPeerPending.load());
+  }
+}
+
+void ipcNotifyMeshOutboundPeerConnected(bool connected)
+{
+  g_meshOutboundPeerPending.store(connected);
+  g_meshOutboundPeerPendingValid.store(true);
+  if (MeshOutboundPeerIpcHandler handler = g_meshOutboundPeerHandler.load()) {
+    handler(connected);
+  }
+}
 
 void ipcSendToClient(const QString &command, const QString &args)
 {

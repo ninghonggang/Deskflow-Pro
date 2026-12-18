@@ -129,17 +129,6 @@ int main(int argc, char **argv)
     QObject::connect(
         ipcServer, &deskflow::core::ipc::IpcServer::stopProcessRequested, coreApp, &App::quit, Qt::DirectConnection
     );
-    if (parser.serverMode()) {
-      QObject::connect(
-          ipcServer, &deskflow::core::ipc::CoreIpcServer::meshOutboundPeerStateChanged, coreApp,
-          [coreApp](bool connected) {
-            if (auto *serverApp = dynamic_cast<ServerApp *>(coreApp)) {
-              serverApp->setMeshOutboundPeerConnected(connected);
-            }
-          },
-          Qt::QueuedConnection
-      );
-    }
     ipcServer->listen();
   }
 

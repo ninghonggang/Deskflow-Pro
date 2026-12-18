@@ -92,9 +92,6 @@ public:
     return m_server;
   }
 
-  //! Symmetric mesh: GUI reports mesh-outbound peer session (D-01 reclaim suppression).
-  void setMeshOutboundPeerConnected(bool connected);
-
   //
   // Static functions
   //
@@ -122,6 +119,4 @@ private:
   std::string m_name;
   std::shared_ptr<deskflow::server::Config> m_config;
   std::unique_ptr<deskflow::discovery::Responder> m_discovery;
-  bool m_meshOutboundPeerPending = false;
-  bool m_meshOutboundPeerPendingValid = false;
 };

@@ -10,6 +10,11 @@
 
 #include <QString>
 
+using MeshOutboundPeerIpcHandler = void (*)(bool connected);
+
+void ipcSetMeshOutboundPeerHandler(MeshOutboundPeerIpcHandler handler);
+void ipcNotifyMeshOutboundPeerConnected(bool connected);
+
 void ipcSendToClient(const QString &command, const QString &args = "");
 void ipcSendConnectionState(deskflow::core::ConnectionState state);
 void ipcSendClipboardProgress(const QString &direction, qint64 sent, qint64 total, const QString &peer);
