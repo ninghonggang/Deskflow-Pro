@@ -56,6 +56,7 @@ public:
 
   //! Called once from clipboard module factory; \p adapter is owned by Computer::m_fileClipPort.
   void attachFileClipAdapter(deskflow::clipboard::OSXClipboardFileAdapter *adapter);
+  void detachFileClipAdapter();
 
   IEventQueue *getEvents() const
   {

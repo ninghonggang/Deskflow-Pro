@@ -29,6 +29,11 @@ public:
     return true;
   }
 
+  bool isFallback() const override
+  {
+    return true;
+  }
+
   std::unique_ptr<IClipboardFilePort> createFilePort(IPlatformComputer *) const override;
 };
 

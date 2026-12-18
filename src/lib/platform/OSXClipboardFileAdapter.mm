@@ -23,8 +23,6 @@ struct OSXClipboardFileAdapter::PromiseContext
   OSXClipboardFileAdapter *adapter = nullptr;
 };
 
-OSXClipboardFileAdapter::PromiseContext *OSXClipboardFileAdapter::s_promiseContext = nullptr;
-
 namespace {
 
 int64_t currentPasteboardChangeCount()
@@ -62,20 +60,21 @@ bool OSXClipboardFileAdapter::getFilePaths(ClipboardID id, std::vector<std::stri
 
 bool OSXClipboardFileAdapter::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
 {
-  auto *context = new PromiseContext{std::move(fetch), itemNames, this};
+  std::vector<std::string> names = itemNames;
+  FilePromiseFetch fetchFn = std::move(fetch);
+  OSXClipboardFileAdapter *const self = this;
   dispatch_async(dispatch_get_main_queue(), ^{
     @autoreleasepool {
-      if (s_promiseContext != nullptr) {
-        delete s_promiseContext;
-        s_promiseContext = nullptr;
-      }
-      s_promiseContext = context;
-      context->adapter->m_remoteOfferBaselineChangeCount = currentPasteboardChangeCount();
-      context->adapter->m_phase = Phase::AwaitingRemotePaste;
+      self->m_promiseContext = std::make_unique<PromiseContext>();
+      self->m_promiseContext->fetch = std::move(fetchFn);
+      self->m_promiseContext->itemNames = std::move(names);
+      self->m_promiseContext->adapter = self;
+      self->m_remoteOfferBaselineChangeCount = currentPasteboardChangeCount();
+      self->m_phase = Phase::AwaitingRemotePaste;
       LOG_INFO(
           "file clip: phase → AwaitingRemotePaste (%zu remote file(s), pasteboard changeCount=%lld; use ⌘V — "
           "not modifying pasteboard)",
-          context->itemNames.size(), static_cast<long long>(context->adapter->m_remoteOfferBaselineChangeCount)
+          self->m_promiseContext->itemNames.size(), static_cast<long long>(self->m_remoteOfferBaselineChangeCount)
       );
     }
   });
@@ -85,9 +84,10 @@ bool OSXClipboardFileAdapter::setFilePromise(const std::vector<std::string> &ite
 
 void OSXClipboardFileAdapter::clearFilePromise()
 {
+  OSXClipboardFileAdapter *const self = this;
   dispatch_async(dispatch_get_main_queue(), ^{
     @autoreleasepool {
-      resetRemoteOfferState();
+      self->resetRemoteOfferState();
       LOG_DEBUG("file clip: phase → Normal (clearFilePromise)");
     }
   });
@@ -102,10 +102,7 @@ void OSXClipboardFileAdapter::markOwnPasteboardWriteCompleted()
 
 void OSXClipboardFileAdapter::resetRemoteOfferState()
 {
-  if (s_promiseContext != nullptr && s_promiseContext->adapter == this) {
-    delete s_promiseContext;
-    s_promiseContext = nullptr;
-  }
+  m_promiseContext.reset();
   m_phase = Phase::Normal;
   m_remoteOfferBaselineChangeCount = 0;
 }
@@ -149,22 +146,21 @@ bool OSXClipboardFileAdapter::advancePollPhase(int64_t changeCount)
   return true;
 }
 
-bool OSXClipboardFileAdapter::hasPendingPasteOffer()
+bool OSXClipboardFileAdapter::hasPendingPasteOffer() const
 {
-  return s_promiseContext != nullptr;
+  return m_promiseContext != nullptr && m_promiseContext->fetch != nullptr;
 }
 
 bool OSXClipboardFileAdapter::fulfillPendingPasteForEventTap()
 {
-  if (s_promiseContext == nullptr || !s_promiseContext->fetch) {
+  if (m_promiseContext == nullptr || !m_promiseContext->fetch) {
     return false;
   }
-  PromiseContext *const context = s_promiseContext;
-  const size_t itemCount = std::max<size_t>(context->itemNames.size(), 1);
+  const size_t itemCount = std::max<size_t>(m_promiseContext->itemNames.size(), 1);
 
   NSMutableArray<NSURL *> *urls = [NSMutableArray array];
   for (size_t i = 0; i < itemCount; ++i) {
-    const auto paths = context->fetch(static_cast<int>(i));
+    const auto paths = m_promiseContext->fetch(static_cast<int>(i));
     if (paths.empty()) {
       LOG_WARN("file promise: paste fetch returned no paths (item %zu)", i);
       return false;
@@ -186,14 +182,11 @@ bool OSXClipboardFileAdapter::fulfillPendingPasteForEventTap()
   NSPasteboard *pb = [NSPasteboard generalPasteboard];
   [pb clearContents];
   const BOOL ok = [pb writeObjects:urls];
-  if (context->adapter != nullptr) {
-    context->adapter->markOwnPasteboardWriteCompleted();
-  }
+  markOwnPasteboardWriteCompleted();
   LOG_INFO(
       "file promise: fulfilled paste with %lu file URL(s) ok=%d", static_cast<unsigned long>(urls.count), ok ? 1 : 0
   );
-  delete s_promiseContext;
-  s_promiseContext = nullptr;
+  m_promiseContext.reset();
   return ok;
 }
 

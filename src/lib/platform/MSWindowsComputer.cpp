@@ -570,6 +570,11 @@ void MSWindowsComputer::attachFileClipAdapter(deskflow::clipboard::MSWindowsClip
   m_fileClipAdapter = adapter;
 }
 
+void MSWindowsComputer::detachFileClipAdapter()
+{
+  m_fileClipAdapter = nullptr;
+}
+
 bool MSWindowsComputer::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const
 {
   return m_fileClipAdapter != nullptr && m_fileClipAdapter->getFilePaths(id, paths);

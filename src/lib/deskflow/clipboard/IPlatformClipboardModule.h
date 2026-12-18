@@ -28,6 +28,12 @@ public:
   //! True when this module should be selected on the running OS.
   virtual bool matchesHostPlatform() const = 0;
 
+  //! Last-resort module when no platform implementation matches (see NullClipboardModule).
+  virtual bool isFallback() const
+  {
+    return false;
+  }
+
   virtual std::unique_ptr<IClipboardFilePort> createFilePort(IPlatformComputer *computer) const = 0;
 };
 

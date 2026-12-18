@@ -880,6 +880,11 @@ void OSXComputer::attachFileClipAdapter(deskflow::clipboard::OSXClipboardFileAda
   });
 }
 
+void OSXComputer::detachFileClipAdapter()
+{
+  m_fileClipAdapter = nullptr;
+}
+
 bool OSXComputer::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const
 {
   return m_fileClipAdapter != nullptr && m_fileClipAdapter->getFilePaths(id, paths);
@@ -1242,12 +1247,13 @@ bool OSXComputer::onKey(CGEventRef event)
   bool up = (eventKind == kCGEventKeyUp);
   bool isRepeat = (CGEventGetIntegerValueField(event, kCGKeyboardEventAutorepeat) == 1);
 
-  if (down && deskflow::clipboard::OSXClipboardFileAdapter::hasPendingPasteOffer()) {
+  if (down && m_fileClipAdapter != nullptr && m_fileClipAdapter->hasPendingPasteOffer()) {
     const bool cmdOrCtrl = (macMask & (kCGEventFlagMaskCommand | kCGEventFlagMaskControl)) != 0;
     if (cmdOrCtrl && virtualKey == kVKPasteV) {
       LOG_INFO("file promise: ⌘V with a pending remote file offer, fetching…");
+      deskflow::clipboard::OSXClipboardFileAdapter *const adapter = m_fileClipAdapter;
       dispatch_sync(dispatch_get_main_queue(), ^{
-        deskflow::clipboard::OSXClipboardFileAdapter::fulfillPendingPasteForEventTap();
+        adapter->fulfillPendingPasteForEventTap();
       });
     }
   }

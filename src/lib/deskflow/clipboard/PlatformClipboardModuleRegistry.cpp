@@ -13,8 +13,6 @@
 #include "deskflow/clipboard/SafeClipboardFilePort.h"
 #include "deskflow/clipboard/WinClipboardModule.h"
 
-#include <string_view>
-
 namespace deskflow::clipboard {
 
 PlatformClipboardModuleRegistry &PlatformClipboardModuleRegistry::instance()
@@ -30,13 +28,11 @@ void registerBuiltinClipboardModules()
 
 void PlatformClipboardModuleRegistry::ensureBuiltinModulesRegistered() const
 {
-  if (m_builtinRegistered) {
-    return;
-  }
-  registerMacClipboardModule();
-  registerWinClipboardModule();
-  registerNullClipboardModule();
-  m_builtinRegistered = true;
+  std::call_once(m_builtinOnce, []() {
+    registerMacClipboardModule();
+    registerWinClipboardModule();
+    registerNullClipboardModule();
+  });
 }
 
 void PlatformClipboardModuleRegistry::registerModule(const IPlatformClipboardModule *module)
@@ -56,7 +52,7 @@ const IPlatformClipboardModule *PlatformClipboardModuleRegistry::selectModule() 
 {
   const IPlatformClipboardModule *fallback = nullptr;
   for (const auto *module : m_modules) {
-    if (module->moduleId() != nullptr && std::string_view(module->moduleId()) == "null") {
+    if (module->isFallback()) {
       fallback = module;
     }
     if (module->matchesHostPlatform() && module->advertisedCapabilities() != 0) {

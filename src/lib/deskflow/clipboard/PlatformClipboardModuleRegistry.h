@@ -11,6 +11,7 @@
 #include "deskflow/clipboard/IPlatformClipboardModule.h"
 
 #include <memory>
+#include <mutex> // std::once_flag
 #include <vector>
 
 class IPlatformComputer;
@@ -42,7 +43,7 @@ private:
 
   const IPlatformClipboardModule *selectModule() const;
 
-  mutable bool m_builtinRegistered = false;
+  mutable std::once_flag m_builtinOnce;
   std::vector<const IPlatformClipboardModule *> m_modules;
 };
 

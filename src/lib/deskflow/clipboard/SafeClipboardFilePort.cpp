@@ -9,6 +9,8 @@
 #include "base/Log.h"
 #include "deskflow/clipboard/NullClipboardFilePort.h"
 
+#include <stdexcept>
+
 namespace deskflow::clipboard {
 
 SafeClipboardFilePort::SafeClipboardFilePort(std::unique_ptr<IClipboardFilePort> inner) : m_inner(std::move(inner))
@@ -20,35 +22,75 @@ SafeClipboardFilePort::SafeClipboardFilePort(std::unique_ptr<IClipboardFilePort>
 
 CapabilitySet SafeClipboardFilePort::capabilities() const
 {
-  return m_inner->capabilities();
+  try {
+    return m_inner->capabilities();
+  } catch (const std::exception &e) {
+    LOG_WARN("clipboard file port: capabilities() threw: %s", e.what());
+    return 0;
+  } catch (...) {
+    LOG_WARN("clipboard file port: capabilities() threw unknown exception");
+    return 0;
+  }
 }
 
 bool SafeClipboardFilePort::supports() const
 {
-  return m_inner->supports();
+  try {
+    return m_inner->supports();
+  } catch (const std::exception &e) {
+    LOG_WARN("clipboard file port: supports() threw: %s", e.what());
+    return false;
+  } catch (...) {
+    LOG_WARN("clipboard file port: supports() threw unknown exception");
+    return false;
+  }
 }
 
 bool SafeClipboardFilePort::getFilePaths(ClipboardID id, std::vector<std::string> &paths) const
 {
-  if (!m_inner->supports()) {
+  try {
+    if (!m_inner->supports()) {
+      return false;
+    }
+    paths.clear();
+    return m_inner->getFilePaths(id, paths);
+  } catch (const std::exception &e) {
+    LOG_WARN("clipboard file port: getFilePaths threw: %s", e.what());
+    paths.clear();
+    return false;
+  } catch (...) {
+    LOG_WARN("clipboard file port: getFilePaths threw unknown exception");
+    paths.clear();
     return false;
   }
-  paths.clear();
-  return m_inner->getFilePaths(id, paths);
 }
 
 bool SafeClipboardFilePort::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
 {
-  if (!hasAll(m_inner->capabilities(), kPlatformFilePromise)) {
-    LOG_VERBOSE("clipboard file port: setFilePromise not advertised by module");
+  try {
+    if (!hasAll(m_inner->capabilities(), kPlatformFilePromise)) {
+      LOG_VERBOSE("clipboard file port: setFilePromise not advertised by module");
+      return false;
+    }
+    return m_inner->setFilePromise(itemNames, std::move(fetch));
+  } catch (const std::exception &e) {
+    LOG_WARN("clipboard file port: setFilePromise threw: %s", e.what());
+    return false;
+  } catch (...) {
+    LOG_WARN("clipboard file port: setFilePromise threw unknown exception");
     return false;
   }
-  return m_inner->setFilePromise(itemNames, std::move(fetch));
 }
 
 void SafeClipboardFilePort::clearFilePromise()
 {
-  m_inner->clearFilePromise();
+  try {
+    m_inner->clearFilePromise();
+  } catch (const std::exception &e) {
+    LOG_WARN("clipboard file port: clearFilePromise threw: %s", e.what());
+  } catch (...) {
+    LOG_WARN("clipboard file port: clearFilePromise threw unknown exception");
+  }
 }
 
 } // namespace deskflow::clipboard

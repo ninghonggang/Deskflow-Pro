@@ -17,7 +17,10 @@
 
 #ifdef Q_OS_WIN
 #include "arch/win32/ArchMiscWindows.h"
+#include "platform/MSWindowsComputer.h"
 #include "platform/MSWindowsProcess.h"
+#elif defined(Q_OS_MACOS)
+#include "platform/OSXComputer.h"
 #endif
 
 namespace deskflow {
@@ -95,7 +98,18 @@ Computer::~Computer()
     }
   }
 
+#if defined(Q_OS_MACOS)
+  if (auto *osx = dynamic_cast<OSXComputer *>(m_computer)) {
+    osx->detachFileClipAdapter();
+  }
+#elif defined(Q_OS_WIN)
+  if (auto *win = dynamic_cast<MSWindowsComputer *>(m_computer)) {
+    win->detachFileClipAdapter();
+  }
+#endif
+  m_fileClipPort.reset();
   delete m_computer;
+  m_computer = nullptr;
   LOG_DEBUG("closed display");
 }
 

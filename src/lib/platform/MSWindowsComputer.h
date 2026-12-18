@@ -40,6 +40,7 @@ public:
   ~MSWindowsComputer() override;
 
   void attachFileClipAdapter(deskflow::clipboard::MSWindowsClipboardFileAdapter *adapter);
+  void detachFileClipAdapter();
 
   //! @name manipulators
   //@{

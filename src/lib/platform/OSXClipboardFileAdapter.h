@@ -48,9 +48,9 @@ public:
   //! Called from clipboard poll before ClipboardGrabbed. Returns false to stop processing this poll.
   bool advancePollPhase(int64_t changeCount);
 
-  static bool fulfillPendingPasteForEventTap();
+  bool fulfillPendingPasteForEventTap();
 
-  static bool hasPendingPasteOffer();
+  bool hasPendingPasteOffer() const;
 
   Phase phase() const
   {
@@ -75,7 +75,7 @@ private:
   std::function<std::vector<std::string>(ClipboardID)> m_pathProvider;
 
   struct PromiseContext;
-  static PromiseContext *s_promiseContext;
+  std::unique_ptr<PromiseContext> m_promiseContext;
 };
 
 //! Factory for static clipboard module (keeps AppKit out of deskflow/clipboard/*).

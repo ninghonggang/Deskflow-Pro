@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  */
 
+#include "base/Log.h"
 #include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/IClipboardFilePort.h"
 #include "deskflow/clipboard/PlatformClipboardModuleRegistry.h"
@@ -11,9 +12,11 @@
 
 #include <QtTest>
 
+#include <stdexcept>
+
 namespace deskflow::clipboard {
 
-class ThrowingFilePort final : public IClipboardFilePort
+class ThrowingGetFilePort final : public IClipboardFilePort
 {
 public:
   CapabilitySet capabilities() const override
@@ -23,16 +26,65 @@ public:
 
   bool getFilePaths(ClipboardID, std::vector<std::string> &) const override
   {
+    throw std::runtime_error("boom-get");
+  }
+
+  bool setFilePromise(const std::vector<std::string> &, FilePromiseFetch) override
+  {
+    return true;
+  }
+
+  void clearFilePromise() override
+  {
+  }
+};
+
+class ThrowingSetFilePort final : public IClipboardFilePort
+{
+public:
+  CapabilitySet capabilities() const override
+  {
+    return kPlatformFileRead | kPlatformFilePromise;
+  }
+
+  bool getFilePaths(ClipboardID, std::vector<std::string> &paths) const override
+  {
+    paths.clear();
     return false;
   }
 
   bool setFilePromise(const std::vector<std::string> &, FilePromiseFetch) override
   {
-    return false;
+    throw std::runtime_error("boom-set");
   }
 
   void clearFilePromise() override
   {
+  }
+};
+
+class ThrowingClearFilePort final : public IClipboardFilePort
+{
+public:
+  CapabilitySet capabilities() const override
+  {
+    return kPlatformFileRead | kPlatformFilePromise;
+  }
+
+  bool getFilePaths(ClipboardID, std::vector<std::string> &paths) const override
+  {
+    paths.clear();
+    return false;
+  }
+
+  bool setFilePromise(const std::vector<std::string> &, FilePromiseFetch) override
+  {
+    return true;
+  }
+
+  void clearFilePromise() override
+  {
+    throw std::runtime_error("boom-clear");
   }
 };
 
@@ -43,6 +95,11 @@ class ClipboardModuleRegistryTests : public QObject
   Q_OBJECT
 
 private Q_SLOTS:
+  void initTestCase()
+  {
+    m_log.setFilter(LogLevel::Level::Error);
+  }
+
   void builtinModulesRegisterAndSelect()
   {
     deskflow::clipboard::registerBuiltinClipboardModules();
@@ -58,14 +115,34 @@ private Q_SLOTS:
 #endif
   }
 
-  void safePortSurvivesFailingInner()
+  void safePortCatchesThrowingGetFilePaths()
   {
-    auto inner = std::make_unique<deskflow::clipboard::ThrowingFilePort>();
-    auto safe = std::make_unique<deskflow::clipboard::SafeClipboardFilePort>(std::move(inner));
-    QVERIFY(safe != nullptr);
+    auto safe = std::make_unique<deskflow::clipboard::SafeClipboardFilePort>(
+        std::make_unique<deskflow::clipboard::ThrowingGetFilePort>()
+    );
+    std::vector<std::string> paths;
+    QVERIFY(!safe->getFilePaths(0, paths));
+    QVERIFY(paths.empty());
+  }
+
+  void safePortCatchesThrowingSetFilePromise()
+  {
+    auto safe = std::make_unique<deskflow::clipboard::SafeClipboardFilePort>(
+        std::make_unique<deskflow::clipboard::ThrowingSetFilePort>()
+    );
     QVERIFY(!safe->setFilePromise({"x"}, [](int) { return std::vector<std::string>{}; }));
+  }
+
+  void safePortCatchesThrowingClearFilePromise()
+  {
+    auto safe = std::make_unique<deskflow::clipboard::SafeClipboardFilePort>(
+        std::make_unique<deskflow::clipboard::ThrowingClearFilePort>()
+    );
     safe->clearFilePromise();
   }
+
+private:
+  Log m_log;
 };
 
 QTEST_MAIN(ClipboardModuleRegistryTests)
