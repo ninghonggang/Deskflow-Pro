@@ -14,7 +14,7 @@
 | `IClipboardFilePort` | `deskflow/clipboard/` | as-built | `Computer::m_fileClipPort` | — |
 | `SafeClipboardFilePort` | `deskflow/clipboard/` | partial | 包装已有；异常边界 WP-3 | WP-3 |
 | `PlatformClipboardModuleRegistry` | `deskflow/clipboard/` | as-built | 工厂返回 `OSX`/`Win` 真适配器（WP-2） | — |
-| `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | `syncLazyFileClipboard`；非唯一 Server 入口 | WP-4 |
+| `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | WP-4b：Server 文件剪贴板用例已迁入；**状态仍在 `Server`**；`IClipboardHost` 为过渡胖宿主（后续按用例拆分 + 状态收进聚合）；`ServerClipboardSlot` 为引用视图，调用期间不得使 slot 失效 | WP-4b |
 | `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
 | `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |
 | `INonFileClipboardSync` | — | removed (WP-1) | 语义在 `IClipboard` + Proxy | — |
@@ -54,12 +54,11 @@
 
 ---
 
-## 4. Server / GUI 豁免（临时）
+## 4. Server / GUI / 平台适配豁免（临时）
 
 | 项 | 位置 | 原因 | 移除 WP |
 |----|------|------|---------|
-| `Server.cpp` 平台宏 / 剪贴板分支 | `server/Server.cpp` | 待 Orchestrator 扩权 | WP-4 |
-| `Client.cpp` lazy 写 | `client/Client.cpp` | 见 §2 | WP-1 |
+| Server 平台启动策略实现 | `server/DefaultPlatformStartupPolicy.*`、`server/LibPortalPlatformStartupPolicy.*`、`server/ServerPlatformStartupDefaults.cpp` | 实现调用 `InputFilter` / `PrimaryClient`（`server` 类型）；`platform` 库不得反向依赖 `server`，故工厂与实现与 `Server` 同层；端口头 `IPlatformStartupPolicy` 在 `deskflow/platform/` | —（有意保留） |
 
 `tools/ai/arch-lint.allowlist`（WP-1 创建）：精确路径 + 原因；WP-5 结束 mesh 领域条数为 0。
 
@@ -71,3 +70,6 @@
 |------|------|
 | 2026-12-18 | 初版（WP-0）；登记 dead 接口与 lazy 豁免表 |
 | 2026-12-18 | WP-1：删三个死端口；lazy 原子迁入 `ClipboardOrchestrator`；`arch-lint.sh` |
+| 2026-12-18 | WP-4a：`IPlatformEventPump` / `IPlatformStartupPolicy` 注入 `Server` |
+| 2026-12-18 | WP-4a-followup：端口头迁 `deskflow/platform/`；`QtPlatformEventPump` 与 event-pump 工厂迁 `src/lib/platform/`；删除 `server/platform/` |
+| 2026-12-18 | WP-4b：`IClipboardHost` + `ServerClipboardHost`；Server 文件剪贴板用例迁入 `ClipboardOrchestrator` |
