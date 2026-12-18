@@ -32,6 +32,9 @@ public:
   static void stopOutbound(deskflow::gui::MeshOutboundProcess &outbound);
   /** After peer host changes, force outbound to restart on next startOutboundIfNeeded. */
   static void invalidateOutboundLaunchCache();
+
+  //! Ensures outbound client process is running toward the planned peer (re-dial after drop).
+  static void ensureOutboundRunning(deskflow::gui::CoreProcess &primaryCore, deskflow::gui::MeshOutboundProcess &outbound);
 };
 
 } // namespace deskflow::gui::usecases

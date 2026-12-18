@@ -107,6 +107,7 @@ void MeshOutboundProcess::attachProcess(QProcess *process)
       m_process = nullptr;
     }
     process->deleteLater();
+    Q_EMIT processEnded(exitCode);
   });
 }
 

@@ -7,20 +7,19 @@
 #include "CoreIpc.h"
 
 #include "CoreIpcServer.h"
+#include "base/Log.h"
 
 #include <QElapsedTimer>
-#include <atomic>
 #include <QMetaEnum>
 #include <QMutex>
 #include <QMutexLocker>
 
 #include <algorithm>
+#include <atomic>
 
 namespace {
 
-std::atomic<MeshOutboundPeerIpcHandler> g_meshOutboundPeerHandler{nullptr};
-std::atomic<bool> g_meshOutboundPeerPending{false};
-std::atomic<bool> g_meshOutboundPeerPendingValid{false};
+std::atomic<bool> g_meshOutboundPeerConnected{false};
 
 struct ProgressThrottle
 {
@@ -36,20 +35,16 @@ ProgressThrottle &progressThrottle()
 
 } // namespace
 
-void ipcSetMeshOutboundPeerHandler(MeshOutboundPeerIpcHandler handler)
+bool ipcMeshOutboundPeerConnectedForArbitration()
 {
-  g_meshOutboundPeerHandler.store(handler);
-  if (handler != nullptr && g_meshOutboundPeerPendingValid.load()) {
-    handler(g_meshOutboundPeerPending.load());
-  }
+  return g_meshOutboundPeerConnected.load(std::memory_order_acquire);
 }
 
 void ipcNotifyMeshOutboundPeerConnected(bool connected)
 {
-  g_meshOutboundPeerPending.store(connected);
-  g_meshOutboundPeerPendingValid.store(true);
-  if (MeshOutboundPeerIpcHandler handler = g_meshOutboundPeerHandler.load()) {
-    handler(connected);
+  const bool previous = g_meshOutboundPeerConnected.exchange(connected, std::memory_order_acq_rel);
+  if (previous != connected) {
+    LOG_INFO("mesh outbound peer %s (D-01 input arbitration)", connected ? "connected" : "disconnected");
   }
 }
 

@@ -15,16 +15,25 @@ if [ -n "${DESKFLOW_WIN_HOST:-}" ]; then
   SRC="env DESKFLOW_WIN_HOST"
 else
   HOST=""
-  PID="$(pgrep -f 'deskflow-core server' 2>/dev/null | head -1 || true)"
-  if [ -n "$PID" ]; then
-    HOST="$(lsof -nP -p "$PID" -a -iTCP 2>/dev/null \
-      | sed -n 's/.*->\([0-9][0-9.]*\):[0-9]* (ESTABLISHED).*/\1/p' \
-      | head -1)"
-    [ -n "$HOST" ] && SRC="lsof pid=$PID ESTABLISHED peer"
+  # Any deskflow 24800 session: inbound client or mesh-outbound dial to peer :24800.
+  if [ -z "$HOST" ]; then
+    HOST="$(lsof -nP -iTCP:24800 -sTCP:ESTABLISHED 2>/dev/null \
+      | sed -n 's/.*->\([0-9][0-9.]*\):24800.*/\1/p' \
+      | grep -v '^127\.' | head -1)"
+    [ -n "$HOST" ] && SRC="lsof :24800 ESTABLISHED peer"
   fi
   if [ -z "$HOST" ]; then
-    HOST="192.168.0.51"
-    SRC="fallback default (no DESKFLOW_WIN_HOST, no live deskflow peer)"
+    PID="$(pgrep -f 'deskflow-core server' 2>/dev/null | head -1 || true)"
+    if [ -n "$PID" ]; then
+      HOST="$(lsof -nP -p "$PID" -a -iTCP 2>/dev/null \
+        | sed -n 's/.*->\([0-9][0-9.]*\):[0-9]* (ESTABLISHED).*/\1/p' \
+        | grep -v '^127\.' | head -1)"
+      [ -n "$HOST" ] && SRC="lsof server pid=$PID ESTABLISHED peer"
+    fi
+  fi
+  if [ -z "$HOST" ]; then
+    HOST="192.168.0.19"
+    SRC="fallback default (set DESKFLOW_WIN_HOST or establish :24800 mesh)"
   fi
 fi
 

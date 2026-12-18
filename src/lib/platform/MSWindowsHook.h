@@ -67,6 +67,9 @@ public:
   //! Copy the hook's physical key state; false until it has observed an event.
   static bool getPhysicalKeyState(BYTE keys[kVirtualKeyCount]);
 
+  //! Next relayed primary mouse move was LLMHF_INJECTED (mesh-outbound / SendInput).
+  static bool takeRelayedMouseMoveInjected();
+
   static EHookResult install();
 
   static int uninstall();

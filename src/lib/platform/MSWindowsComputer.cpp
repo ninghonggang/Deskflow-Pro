@@ -1552,8 +1552,10 @@ bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my)
   saveMousePosition(mx, my);
 
   if (m_isOnComputer) {
-    // motion on primary computer
-    sendEvent(EventTypes::PrimaryComputerMotionOnPrimary, MotionInfo::alloc(m_xCursor, m_yCursor));
+    const bool fromInjected = MSWindowsHook::takeRelayedMouseMoveInjected();
+    sendEvent(
+        EventTypes::PrimaryComputerMotionOnPrimary, MotionInfo::alloc(m_xCursor, m_yCursor, fromInjected)
+    );
   } else {
     // the motion is on the secondary computer, so we warp mouse back to
     // center on the server computer. if we don't do this, then the mouse

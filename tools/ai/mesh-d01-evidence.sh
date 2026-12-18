@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # D-01 symmetric mesh evidence bundle (Mac local + optional Win via SSH).
-# Does not require manual mouse testing; summarizes ports, PIDs, versions, switch/reclaim alignment.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LOG="${MAC_CORE_LOG:-$HOME/deskflow.log}"
 WINDOW_SEC="${MESH_D01_WINDOW_SEC:-120}"
 
-echo "=== D-01 evidence $(date -Iseconds) ==="
+if date -v-1S +%Y-%m-%dT%H:%M:%S >/dev/null 2>&1; then
+  CUTOFF="$(date -v-"${WINDOW_SEC}"S +%Y-%m-%dT%H:%M:%S)"
+else
+  CUTOFF="$(date -d "@$(($(date +%s) - WINDOW_SEC))" +%Y-%m-%dT%H:%M:%S)"
+fi
+
+echo "=== D-01 evidence $(date -Iseconds 2>/dev/null || date) ==="
 echo "Mac core log: $LOG"
+echo "window: last ${WINDOW_SEC}s, cutoff=$CUTOFF"
 echo ""
 
 echo "=== lsof TCP:24800 ==="
@@ -16,24 +22,43 @@ lsof -nP -iTCP:24800 2>/dev/null || echo "(no listeners)"
 
 echo ""
 echo "=== deskflow-core processes ==="
-ps aux | grep -E '[d]eskflow-core' || true
+pgrep -lf deskflow-core 2>/dev/null || echo "(none)"
 
 echo ""
 echo "=== core versions (ipc hello grep from log) ==="
 grep -E 'ipc (server|client) got hello|version:' "$LOG" 2>/dev/null | tail -n 8 || echo "(no version lines)"
 
 echo ""
-echo "=== switch / reclaim counts (last ${WINDOW_SEC}s) ==="
+echo "=== switch / reclaim / D-01 (last ${WINDOW_SEC}s, cutoff=$CUTOFF) ==="
 if [ -f "$LOG" ]; then
-  cutoff=$(date -v-"${WINDOW_SEC}"S "+%H:%M:%S" 2>/dev/null || date -d "@$(($(date +%s) - WINDOW_SEC))" "+%H:%M:%S")
-  awk -v cutoff="$cutoff" '
-    /switch from|reclaiming primary|mesh outbound peer/ {
-      if ($2 >= cutoff || cutoff == "") print
+  awk -v cutoff="$CUTOFF" '
+    function ts(line) {
+      if (substr(line, 1, 1) != "[") return ""
+      return substr(line, 2, 19)
     }
-  ' "$LOG" | tail -n 40 || true
-  echo "--- totals today ---"
-  grep -c 'reclaiming primary' "$LOG" 2>/dev/null || echo "reclaim: 0"
-  grep -c 'switch from' "$LOG" 2>/dev/null || echo "switch: 0"
+    /switch from|reclaiming primary|mesh outbound peer/ {
+      t = ts($0)
+      if (t != "" && t >= cutoff) print
+    }
+  ' "$LOG" | tail -n 50 || true
+  echo "--- counts in window ---"
+  reclaim_w=$(awk -v cutoff="$CUTOFF" '
+    function ts(line) {
+      if (substr(line, 1, 1) != "[") return ""
+      return substr(line, 2, 19)
+    }
+    /reclaiming primary/ && ts($0) >= cutoff { n++ }
+    END { print n+0 }
+  ' "$LOG")
+  switch_w=$(awk -v cutoff="$CUTOFF" '
+    function ts(line) {
+      if (substr(line, 1, 1) != "[") return ""
+      return substr(line, 2, 19)
+    }
+    /switch from/ && ts($0) >= cutoff { n++ }
+    END { print n+0 }
+  ' "$LOG")
+  echo "reclaim: $reclaim_w  switch: $switch_w"
 else
   echo "(missing log)"
 fi
@@ -55,6 +80,6 @@ Get-CimInstance Win32_Process -Filter "Name=''deskflow-core.exe''" |
     "powershell -NoProfile -NonInteractive -OutputFormat Text -EncodedCommand $ENC" 2>/dev/null || echo "(ssh failed)"
 
   echo ""
-  echo "=== Win log slice (switch/reclaim) ==="
-  bash "$ROOT/tools/ai/logs.sh" --grep 'switch from|reclaiming primary' -n 25 || true
+  echo "=== Win log slice (switch/reclaim/D-01) ==="
+  bash "$ROOT/tools/ai/logs.sh" --grep 'switch from|reclaiming primary|D-01 input arbitration' -n 30 || true
 fi

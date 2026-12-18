@@ -582,7 +582,35 @@ void MainWindow::connectSlots()
   connect(&m_meshOutbound, &MeshOutboundProcess::peerConnectionChanged, this, [this](bool connected) {
     m_coreProcess.syncMeshOutboundPeerState(connected);
     refreshProConnectionUi();
+    if (!connected && deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
+      QTimer::singleShot(12000, this, [this] {
+        if (!deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() || !m_coreProcess.isStarted()) {
+          return;
+        }
+        if (m_meshOutbound.isPeerConnected()) {
+          return;
+        }
+        if (m_meshOutbound.isRunning()) {
+          deskflow::gui::usecases::SymmetricMeshUseCase::stopOutbound(m_meshOutbound);
+        }
+        deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
+        deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
+      });
+    }
   });
+  connect(&m_meshOutbound, &MeshOutboundProcess::processEnded, this, [this](int exitCode) {
+    qInfo("mesh outbound: scheduling restart after exit %d", exitCode);
+    QTimer::singleShot(3000, this, [this] {
+      deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
+      deskflow::gui::usecases::SymmetricMeshUseCase::ensureOutboundRunning(m_coreProcess, m_meshOutbound);
+    });
+  });
+  auto *meshOutboundMaintain = new QTimer(this);
+  meshOutboundMaintain->setInterval(15000);
+  connect(meshOutboundMaintain, &QTimer::timeout, this, [this] {
+    deskflow::gui::usecases::SymmetricMeshUseCase::ensureOutboundRunning(m_coreProcess, m_meshOutbound);
+  });
+  meshOutboundMaintain->start();
   connect(&m_coreProcess, &CoreProcess::coreIpcConnected, this, [this] {
     m_coreProcess.syncMeshOutboundPeerState(m_meshOutbound.isPeerConnected());
   });

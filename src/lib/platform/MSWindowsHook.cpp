@@ -10,6 +10,7 @@
 #include "base/Log.h"
 #include "deskflow/DisplayException.h"
 
+#include <atomic>
 #include <cstring>
 #include <mutex>
 
@@ -44,6 +45,12 @@ static std::mutex g_keyStateMutex;
 static DWORD g_hookThread = 0;
 static bool g_fakeServerInput = false;
 static BOOL g_isPrimary = TRUE;
+static std::atomic<bool> g_relayedMouseMoveInjected{false};
+
+bool MSWindowsHook::takeRelayedMouseMoveInjected()
+{
+  return g_relayedMouseMoveInjected.exchange(false);
+}
 
 MSWindowsHook::~MSWindowsHook()
 {
@@ -518,7 +525,7 @@ static LRESULT CALLBACK keyboardLLHook(int code, WPARAM wParam, LPARAM lParam)
 // events very early.  the earlier the better.
 //
 
-static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data)
+static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, bool injected = false)
 {
   switch (wParam) {
   case WM_LBUTTONDOWN:
@@ -566,7 +573,7 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data)
   case WM_NCMOUSEMOVE:
   case WM_MOUSEMOVE:
     if (g_mode == kHOOK_RELAY_EVENTS) {
-      // relay and eat event
+      g_relayedMouseMoveInjected.store(injected);
       PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_MOVE, x, y);
       return true;
     } else if (g_mode == kHOOK_WATCH_JUMP_ZONE) {
@@ -611,7 +618,7 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data)
         inside = (y >= g_yComputer + g_hComputer - g_zoneSize);
       }
 
-      // relay the event
+      g_relayedMouseMoveInjected.store(injected);
       PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_MOVE, x, y);
 
       // if inside and not bogus then eat the event
@@ -638,8 +645,7 @@ static LRESULT CALLBACK mouseLLHook(int code, WPARAM wParam, LPARAM lParam)
     int32_t y = static_cast<int32_t>(info->pt.y);
     int32_t w = static_cast<int16_t>(HIWORD(info->mouseData));
 
-    // handle the message
-    if (mouseHookHandler(wParam, x, y, w)) {
+    if (mouseHookHandler(wParam, x, y, w, injected)) {
       return 1;
     }
   }

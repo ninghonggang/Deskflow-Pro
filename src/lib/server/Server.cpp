@@ -49,19 +49,6 @@ using namespace deskflow::server;
 
 namespace {
 
-Server *g_meshInputArbitrationServer = nullptr;
-
-void meshOutboundPeerIpcHandler(bool connected)
-{
-  if (g_meshInputArbitrationServer != nullptr) {
-    g_meshInputArbitrationServer->setMeshOutboundPeerConnected(connected);
-  }
-}
-
-} // namespace
-
-namespace {
-
 //! Reports a file transfer failure to the GUI (clipboardFailed = peer,direction,reason).
 void notifyClipboardFailed(const QString &peer, const char *direction, const char *reason)
 {
@@ -106,9 +93,6 @@ Server::Server(
   m_clipboardOrchestrator.registry().setLocalPrimaryCapabilities(
       deskflow::clipboard::PlatformClipboardModule::localFileCapabilities()
   );
-
-  g_meshInputArbitrationServer = this;
-  ipcSetMeshOutboundPeerHandler(meshOutboundPeerIpcHandler);
 
   std::string primaryName = getName(primaryClient);
 
@@ -200,10 +184,6 @@ Server::Server(
 
 Server::~Server()
 {
-  if (g_meshInputArbitrationServer == this) {
-    g_meshInputArbitrationServer = nullptr;
-    ipcSetMeshOutboundPeerHandler(nullptr);
-  }
   // remove event handlers and timers
   using enum EventTypes;
   m_events->removeHandler(KeyStateKeyDown, m_inputFilter);
@@ -1823,18 +1803,9 @@ void Server::onKeyRepeat(KeyID id, KeyModifierMask mask, int32_t count, KeyButto
   m_active->keyRepeat(id, mask, count, button, lang);
 }
 
-void Server::setMeshOutboundPeerConnected(bool connected)
-{
-  const bool was = m_meshOutboundPeerConnected.exchange(connected);
-  if (was == connected) {
-    return;
-  }
-  LOG_INFO("mesh outbound peer %s (D-01 input arbitration)", connected ? "connected" : "disconnected");
-}
-
 bool Server::shouldSuppressMeshBorderSwitch() const
 {
-  return m_meshOutboundPeerConnected.load() && m_sinceLastComputerSwitch.isValid() &&
+  return ipcMeshOutboundPeerConnectedForArbitration() && m_sinceLastComputerSwitch.isValid() &&
          m_sinceLastComputerSwitch.elapsed() < kMeshBorderSwitchGraceMs;
 }
 
@@ -1869,7 +1840,7 @@ bool Server::shouldReclaimPrimaryFromLocalInput(
   if (!localPhysical) {
     return false;
   }
-  if (m_meshOutboundPeerConnected.load()) {
+  if (ipcMeshOutboundPeerConnectedForArbitration()) {
     return false;
   }
   if (m_sinceLastComputerSwitch.isValid() &&

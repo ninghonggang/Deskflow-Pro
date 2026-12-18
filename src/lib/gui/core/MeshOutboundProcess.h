@@ -25,6 +25,8 @@ public:
 Q_SIGNALS:
   void logLine(const QString &line);
   void peerConnectionChanged(bool connected);
+  //! Outbound deskflow-core process stopped (crash, kill, or handshake giving up).
+  void processEnded(int exitCode);
 
 private:
   void attachProcess(QProcess *process);

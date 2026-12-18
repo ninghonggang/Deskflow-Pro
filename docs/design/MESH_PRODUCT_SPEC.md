@@ -224,7 +224,8 @@ ILayoutStore    { layouts(), upsert(), remove(), applyAuthorityLayout() }
 
 | 规则 | 实现要点 |
 |------|----------|
-| **A·入站 reclaim** | 本机 mesh-outbound 与对端 **已连接** 时，GUI 经 core IPC（`meshOutboundPeer=1`）通知 primary server：**禁止 reclaim**（不单靠加大 12px / 600ms 防抖）。 |
+| **A·入站 reclaim** | 本机 mesh-outbound 与对端 **已连接** 时，GUI 经 core IPC（`meshOutboundPeer=1`）更新进程内 atomic；primary server 在事件线程 **读取** 该标志后 **禁止 reclaim**（不单靠加大 12px / 600ms 防抖）。primary core 重启后标志为 false，直到 `coreIpcConnected` 时 GUI 按 `isPeerConnected()` **重发**。 |
+| **A·Win 注入** | `LLMHF_INJECTED` 经 hook 传入 `MotionInfo.m_fromInjected`，与 mesh 标志双保险。 |
 | **A·注入辨识** | reclaim 仅响应 **本地物理** 事件：macOS `CGEventSourceUnixProcessID`≠本进程；Windows 侧同机注入在过渡期由 outbound 连接态与 hook 纪律兜底。 |
 | **边界稳定** | 切换后短窗（`kMeshBorderSwitchGraceMs`）内抑制对端边界立即回跳；reclaim 回本机时 **nudge** 光标离开 jump zone，避免落点贴在右缘（如 3711）触发下一帧越界。 |
 | **剪贴板（同源）** | 仅 server core 抓取/广播本机剪贴板；outbound 不得与本机 server 争抢同一剪贴板所有权（后续：关闭 outbound 侧 grab 或忽略其本地变更）。 |

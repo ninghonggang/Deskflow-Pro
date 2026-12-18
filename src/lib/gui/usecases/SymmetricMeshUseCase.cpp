@@ -59,7 +59,6 @@ void copySecurityAndIdentity(QSettings &dest, const QSettings &src)
     if (key.startsWith(QStringLiteral("security/")) || key.startsWith(QStringLiteral("core/computerName")) ||
         key.startsWith(QStringLiteral("core/useHooks")) || key.startsWith(QStringLiteral("core/display")) ||
         (key.startsWith(QStringLiteral("client/")) && key != QStringLiteral("client/autoServerDiscovery")) ||
-        key.startsWith(QStringLiteral("server/enableClipboard")) ||
         key.startsWith(QStringLiteral("pairing/groupKey"))) {
       dest.setValue(key, src.value(key));
     }
@@ -141,6 +140,8 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
   outbound.setValue(Settings::Client::RemoteHost, peerHost);
   // Always dial the planned peer host; LAN discovery can match this machine's own :24800 listener.
   outbound.setValue(Settings::Client::AutoServerDiscovery, false);
+  // D-01: mesh-outbound must not grab/sync local clipboard (primary server owns it).
+  outbound.setValue(Settings::Server::EnableClipboard, false);
   outbound.sync();
   syncMeshOutboundTlsFiles(path);
 
@@ -187,6 +188,22 @@ void SymmetricMeshUseCase::invalidateOutboundLaunchCache()
 {
   s_lastOutboundSettingsPath.clear();
   s_lastOutboundPeerHost.clear();
+}
+
+void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore, MeshOutboundProcess &outbound)
+{
+  if (!isEnabled() || primaryCore.mode() != Settings::CoreMode::Server || !primaryCore.isStarted()) {
+    return;
+  }
+  const auto plan = currentPlan();
+  if (!plan.listenOnDefaultPort || plan.outboundLinks.isEmpty()) {
+    return;
+  }
+  if (outbound.isRunning()) {
+    return;
+  }
+  invalidateOutboundLaunchCache();
+  startOutboundIfNeeded(primaryCore, outbound);
 }
 
 } // namespace deskflow::gui::usecases

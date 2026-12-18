@@ -22,7 +22,6 @@
 #include "server/Config.h"
 #include "server/ServerClipboardHost.h"
 
-#include <atomic>
 #include <chrono>
 #include <climits>
 #include <condition_variable>
@@ -199,9 +198,6 @@ public:
   {
     m_clientListener = p;
   }
-
-  //! Symmetric mesh D-01: GUI reports mesh-outbound peer session (reclaim / border arbitration).
-  void setMeshOutboundPeerConnected(bool connected);
 
   //@}
   //! @name accessors
@@ -581,5 +577,4 @@ private:
   static constexpr int32_t kReclaimPrimaryMinMotion = 12;
   static constexpr qint64 kMeshBorderSwitchGraceMs = 200;
 
-  std::atomic<bool> m_meshOutboundPeerConnected{false};
 };

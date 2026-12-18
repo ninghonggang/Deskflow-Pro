@@ -10,9 +10,8 @@
 
 #include <QString>
 
-using MeshOutboundPeerIpcHandler = void (*)(bool connected);
-
-void ipcSetMeshOutboundPeerHandler(MeshOutboundPeerIpcHandler handler);
+//! D-01: symmetric mesh outbound peer session (read from Server event thread).
+bool ipcMeshOutboundPeerConnectedForArbitration();
 void ipcNotifyMeshOutboundPeerConnected(bool connected);
 
 void ipcSendToClient(const QString &command, const QString &args = "");
