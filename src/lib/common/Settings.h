@@ -115,6 +115,9 @@ public:
     inline static const auto LastPeerStableId = QStringLiteral("pairing/lastPeerStableId");
     inline static const auto MeshAuthorityLayoutJson = QStringLiteral("pairing/meshAuthorityLayoutJson");
     inline static const auto MeshLayoutRevision = QStringLiteral("pairing/meshLayoutRevision");
+    inline static const auto MeshLayoutModifiedAtUtcMs = QStringLiteral("pairing/meshLayoutModifiedAtUtcMs");
+    /** 0 = default, 1 = manual (see LayoutEditSource). */
+    inline static const auto MeshLayoutEditSource = QStringLiteral("pairing/meshLayoutEditSource");
   };
   struct Server
   {
@@ -348,6 +351,8 @@ private:
     , Pairing::LastPeerStableId
     , Pairing::MeshAuthorityLayoutJson
     , Pairing::MeshLayoutRevision
+    , Pairing::MeshLayoutModifiedAtUtcMs
+    , Pairing::MeshLayoutEditSource
     , Server::ClipboardSizeLimit
     , Server::DefaultLockToComputerState
     , Server::DisableLockToComputer

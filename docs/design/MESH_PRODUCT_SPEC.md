@@ -181,6 +181,18 @@ ILayoutStore    { layouts(), upsert(), remove(), applyAuthorityLayout() }
 
 **运行时分工**：键鼠跨机仍走 **每台电脑一个 barrier client**；同机多屏由 **server 别名 + OS 虚拟桌面** 完成，无需为扩展屏再开 mesh-outbound。
 
+#### 5.2.2 布局同步与冲突（冻结 · 2026-12-18）
+
+`ScreenLayout` 携带 **`revision`**、**`modifiedAtUtcMs`**、**`editSource`**（`Default` | `Manual`）。组网连接后通过 **DLRV**（服务器→客户端）与 **LOFR**（客户端回推更优记录）使两端在合并后持有**相同**修订号与时间戳。
+
+| 场景 | 赢家 |
+|------|------|
+| 一端 `Manual`、一端 `Default` | **Manual** |
+| 两端均 `Manual` | **`modifiedAtUtcMs` 更大**（同则 `revision` 更大） |
+| 两端均 `Default` | **`revision` 更大**（同则 `modifiedAtUtcMs` 更大） |
+
+**实现**：`MeshLayoutSyncPolicy`、`MeshLayoutSyncApply`；连接时 `publishLayoutRevisionToPeer` 交换本地缓存；用户「应用」布局记为 `Manual` 并 bump revision。
+
 **实现分层**：
 
 | 层 | 职责 |

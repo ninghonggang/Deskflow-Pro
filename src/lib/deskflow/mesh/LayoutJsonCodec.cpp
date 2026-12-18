@@ -20,6 +20,9 @@ ScreenLayout layoutFromJson(const QJsonObject &obj)
   layout.displayName = obj.value(QStringLiteral("displayName")).toString();
   layout.authorityStableId = obj.value(QStringLiteral("authorityStableId")).toString();
   layout.revision = static_cast<quint64>(obj.value(QStringLiteral("revision")).toDouble());
+  layout.modifiedAtUtcMs = static_cast<quint64>(obj.value(QStringLiteral("modifiedAtUtcMs")).toDouble());
+  layout.editSource = obj.value(QStringLiteral("editSource")).toInt() == 1 ? LayoutEditSource::Manual
+                                                                          : LayoutEditSource::Default;
 
   const auto placements = obj.value(QStringLiteral("placements")).toArray();
   for (const auto &item : placements) {
@@ -32,7 +35,7 @@ ScreenLayout layoutFromJson(const QJsonObject &obj)
                                                                   : ScreenPlacementKind::MeshComputer;
     placement.hostComputerName = p.value(QStringLiteral("hostComputerName")).toString();
     placement.primaryAxis = p.value(QStringLiteral("primaryAxis")).toInt() == 1 ? ScreenPrimaryAxis::Vertical
-                                                                                  : ScreenPrimaryAxis::Horizontal;
+                                                                               : ScreenPrimaryAxis::Horizontal;
     const auto rect = p.value(QStringLiteral("virtualRect")).toObject();
     placement.virtualRect = QRect(
         rect.value(QStringLiteral("x")).toInt(), rect.value(QStringLiteral("y")).toInt(),
@@ -50,6 +53,8 @@ QJsonObject layoutToJson(const ScreenLayout &layout)
   root.insert(QStringLiteral("displayName"), layout.displayName);
   root.insert(QStringLiteral("authorityStableId"), layout.authorityStableId);
   root.insert(QStringLiteral("revision"), static_cast<double>(layout.revision));
+  root.insert(QStringLiteral("modifiedAtUtcMs"), static_cast<double>(layout.modifiedAtUtcMs));
+  root.insert(QStringLiteral("editSource"), static_cast<int>(layout.editSource));
 
   QJsonArray placements;
   for (const auto &p : layout.placements) {

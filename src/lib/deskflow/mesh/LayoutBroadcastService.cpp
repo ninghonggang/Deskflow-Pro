@@ -41,4 +41,20 @@ void LayoutBroadcastService::writeLayoutPull(deskflow::IStream *stream, quint32 
   ProtocolUtil::writef(stream, kMsgCLayoutPull, requestedRevision);
 }
 
+void LayoutBroadcastService::writeLayoutOffer(deskflow::IStream *stream, const QString &jsonPayload)
+{
+  const std::string json = jsonPayload.toStdString();
+  ProtocolUtil::writef(stream, kMsgCLayoutOffer, &json);
+}
+
+bool LayoutBroadcastService::readLayoutOffer(deskflow::IStream *stream, QString &jsonPayloadOut)
+{
+  std::string json;
+  if (!ProtocolUtil::readf(stream, kMsgCLayoutOffer, &json)) {
+    return false;
+  }
+  jsonPayloadOut = QString::fromStdString(json);
+  return true;
+}
+
 } // namespace deskflow::mesh

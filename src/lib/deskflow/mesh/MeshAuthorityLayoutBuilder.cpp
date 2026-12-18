@@ -15,6 +15,8 @@
 
 #include <algorithm>
 
+#include <QDateTime>
+
 namespace deskflow::mesh {
 
 namespace {
@@ -89,6 +91,8 @@ ScreenLayout buildAuthorityLayoutFromEnvironment(quint64 revisionBumpFromStore)
   layout.authorityStableId = localMeshHostStableId();
   const auto storeRevision = SettingsLayoutStore().revision();
   layout.revision = std::max(storeRevision, revisionBumpFromStore) + 1;
+  layout.editSource = LayoutEditSource::Default;
+  layout.modifiedAtUtcMs = static_cast<quint64>(QDateTime::currentMSecsSinceEpoch());
 
   const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
   const auto identity = createScreenIdentity();

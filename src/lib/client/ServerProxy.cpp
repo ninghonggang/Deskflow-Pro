@@ -204,7 +204,7 @@ ServerProxy::ConnectionResult ServerProxy::parseHandshakeMessage(const uint8_t *
     quint64 revision = 0;
     QString json;
     if (deskflow::mesh::LayoutBroadcastService::readRevision(m_stream, revision, json)) {
-      deskflow::mesh::wire::applyLayoutJsonIfConfigured(json);
+      deskflow::mesh::wire::applyLayoutJsonIfConfigured(json, m_stream);
     }
   }
 
@@ -239,7 +239,7 @@ ServerProxy::ConnectionResult ServerProxy::parseMessage(const uint8_t *code)
     quint64 revision = 0;
     QString json;
     if (deskflow::mesh::LayoutBroadcastService::readRevision(m_stream, revision, json)) {
-      deskflow::mesh::wire::applyLayoutJsonIfConfigured(json);
+      deskflow::mesh::wire::applyLayoutJsonIfConfigured(json, m_stream);
     }
   }
 

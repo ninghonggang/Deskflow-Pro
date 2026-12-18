@@ -10,7 +10,7 @@
 #include "common/MeshWireHooks.h"
 #include "deskflow/mesh/LayoutBroadcastService.h"
 #include "deskflow/mesh/LayoutJsonCodec.h"
-#include "deskflow/mesh/MeshLayoutAuthority.h"
+#include "deskflow/mesh/MeshLayoutSyncApply.h"
 #include "deskflow/mesh/MeshPlanService.h"
 #include "deskflow/mesh/SettingsLayoutStore.h"
 #include "deskflow/ProtocolTypes.h"
@@ -44,17 +44,19 @@ void registerMeshClientWireHooks()
 {
   wire::setSendScreenCatalog(&sendLocalCatalog);
 
-  wire::setApplyLayoutJson([](const QString &json) {
-    const auto layout = LayoutJsonCodec::parse(json);
-    if (!layout.has_value()) {
-      return;
+  wire::setApplyLayoutJson([](const QString &json, deskflow::IStream *replyStream) {
+    const auto result = mergeIncomingLayoutJson(json, replyStream);
+    if (result.effectiveLayoutValid) {
+      LOG_INFO(
+          "mesh layout: DLRV merge decision %u effective revision %llu",
+          static_cast<unsigned>(result.decision),
+          static_cast<unsigned long long>(result.effectiveLayout.revision)
+      );
     }
-    SettingsLayoutStore().applyAuthorityLayout(*layout);
-    LOG_INFO("mesh layout: applied DLRV revision %llu", static_cast<unsigned long long>(layout->revision));
   });
 
   wire::setRequestLayoutPull([](deskflow::IStream *stream) {
-    if (!MeshPlanService::isMeshGroupConfigured() || isLocalLayoutAuthority()) {
+    if (!MeshPlanService::isMeshGroupConfigured()) {
       return;
     }
     LayoutBroadcastService::writeLayoutPull(stream, 0);

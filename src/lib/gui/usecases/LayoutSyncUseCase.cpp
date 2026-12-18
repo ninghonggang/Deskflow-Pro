@@ -20,6 +20,7 @@
 #include <QRegularExpression>
 #include <QScreen>
 #include <QSet>
+#include <QDateTime>
 #include <QSettings>
 #include <QStringList>
 
@@ -111,7 +112,9 @@ std::optional<deskflow::mesh::ScreenLayout> captureLayoutFromServerConfig(const 
       continue;
     }
     deskflow::mesh::ScreenPlacement placement;
+    placement.kind = deskflow::mesh::ScreenPlacementKind::MeshComputer;
     placement.screenName = computer.name();
+    placement.hostComputerName = computer.name();
     placement.isLocal = computer.isServer();
     const int col = i % gridWidth;
     const int row = i / gridWidth;
@@ -336,23 +339,43 @@ QString LayoutSyncUseCase::meshLayoutSyncStatusText()
   }
   deskflow::mesh::SettingsLayoutStore store;
   const quint64 revision = store.revision();
-  if (deskflow::mesh::isLocalLayoutAuthority()) {
-    return QObject::tr("本机为组内布局权威（可编辑）。当前修订 %1").arg(revision);
-  }
+  const auto layout = deskflow::mesh::SettingsLayoutStore().currentLayout();
+  const QString source =
+      layout.has_value() && layout->editSource == deskflow::mesh::LayoutEditSource::Manual
+      ? QObject::tr("手工")
+      : QObject::tr("默认");
+  const qint64 modifiedAt =
+      layout.has_value() ? static_cast<qint64>(layout->modifiedAtUtcMs) : 0;
+  const QString time =
+      modifiedAt > 0
+      ? QDateTime::fromMSecsSinceEpoch(modifiedAt).toString(QStringLiteral("yyyy-MM-dd hh:mm:ss"))
+      : QObject::tr("未知");
+
   if (revision == 0) {
-    return QObject::tr("等待布局权威同步…");
+    return QObject::tr("等待对端布局同步…");
   }
-  return QObject::tr("布局只读，已与权威同步（修订 %1）。").arg(revision);
+  return QObject::tr("布局修订 %1 · %2 · 更新于 %3（连接后两端版本与时间对齐）").arg(revision).arg(source).arg(time);
 }
 
 bool LayoutSyncUseCase::persistAuthorityLayoutFromServerConfig(const ServerConfig &config)
 {
-  if (!deskflow::mesh::isLocalLayoutAuthority()) {
+  if (!deskflow::mesh::MeshPlanService::isMeshGroupConfigured()) {
     return false;
   }
-  syncLocalExtendedDisplaysToGrid(const_cast<ServerConfig &>(config));
+  ServerConfig &mutableConfig = const_cast<ServerConfig &>(config);
+  syncLocalExtendedDisplaysToGrid(mutableConfig);
   deskflow::mesh::SettingsLayoutStore store;
-  const auto layout = deskflow::mesh::buildAuthorityLayoutFromEnvironment(store.revision());
+  deskflow::mesh::ScreenLayout layout;
+  if (const auto captured = captureLayoutFromServerConfig(mutableConfig)) {
+    layout = *captured;
+  } else {
+    layout = deskflow::mesh::buildAuthorityLayoutFromEnvironment(store.revision());
+  }
+  layout.editSource = deskflow::mesh::LayoutEditSource::Manual;
+  layout.modifiedAtUtcMs = static_cast<quint64>(QDateTime::currentMSecsSinceEpoch());
+  if (layout.revision <= store.revision()) {
+    layout.revision = store.revision() + 1;
+  }
   store.applyAuthorityLayout(layout);
   return true;
 }

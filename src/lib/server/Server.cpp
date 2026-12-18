@@ -359,7 +359,7 @@ void Server::adoptClient(BaseClientProxy *client)
 
   // Finish handshake (DSOP) before mesh DLRV so legacy clients do not abort in parseHandshakeMessage.
   sendOptions(client);
-  deskflow::mesh::publishLayoutRevisionIfAuthority(client, QString::fromStdString(getName(client)));
+  deskflow::mesh::publishLayoutRevisionToPeer(client, QString::fromStdString(getName(client)));
 
   // activate computer saver on new client if active on the primary computer
   if (m_activeSaver != nullptr) {

@@ -57,6 +57,7 @@ const char *const kMsgDScreenCatalog = "DSCA%2i";
 const char *const kMsgCScreenCatalogAck = "SCAK%1i";
 const char *const kMsgDLayoutRevision = "DLRV%4i%s";
 const char *const kMsgCLayoutPull = "LPUL%4i";
+const char *const kMsgCLayoutOffer = "LOFR%s";
 const char *const kMsgCInputSwitchHint = "INSW%s";
 const char *const kMsgDHostAppearance = "HAPP%1i";
 const char *const kMsgQInfo = "QINF";

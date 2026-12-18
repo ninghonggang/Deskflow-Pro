@@ -1207,6 +1207,12 @@ extern const char *const kMsgDLayoutRevision;
 extern const char *const kMsgCLayoutPull;
 
 /**
+ * @brief Client offers layout JSON for merge (mesh symmetric sync)
+ * **Code**: `"LOFR"` — UTF-8 JSON `ScreenLayout`
+ */
+extern const char *const kMsgCLayoutOffer;
+
+/**
  * @brief Optional explicit switch intent toward a screen name (mesh P1)
  * **Code**: `"INSW"` — UTF-8 target screen name
  */

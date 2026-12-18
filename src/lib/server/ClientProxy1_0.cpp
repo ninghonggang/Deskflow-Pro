@@ -15,6 +15,8 @@
 #include "deskflow/ProtocolUtil.h"
 #include "server/MeshLayoutRevisionPublisher.h"
 
+#include "deskflow/mesh/LayoutBroadcastService.h"
+
 #include "deskflow/mesh/IScreenIdentity.h"
 #include "deskflow/mesh/MeshAuthorityLayoutBuilder.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
@@ -213,6 +215,12 @@ bool ClientProxy1_0::parseMessage(const uint8_t *code)
     uint32_t requestedRevision = 0;
     if (ProtocolUtil::readf(getStream(), "%4i", &requestedRevision)) {
       deskflow::mesh::handleLayoutPullRequest(this, QString::fromStdString(getName()), requestedRevision);
+    }
+    return true;
+  } else if (memcmp(code, kMsgCLayoutOffer, 4) == 0) {
+    QString json;
+    if (deskflow::mesh::LayoutBroadcastService::readLayoutOffer(getStream(), json)) {
+      deskflow::mesh::handleLayoutOfferFromClient(this, QString::fromStdString(getName()), json);
     }
     return true;
   }

@@ -13,13 +13,13 @@ class IStream;
 
 namespace deskflow::mesh::wire {
 
-using ApplyLayoutJsonFn = void (*)(const QString &json);
+using ApplyLayoutJsonFn = void (*)(const QString &json, deskflow::IStream *replyStream);
 using RequestLayoutPullFn = void (*)(deskflow::IStream *stream);
 
 void setApplyLayoutJson(ApplyLayoutJsonFn handler);
 void setRequestLayoutPull(RequestLayoutPullFn handler);
 
-void applyLayoutJsonIfConfigured(const QString &json);
+void applyLayoutJsonIfConfigured(const QString &json, deskflow::IStream *replyStream = nullptr);
 void requestLayoutPullIfConfigured(deskflow::IStream *stream);
 
 } // namespace deskflow::mesh::wire

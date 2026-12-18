@@ -17,6 +17,14 @@ enum class ScreenPrimaryAxis : quint8
   Vertical = 1,
 };
 
+enum class LayoutEditSource : quint8
+{
+  /** Generated from monitors / bootstrap / auto-heal. */
+  Default = 0,
+  /** User changed screen layout grid and applied. */
+  Manual = 1,
+};
+
 enum class ScreenPlacementKind : quint8
 {
   /** Barrier client (one per Deskflow-installed computer in the group). */
@@ -47,6 +55,9 @@ struct ScreenLayout
   QVector<ScreenPlacement> placements;
   QString authorityStableId;
   quint64 revision = 0;
+  /** UTC epoch ms; used with editSource for pairwise conflict resolution. */
+  quint64 modifiedAtUtcMs = 0;
+  LayoutEditSource editSource = LayoutEditSource::Default;
 };
 
 } // namespace deskflow::mesh

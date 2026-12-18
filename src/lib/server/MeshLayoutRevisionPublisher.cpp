@@ -7,60 +7,84 @@
 
 #include "base/Log.h"
 #include "common/Settings.h"
-#include "deskflow/mesh/IScreenIdentity.h"
 #include "deskflow/mesh/LayoutBroadcastService.h"
 #include "deskflow/mesh/LayoutJsonCodec.h"
-#include "deskflow/mesh/MeshLayoutAuthority.h"
 #include "deskflow/mesh/MeshAuthorityLayoutBuilder.h"
+#include "deskflow/mesh/MeshLayoutSyncApply.h"
 #include "deskflow/mesh/SettingsLayoutStore.h"
-#include "platform/ScreenIdentityFactory.h"
 #include "server/BaseClientProxy.h"
+
+#include <QDateTime>
 
 namespace deskflow::mesh {
 
 namespace {
 
-ScreenLayout authorityLayoutForPublish(const QString &peerScreenName)
+ScreenLayout localLayoutForWire()
 {
-  (void)peerScreenName;
   SettingsLayoutStore store;
   if (const auto cached = store.currentLayout(); cached.has_value() && cached->revision > 0 &&
                           !cached->placements.isEmpty()) {
-    return *cached;
+    return normalizeWinner(*cached);
   }
   auto layout = buildAuthorityLayoutFromEnvironment(store.revision());
+  layout.editSource = LayoutEditSource::Default;
+  if (layout.modifiedAtUtcMs == 0) {
+    layout.modifiedAtUtcMs = static_cast<quint64>(QDateTime::currentMSecsSinceEpoch());
+  }
   store.applyAuthorityLayout(layout);
   return layout;
 }
 
-void sendRevision(BaseClientProxy *client, ScreenLayout layout)
+void sendRevision(BaseClientProxy *client, const ScreenLayout &layout)
 {
   const QString json = LayoutJsonCodec::serialize(layout);
   if (client == nullptr || client->getStream() == nullptr) {
     return;
   }
   LayoutBroadcastService::writeRevision(client->getStream(), layout, json);
-  LOG_INFO("mesh layout: sent DLRV revision %llu to \"%s\"", static_cast<unsigned long long>(layout.revision),
-           client->getName().c_str());
+  LOG_INFO("mesh layout: sent DLRV revision %llu to \"%s\" (%s)", static_cast<unsigned long long>(layout.revision),
+           client->getName().c_str(), layout.editSource == LayoutEditSource::Manual ? "manual" : "default");
 }
 
 } // namespace
 
-void publishLayoutRevisionIfAuthority(BaseClientProxy *client, const QString &peerScreenName)
+void publishLayoutRevisionToPeer(BaseClientProxy *client, const QString &peerScreenName)
 {
-  if (!isLocalLayoutAuthority() || client == nullptr) {
+  (void)peerScreenName;
+  if (client == nullptr) {
     return;
   }
-  sendRevision(client, authorityLayoutForPublish(peerScreenName));
+  sendRevision(client, localLayoutForWire());
+}
+
+void publishLayoutRevisionIfAuthority(BaseClientProxy *client, const QString &peerScreenName)
+{
+  publishLayoutRevisionToPeer(client, peerScreenName);
 }
 
 bool handleLayoutPullRequest(BaseClientProxy *client, const QString &peerScreenName, uint32_t requestedRevision)
 {
   (void)requestedRevision;
-  if (!isLocalLayoutAuthority() || client == nullptr) {
+  if (client == nullptr) {
     return false;
   }
-  sendRevision(client, authorityLayoutForPublish(peerScreenName));
+  sendRevision(client, localLayoutForWire());
+  (void)peerScreenName;
+  return true;
+}
+
+bool handleLayoutOfferFromClient(BaseClientProxy *client, const QString &peerScreenName, const QString &json)
+{
+  (void)peerScreenName;
+  if (client == nullptr) {
+    return false;
+  }
+  const auto merge = mergeIncomingLayoutJson(json, nullptr);
+  if (!merge.effectiveLayoutValid) {
+    return false;
+  }
+  sendRevision(client, merge.effectiveLayout);
   return true;
 }
 

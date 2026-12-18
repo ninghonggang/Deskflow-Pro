@@ -23,9 +23,7 @@ bool ScreenLayoutUseCase::open(QWidget *parent, ServerConfig &config, CoreProces
   if (SymmetricMeshUseCase::isEnabled()) {
     LayoutSyncUseCase::reloadAuthorityLayoutFromSettings(config);
   }
-  const bool mayEditGrid =
-      !SymmetricMeshUseCase::isEnabled() || deskflow::mesh::isLocalLayoutAuthority();
-  if (mayEditGrid) {
+  if (SymmetricMeshUseCase::isEnabled()) {
     LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(config);
   }
 
@@ -34,8 +32,7 @@ bool ScreenLayoutUseCase::open(QWidget *parent, ServerConfig &config, CoreProces
   ScreenLayoutPresentation::apply(dialog);
   ScreenLayoutPresentation::applyMonitorHints(dialog, config);
   if (SymmetricMeshUseCase::isEnabled()) {
-    const bool readOnly = !deskflow::mesh::isLocalLayoutAuthority();
-    dialog.setScreenGridReadOnly(readOnly);
+    dialog.setScreenGridReadOnly(false);
     const auto syncHint = LayoutSyncUseCase::meshLayoutSyncStatusText();
     if (!syncHint.isEmpty()) {
       dialog.message(syncHint + (message.isEmpty() ? QString() : QStringLiteral("\n\n") + message));

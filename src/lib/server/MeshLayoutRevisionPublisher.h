@@ -13,7 +13,9 @@ class BaseClientProxy;
 
 namespace deskflow::mesh {
 
+void publishLayoutRevisionToPeer(BaseClientProxy *client, const QString &peerScreenName);
 void publishLayoutRevisionIfAuthority(BaseClientProxy *client, const QString &peerScreenName);
 bool handleLayoutPullRequest(BaseClientProxy *client, const QString &peerScreenName, uint32_t requestedRevision);
+bool handleLayoutOfferFromClient(BaseClientProxy *client, const QString &peerScreenName, const QString &json);
 
 } // namespace deskflow::mesh

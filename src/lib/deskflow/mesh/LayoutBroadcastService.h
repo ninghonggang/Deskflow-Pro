@@ -21,6 +21,8 @@ public:
       deskflow::IStream *stream, quint64 &revisionOut, QString &jsonPayloadOut
   );
   static void writeLayoutPull(deskflow::IStream *stream, quint32 requestedRevision);
+  static void writeLayoutOffer(deskflow::IStream *stream, const QString &jsonPayload);
+  [[nodiscard]] static bool readLayoutOffer(deskflow::IStream *stream, QString &jsonPayloadOut);
 };
 
 } // namespace deskflow::mesh

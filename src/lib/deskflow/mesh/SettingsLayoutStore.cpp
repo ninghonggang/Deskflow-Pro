@@ -26,6 +26,9 @@ void SettingsLayoutStore::applyAuthorityLayout(const ScreenLayout &layout)
   const QString json = LayoutJsonCodec::serialize(layout);
   Settings::setValue(Settings::Pairing::MeshAuthorityLayoutJson, json);
   Settings::setValue(Settings::Pairing::MeshLayoutRevision, QString::number(layout.revision));
+  Settings::setValue(Settings::Pairing::MeshLayoutModifiedAtUtcMs, QString::number(layout.modifiedAtUtcMs));
+  Settings::setValue(Settings::Pairing::MeshLayoutEditSource,
+                     QString::number(static_cast<int>(layout.editSource)));
   Settings::save();
   notifyMeshAuthorityLayoutChanged(layout.revision, json);
 }
@@ -34,6 +37,8 @@ void SettingsLayoutStore::clear()
 {
   Settings::setValue(Settings::Pairing::MeshAuthorityLayoutJson, QString());
   Settings::setValue(Settings::Pairing::MeshLayoutRevision, QStringLiteral("0"));
+  Settings::setValue(Settings::Pairing::MeshLayoutModifiedAtUtcMs, QStringLiteral("0"));
+  Settings::setValue(Settings::Pairing::MeshLayoutEditSource, QStringLiteral("0"));
 }
 
 } // namespace deskflow::mesh

@@ -26,10 +26,10 @@ void setRequestLayoutPull(RequestLayoutPullFn handler)
   g_requestLayoutPull = handler;
 }
 
-void applyLayoutJsonIfConfigured(const QString &json)
+void applyLayoutJsonIfConfigured(const QString &json, deskflow::IStream *replyStream)
 {
   if (g_applyLayoutJson) {
-    g_applyLayoutJson(json);
+    g_applyLayoutJson(json, replyStream);
   }
 }
 

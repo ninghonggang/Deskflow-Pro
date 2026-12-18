@@ -30,6 +30,14 @@ create_test(
 )
 
 create_test(
+  NAME MeshLayoutSyncPolicyTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE MeshLayoutSyncPolicyTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME Barrier19PeerHandshakeTests
   DEPENDS app
   LIBS arch base io ${extra_libs}
