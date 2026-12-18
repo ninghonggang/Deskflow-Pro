@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  */
 
+#include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/IClipboardFilePort.h"
 #include "deskflow/clipboard/PlatformClipboardModuleRegistry.h"
 #include "deskflow/clipboard/SafeClipboardFilePort.h"
@@ -49,6 +50,12 @@ private Q_SLOTS:
     QVERIFY(registry.activeModule() != nullptr);
     const auto port = registry.createSafeFilePort(nullptr);
     QVERIFY(port != nullptr);
+#if defined(__APPLE__) || defined(WIN32)
+    QVERIFY(registry.activeCapabilities() != 0);
+    const auto inner = registry.createFilePort(nullptr);
+    QVERIFY(inner != nullptr);
+    QVERIFY(inner->capabilities() == 0);
+#endif
   }
 
   void safePortSurvivesFailingInner()

@@ -188,7 +188,6 @@ MSWindowsComputer::MSWindowsComputer(bool isPrimary, bool useHooks, IEventQueue 
   assert(s_computer == nullptr);
 
   s_computer = this;
-  m_fileClipAdapter = std::make_unique<deskflow::clipboard::MSWindowsClipboardFileAdapter>(this);
   try {
     if (m_isPrimary && m_useHooks) {
       m_hook.loadLibrary();
@@ -564,9 +563,16 @@ bool MSWindowsComputer::getClipboard(ClipboardID, IClipboard *dst) const
   return copied;
 }
 
+void MSWindowsComputer::attachFileClipAdapter(deskflow::clipboard::MSWindowsClipboardFileAdapter *adapter)
+{
+  assert(adapter != nullptr);
+  assert(m_fileClipAdapter == nullptr);
+  m_fileClipAdapter = adapter;
+}
+
 bool MSWindowsComputer::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const
 {
-  return m_fileClipAdapter->getFilePaths(id, paths);
+  return m_fileClipAdapter != nullptr && m_fileClipAdapter->getFilePaths(id, paths);
 }
 
 bool MSWindowsComputer::fileClipGetPaths(ClipboardID id, std::vector<std::string> &paths) const
@@ -586,7 +592,7 @@ bool MSWindowsComputer::fileClipGetPaths(ClipboardID id, std::vector<std::string
 
 bool MSWindowsComputer::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
 {
-  return m_fileClipAdapter->setFilePromise(itemNames, std::move(fetch));
+  return m_fileClipAdapter != nullptr && m_fileClipAdapter->setFilePromise(itemNames, std::move(fetch));
 }
 
 bool MSWindowsComputer::fileClipSetPromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
@@ -619,7 +625,9 @@ bool MSWindowsComputer::fileClipSetPromise(const std::vector<std::string> &itemN
 
 void MSWindowsComputer::clearFilePromise()
 {
-  m_fileClipAdapter->clearFilePromise();
+  if (m_fileClipAdapter != nullptr) {
+    m_fileClipAdapter->clearFilePromise();
+  }
 }
 
 void MSWindowsComputer::fileClipClearPromise()

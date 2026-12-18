@@ -39,6 +39,8 @@ public:
   MSWindowsComputer(bool isPrimary, bool useHooks, IEventQueue *events, bool enableLangSync = false);
   ~MSWindowsComputer() override;
 
+  void attachFileClipAdapter(deskflow::clipboard::MSWindowsClipboardFileAdapter *adapter);
+
   //! @name manipulators
   //@{
 
@@ -375,7 +377,7 @@ private:
   PrimaryKeyDownList m_primaryKeyDownList;
   MSWindowsPowerManager m_powerManager;
 
-  std::unique_ptr<deskflow::clipboard::MSWindowsClipboardFileAdapter> m_fileClipAdapter;
+  deskflow::clipboard::MSWindowsClipboardFileAdapter *m_fileClipAdapter = nullptr;
 
   friend class deskflow::clipboard::MSWindowsClipboardFileAdapter;
 };

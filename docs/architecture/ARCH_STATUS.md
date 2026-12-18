@@ -13,8 +13,7 @@
 |-----------|------|------|---------------|-----|
 | `IClipboardFilePort` | `deskflow/clipboard/` | as-built | `Computer::m_fileClipPort` | — |
 | `SafeClipboardFilePort` | `deskflow/clipboard/` | partial | 包装已有；异常边界 WP-3 | WP-3 |
-| `PlatformClipboardModuleRegistry` | `deskflow/clipboard/` | partial | 工厂可能桥回 `IPlatformComputer` | WP-2 |
-| `PlatformComputerFilePort` | `deskflow/clipboard/` | partial | 过渡桥；WP-2 目标删除或单用途 | WP-2 |
+| `PlatformClipboardModuleRegistry` | `deskflow/clipboard/` | as-built | 工厂返回 `OSX`/`Win` 真适配器（WP-2） | — |
 | `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | `syncLazyFileClipboard`；非唯一 Server 入口 | WP-4 |
 | `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
 | `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |

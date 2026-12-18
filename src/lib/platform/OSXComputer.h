@@ -54,6 +54,9 @@ public:
 
   virtual ~OSXComputer();
 
+  //! Called once from clipboard module factory; \p adapter is owned by Computer::m_fileClipPort.
+  void attachFileClipAdapter(deskflow::clipboard::OSXClipboardFileAdapter *adapter);
+
   IEventQueue *getEvents() const
   {
     return m_events;
@@ -277,7 +280,7 @@ private:
   // clipboard stuff
   bool m_ownClipboard;
   EventQueueTimer *m_clipboardTimer;
-  std::unique_ptr<deskflow::clipboard::OSXClipboardFileAdapter> m_fileClipAdapter;
+  deskflow::clipboard::OSXClipboardFileAdapter *m_fileClipAdapter = nullptr;
 
   EventQueueTimer *m_axTimer;
 

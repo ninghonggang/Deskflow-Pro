@@ -110,7 +110,6 @@ OSXComputer::OSXComputer(IEventQueue *events, bool isPrimary, bool enableLangSyn
       m_screensaver(nullptr),
       m_screensaverNotify(false),
       m_ownClipboard(false),
-      m_fileClipAdapter(std::make_unique<deskflow::clipboard::OSXClipboardFileAdapter>(this)),
       m_clipboardTimer(nullptr),
       m_axTimer(nullptr),
       m_hiddenWindow(nullptr),
@@ -135,13 +134,6 @@ OSXComputer::OSXComputer(IEventQueue *events, bool isPrimary, bool enableLangSyn
   if (!updateComputerShape(m_displayID, 0)) {
     throw DisplayInvalidException("failed to initialize computer shape");
   }
-
-  m_fileClipAdapter->setPathProvider([this](ClipboardID id) {
-    if (id != kClipboardClipboard) {
-      return std::vector<std::string>{};
-    }
-    return m_pasteboard.fileListPaths();
-  });
 
   try {
     m_screensaver = new OSXScreenSaver(m_events, getEventTarget());
@@ -875,24 +867,41 @@ bool OSXComputer::setClipboard(ClipboardID id, const IClipboard *src)
   return true;
 }
 
+void OSXComputer::attachFileClipAdapter(deskflow::clipboard::OSXClipboardFileAdapter *adapter)
+{
+  assert(adapter != nullptr);
+  assert(m_fileClipAdapter == nullptr);
+  m_fileClipAdapter = adapter;
+  adapter->setPathProvider([this](ClipboardID id) {
+    if (id != kClipboardClipboard) {
+      return std::vector<std::string>{};
+    }
+    return m_pasteboard.fileListPaths();
+  });
+}
+
 bool OSXComputer::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const
 {
-  return m_fileClipAdapter->getFilePaths(id, paths);
+  return m_fileClipAdapter != nullptr && m_fileClipAdapter->getFilePaths(id, paths);
 }
 
 void OSXComputer::markOwnPasteboardWriteCompleted()
 {
-  m_fileClipAdapter->markOwnPasteboardWriteCompleted();
+  if (m_fileClipAdapter != nullptr) {
+    m_fileClipAdapter->markOwnPasteboardWriteCompleted();
+  }
 }
 
 bool OSXComputer::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
 {
-  return m_fileClipAdapter->setFilePromise(itemNames, std::move(fetch));
+  return m_fileClipAdapter != nullptr && m_fileClipAdapter->setFilePromise(itemNames, std::move(fetch));
 }
 
 void OSXComputer::clearFilePromise()
 {
-  m_fileClipAdapter->clearFilePromise();
+  if (m_fileClipAdapter != nullptr) {
+    m_fileClipAdapter->clearFilePromise();
+  }
 }
 
 void OSXComputer::startClipboardPoll()
@@ -923,7 +932,7 @@ void OSXComputer::checkClipboards()
   }
 
   const int64_t changeCount = currentPasteboardChangeCount();
-  if (!m_fileClipAdapter->advancePollPhase(changeCount)) {
+  if (m_fileClipAdapter == nullptr || !m_fileClipAdapter->advancePollPhase(changeCount)) {
     return;
   }
 

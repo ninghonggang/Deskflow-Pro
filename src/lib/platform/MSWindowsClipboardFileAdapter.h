@@ -8,8 +8,10 @@
 
 #include "deskflow/clipboard/IClipboardFilePort.h"
 
+#include <memory>
 #include <vector>
 
+class IPlatformComputer;
 class MSWindowsComputer;
 
 namespace deskflow::clipboard {
@@ -34,5 +36,7 @@ public:
 private:
   MSWindowsComputer *m_owner;
 };
+
+std::unique_ptr<IClipboardFilePort> createMSWindowsClipboardFilePort(IPlatformComputer *computer);
 
 } // namespace deskflow::clipboard

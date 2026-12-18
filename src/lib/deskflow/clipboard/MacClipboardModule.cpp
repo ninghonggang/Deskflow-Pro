@@ -9,7 +9,9 @@
 #include "deskflow/IPlatformComputer.h"
 #include "deskflow/clipboard/NullClipboardFilePort.h"
 #include "deskflow/clipboard/PlatformClipboardModuleRegistry.h"
-#include "deskflow/clipboard/PlatformComputerFilePort.h"
+#if defined(__APPLE__)
+#include "platform/OSXClipboardFileAdapter.h"
+#endif
 
 namespace deskflow::clipboard {
 
@@ -37,7 +39,12 @@ std::unique_ptr<IClipboardFilePort> MacClipboardModule::createFilePort(IPlatform
   if (computer == nullptr) {
     return std::make_unique<NullClipboardFilePort>();
   }
-  return std::make_unique<PlatformComputerFilePort>(computer, kLocalMacFileCapabilities);
+#if defined(__APPLE__)
+  return createOSXClipboardFilePort(computer);
+#else
+  (void)computer;
+  return std::make_unique<NullClipboardFilePort>();
+#endif
 }
 
 void registerMacClipboardModule()

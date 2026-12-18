@@ -74,8 +74,6 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/NullClipboardModule.h
   clipboard/SafeClipboardFilePort.cpp
   clipboard/SafeClipboardFilePort.h
-  clipboard/PlatformComputerFilePort.cpp
-  clipboard/PlatformComputerFilePort.h
   clipboard/TransferPolicy.cpp
   clipboard/TransferPolicy.h
   IApp.h

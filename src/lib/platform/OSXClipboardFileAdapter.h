@@ -11,8 +11,10 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <memory>
 #include <vector>
 
+class IPlatformComputer;
 class OSXComputer;
 
 namespace deskflow::clipboard {
@@ -75,5 +77,8 @@ private:
   struct PromiseContext;
   static PromiseContext *s_promiseContext;
 };
+
+//! Factory for static clipboard module (keeps AppKit out of deskflow/clipboard/*).
+std::unique_ptr<IClipboardFilePort> createOSXClipboardFilePort(IPlatformComputer *computer);
 
 } // namespace deskflow::clipboard

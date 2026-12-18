@@ -221,18 +221,18 @@ void Computer::grabClipboard(ClipboardID id)
 
 bool Computer::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const
 {
-  if (m_fileClipPort != nullptr && m_fileClipPort->supports()) {
-    return m_fileClipPort->getFilePaths(id, paths);
+  if (m_fileClipPort == nullptr) {
+    return false;
   }
-  return m_computer->getClipboardFilePaths(id, paths);
+  return m_fileClipPort->getFilePaths(id, paths);
 }
 
 bool Computer::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
 {
-  if (m_fileClipPort != nullptr && deskflow::clipboard::hasAll(m_fileClipPort->capabilities(), deskflow::clipboard::kPlatformFilePromise)) {
-    return m_fileClipPort->setFilePromise(itemNames, std::move(fetch));
+  if (m_fileClipPort == nullptr) {
+    return false;
   }
-  return m_computer->setFilePromise(itemNames, std::move(fetch));
+  return m_fileClipPort->setFilePromise(itemNames, std::move(fetch));
 }
 
 void Computer::clearFilePromise()
@@ -240,7 +240,6 @@ void Computer::clearFilePromise()
   if (m_fileClipPort != nullptr) {
     m_fileClipPort->clearFilePromise();
   }
-  m_computer->clearFilePromise();
 }
 
 uint32_t Computer::localFileCapabilities() const

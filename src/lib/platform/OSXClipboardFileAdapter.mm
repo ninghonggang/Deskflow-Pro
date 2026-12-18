@@ -7,6 +7,8 @@
 #include "platform/OSXClipboardFileAdapter.h"
 
 #include "base/Log.h"
+#include "deskflow/IPlatformComputer.h"
+#include "deskflow/clipboard/NullClipboardFilePort.h"
 #include "platform/OSXComputer.h"
 
 #include <AppKit/NSPasteboard.h>
@@ -193,6 +195,17 @@ bool OSXClipboardFileAdapter::fulfillPendingPasteForEventTap()
   delete s_promiseContext;
   s_promiseContext = nullptr;
   return ok;
+}
+
+std::unique_ptr<IClipboardFilePort> createOSXClipboardFilePort(IPlatformComputer *computer)
+{
+  auto *osxComputer = dynamic_cast<OSXComputer *>(computer);
+  if (osxComputer == nullptr) {
+    return std::make_unique<NullClipboardFilePort>();
+  }
+  auto port = std::make_unique<OSXClipboardFileAdapter>(osxComputer);
+  osxComputer->attachFileClipAdapter(port.get());
+  return port;
 }
 
 } // namespace deskflow::clipboard

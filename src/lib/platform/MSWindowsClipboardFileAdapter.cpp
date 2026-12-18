@@ -6,6 +6,8 @@
 
 #include "platform/MSWindowsClipboardFileAdapter.h"
 
+#include "deskflow/IPlatformComputer.h"
+#include "deskflow/clipboard/NullClipboardFilePort.h"
 #include "platform/MSWindowsClipboard.h"
 #include "platform/MSWindowsComputer.h"
 
@@ -30,6 +32,17 @@ void MSWindowsClipboardFileAdapter::clearFilePromise()
   if (m_owner != nullptr) {
     m_owner->fileClipClearPromise();
   }
+}
+
+std::unique_ptr<IClipboardFilePort> createMSWindowsClipboardFilePort(IPlatformComputer *computer)
+{
+  auto *winComputer = dynamic_cast<MSWindowsComputer *>(computer);
+  if (winComputer == nullptr) {
+    return std::make_unique<NullClipboardFilePort>();
+  }
+  auto port = std::make_unique<MSWindowsClipboardFileAdapter>(winComputer);
+  winComputer->attachFileClipAdapter(port.get());
+  return port;
 }
 
 } // namespace deskflow::clipboard
