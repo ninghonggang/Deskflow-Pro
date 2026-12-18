@@ -10,9 +10,10 @@ alwaysApply: true
 - **实施真源**：`docs/design/USER_GOALS.md`（G1–G8）。用户目标已确认，Agent **直接编码推进 G1/G2**，不得以 Phase、矩阵、对话里的「待确认」为由停步。
 - **冲突时**：`USER_GOALS.md` > `docs/design/README.md` 冻结表 > 产品/架构 **草案** 段落。草案中的 `[DECISION: 待用户确认]` **对 Agent 无效**，除非 `USER_GOALS.md` §4 Out of scope。
 
-## 已定型（勿擅自推翻）
+## 产品方向（与 USER_GOALS 一致，文档随实现修订）
 
-主窗 + 独立屏幕布局页、品牌色 B、长密钥配对、`SymmetricListenAndDialStrategy` 方向、Qt Widgets + 24800、DDD/静态策略插件（`UI_PLUGIN_ARCHITECTURE.md`）。
+主窗 + 独立屏幕布局页、品牌 B、长密钥、对称 mesh（listen+dial）、Qt Widgets + 24800、**四域端口化**（见 `docs/architecture/PRO_TARGET_ARCHITECTURE.md`）。  
+**无「冻结挡实现」**：未完成的端口抽取记 Epic MB，不得以此减少 G1/G2 修复力度。
 
 ## 文档阅读顺序（开发前）
 
@@ -30,7 +31,7 @@ alwaysApply: true
 
 - 再要求用户确认 **G1–G8** 或冻结表已有项。
 - 用「未完成 A1–A15」「未完成 3a」「设计评审」**阻止** mesh / 对等键鼠实现（A1–A15 与 mesh **并行回归**）。
-- 用「无冻结 UI」阻止 **已冻结** 主窗/布局增量；未在 USER_GOALS 的 UI 大饼勿擅自扩 scope。
+- 擅自扩 USER_GOALS §4 Out of scope 以外的大饼 UI。
 - 擅自改为 QML、MWB 双端口、或覆盖 Deskflow-TIS 安装。
 
 ## 允许行为

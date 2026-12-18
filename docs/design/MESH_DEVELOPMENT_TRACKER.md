@@ -3,8 +3,8 @@
 > **维护规则**：每完成或开工一项，更新下表 **状态** 与 **更新日期**；真机验收通过标记 **verified**。  
 > **规格**：[`MESH_PRODUCT_SPEC.md`](./MESH_PRODUCT_SPEC.md) · **全局**：[`MESH_GLOBAL_PLAN.md`](./MESH_GLOBAL_PLAN.md) · **验收口径**：[`MESH_IMPLEMENTATION_TASKS.md`](./MESH_IMPLEMENTATION_TASKS.md) §关门定义  
 
-**当前阶段**：**代码收口完成** → 待 **M0-8 / R1** 双机 `verified`（部署后签字）  
-**最后更新**：2026-12-17  
+**当前阶段**：**Epic MB 端口化（一次到位）** + **M0-8 / R1** 双机 `verified`  
+**最后更新**：2026-12-18  
 
 ---
 
@@ -32,6 +32,22 @@
 | R1-5 | UI 入站·出站与底栏一致 | `partial` | 双徽章 done；R1 真机待核 |
 | R1-6 | 越界双向 + switch 日志 | `todo` | |
 | R1-7 | 文本剪贴板双向 | `todo` | M5 抽测随 R1 |
+
+---
+
+## Epic MB — 四域一次到位（真源：`PRO_TARGET_ARCHITECTURE.md`）
+
+| ID | 任务 | 状态 | 落点 | 更新 |
+|----|------|------|------|------|
+| MB-C1 | `connection/IPeerHandshake` + `Barrier19PeerHandshake` | `in_progress` | `deskflow/connection/` | 2026-12-18 |
+| MB-C2 | `ClientProxyUnknown` 委托握手端口 | `in_progress` | `ClientProxyUnknown.cpp` | 2026-12-18 |
+| MB-C3 | `ITlsPeerAuthenticator` 从 `SecureSocket` 抽 | `todo` | `connection/` | — |
+| MB-D1 | `IDiscoveryTransport` + UDP 实现 | `todo` | `discovery/` | — |
+| MB-L1 | `ILayoutCompiler` 从 `LayoutSyncUseCase` 抽 | `todo` | `layout/` | — |
+| MB-I1 | `input/` 包与 `mesh/input` 合并公开 | `todo` | `deskflow/input/` | — |
+| MB-CL1 | `INonFileClipboardSync` / `IClipboardImageSync` 端口 | `in_progress` | `clipboard/*.h` | 2026-12-18 |
+| MB-CL2 | `BarrierClipboardTextSync` 适配器 + Orchestrator 接线 | `todo` | `clipboard/` | — |
+| MB-CL3 | Server/Client 删剪贴板重复分支 | `todo` | `Server.cpp`/`Client.cpp` | — |
 
 ---
 

@@ -85,7 +85,7 @@
 | G7 | 自动化：`tools/ai/pro-test.sh`（含剪贴板 + mesh 单测）；**A1–A15 真机** 仍建议双机抽测 |
 | 架构 §8 core 编排器 | `MeshOrchestrator` 在 **plan 层** + GUI 执行；未合并为单进程双角色 |
 | **G1/G2 真机闭环** | **进行中**：`MESH_DEVELOPMENT_TRACKER.md` §Release R1、Epic **M0** |
-| **架构（DDD/策略/插件）** | **MA 已完成**：`MESH_DEVELOPMENT_TRACKER.md` §Epic MA |
+| **架构（DDD/策略/插件）** | **MB 进行中（一次到位）**：`docs/architecture/PRO_TARGET_ARCHITECTURE.md` · `MESH_DEVELOPMENT_TRACKER.md` §Epic MB |
 | **ShareMouse 对齐** | `MESH_GLOBAL_PLAN.md` / `MESH_PRODUCT_SPEC.md`（情报：WorkBuddy `ShareMouse-Intel/`，非运行时） |
 | **任务状态** | **只维护** [`MESH_DEVELOPMENT_TRACKER.md`](./MESH_DEVELOPMENT_TRACKER.md) |
 

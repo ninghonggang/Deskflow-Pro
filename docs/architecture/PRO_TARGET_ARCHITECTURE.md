@@ -1,0 +1,151 @@
+# Deskflow-Pro 目标架构（实施真源 · 一次到位）
+
+> **效力**：与 `docs/design/USER_GOALS.md` 并列；**无「冻结 / Phase 挡编码」**。  
+> 本文描述 **To-Be** 边界与接口；遗留 `Server.cpp` / `ClientProxy*` 代码是 **待删待委托的适配层**，不是长期形态。  
+> **验收**：G1–G8 真机通过 + 各域可单测注入 Stub。
+
+---
+
+## 1. 原则（DDD + 策略 + 静态插件）
+
+| 原则 | 要求 |
+|------|------|
+| **唯一产品闸门** | `USER_GOALS.md` G1–G8；§4 Out of scope 以外 **不得**用矩阵/草案/「已冻结」停步 |
+| **限界上下文** | **Connection**、**Layout**、**Input**、**Clipboard** 四域 **禁止**互相 include 平台头文件 / 直接读 wire 魔术字节 |
+| **六边形** | 用例/Orchestrator → **端口接口** → 适配器；适配器 **不得** 回调 `MainWindow` / `Server` 私有状态 |
+| **策略模式** | 连接计划、握手扩展、发现传输、文件传输、文图同步、平台剪贴板 — **运行时或编译期可替换** |
+| **静态插件** | `registerXxxModule()` 注册表；**首期不 dlopen**（与 USER_GOALS §4 一致） |
+| **防腐层** | `ClientProxy*` / `ServerProxy*` 逐步变为 **仅** `IWireCodec` 实现，业务不进 Proxy |
+
+---
+
+## 2. 限界上下文与接口目录（目标包结构）
+
+```
+src/lib/deskflow/
+  connection/          # 连接 + TLS + Barrier 握手（与布局/剪贴板无关）
+  discovery/           # 从 ServerDiscovery 迁入：IDiscoveryTransport
+  layout/              # 从 mesh 布局迁入：ILayoutStore、ILayoutCompiler → ServerConfig
+  input/               # 鼠键路由（mesh/input + IInputRouter 收敛到此）
+  clipboard/
+    text/              # INonFileClipboardSync（纯文本）
+    image/             # IClipboardImageSync（位图/多格式，可与 text 同实现类不同策略）
+    file/              # 现有 IClipboardFilePort、IFileClipTransport（不合并进 text）
+  mesh/                # 组编排：INodeRegistry、IMeshConnectionStrategy、MeshPlanService（保留）
+  pairing/             # 组密钥、IPairingValidator（core 侧）
+```
+
+GUI：`src/lib/gui/usecases/*` **只**调应用服务；`ports/*` 注入 core 适配器。
+
+---
+
+## 3. 接口清单（你必须的「独立接口 + 多实现」）
+
+### 3.1 Connection（连接 + 握手）
+
+| 端口 | 职责 | 实现（首期） | 实现（可扩展） |
+|------|------|--------------|----------------|
+| `IMeshConnectionStrategy` | listen + dial 计划 | `SymmetricListenAndDialStrategy` | `StarHubStrategy` |
+| `ITlsPeerAuthenticator` | 指纹库校验、IPC 上报 | `SecureSocket` 抽出 | 测试 `AcceptAllTls` |
+| `IPeerHandshake` | Hello/HelloBack 后 **Barrier 侧**会话建立（含 DSCA/LPUL 等 mesh 扩展） | `Barrier19PeerHandshake` | `Barrier18PeerHandshake` |
+| `IConnectionSessionFactory` | 从 `IStream` 创建已握手 `IClientSession` / 交给 Server | `BarrierConnectionSessionFactory` | — |
+| `IMeshOutboundLauncher` | 出站进程/实例策略（GUI 侧可保留 `MeshOutboundProcess` 为适配器） | 现有 | 单进程双角色 |
+
+**禁止**：在 `ClientProxyUnknown::handleData` 内长期堆放 mesh 特例；**必须**委托 `IPeerHandshake`。
+
+### 3.2 Layout（屏幕布局）
+
+| 端口 | 职责 | 实现 |
+|------|------|------|
+| `ILayoutStore` | 权威布局 JSON、revision | `SettingsLayoutStore` |
+| `ILayoutCompiler` | `ScreenLayout` → `ServerConfig` links/grid | `ServerConfigLayoutCompiler`（从 `LayoutSyncUseCase` 提纯） |
+| `ITopologyPort` | GUI：ensure peer 在网格 | `ServerConfigTopologyPort` |
+| `ILayoutBroadcast` | DLRV / LPUL 线消息 | `LayoutBroadcastService` |
+
+### 3.3 Input（鼠标键盘）
+
+| 端口 | 职责 | 实现 |
+|------|------|------|
+| `IInputRouter` | active primary、越界目标 | `LocalInputRouter` + `MeshRuntime` |
+| `ISwitchCondition` | 越界条件策略 | `SwitchConditionRegistry` |
+| `IPlatformInputSink` | 注入事件到 OS | `*Computer` 薄委托 |
+
+**禁止**：`Server.cpp` 新增与 mesh 相关的长 `if` 链；走注册表。
+
+### 3.4 Clipboard（文字 / 图片 / 文件 分路）
+
+| 端口 | 职责 | 实现 |
+|------|------|------|
+| `INonFileClipboardSync` | 文本（+ 可选 RTF/HTML）eager | `BarrierClipboardTextSync`（从 `IClipboard` + Proxy 抽出） |
+| `IClipboardImageSync` | 位图跨机 | `BarrierClipboardImageSync` |
+| `IClipboardFilePort` | 文件 lazy/promise、OS 粘贴 | Mac/Win/`NullClipboardModule` |
+| `IFileClipTransport` | COFR/CFET vs 1.8 eager | Lazy / Eager 策略 |
+| `ICapabilityRegistry` | 按 peer 能力选策略 | 现有 |
+| `ClipboardOrchestrator` | **唯一**剪贴板用例入口 | Server/Client **只调 Orchestrator** |
+
+**禁止**：`Server.cpp` 内同时判断 lazy、1.9、平台宏；**禁止**文件逻辑进 `INonFileClipboardSync`。
+
+### 3.5 Discovery & Pairing
+
+| 端口 | 职责 | 实现 |
+|------|------|------|
+| `IDiscoveryTransport` | UDP 24801 / mDNS | `Udp24801DiscoveryTransport`（从 `ServerDiscovery` 抽） |
+| `IPairingStrategy` (GUI) | 长密钥向导 | `LongKeyPairingStrategy` |
+| `IGroupMembershipValidator` (core) | `pairing/groupKey` | 待抽至 `pairing/` |
+
+---
+
+## 4. 依赖规则（强制）
+
+```mermaid
+flowchart TB
+  subgraph app["应用 / GUI UseCase"]
+    UC[SymmetricMeshUseCase / LayoutSync / ClipboardOrchestrator]
+  end
+  subgraph domain["领域端口"]
+    P1[connection/*]
+    P2[layout/*]
+    P3[input/*]
+    P4[clipboard/*]
+  end
+  subgraph adapters["适配器"]
+    A1[Barrier* / SecureSocket]
+    A2[ServerConfig / Settings]
+    A3[*Computer]
+    A4[ClientProxy* 线协议]
+  end
+  UC --> P1 & P2 & P3 & P4
+  P1 & P2 & P3 & P4 --> A1 & A2 & A3 & A4
+```
+
+---
+
+## 5. 遗留代码处置（不保守）
+
+| 遗留 | 处置 |
+|------|------|
+| `Server.cpp` / `Client.cpp` 大函数 | 按用例迁到 Orchestrator + 端口；迁完删分支 |
+| `ClientProxyUnknown` | 保留为 **传输适配**；握手语义 → `IPeerHandshake` |
+| `OSXComputer` / `MSWindowsComputer` 文件剪贴板 | **已**部分模块；剩余 lazy phase **全部**进 `IClipboardFilePort` |
+| 双 `deskflow-core` | G2 允许；中期 `IConnectionSessionFactory` 支持单进程双会话 |
+
+---
+
+## 6. 实施顺序（Epic MB，与 G1/G2 并行，不互相阻塞）
+
+1. **MB-C**：`connection/` — `IPeerHandshake` + `Barrier19PeerHandshake` + 单测；`ClientProxyUnknown` 委托。
+2. **MB-D**：`discovery/` — `IDiscoveryTransport`；`MeshPeerRediscoveryUseCase` 只依赖端口。
+3. **MB-L**：`layout/` — `ILayoutCompiler` 提纯；GUI 不变。
+4. **MB-I**：`input/` 包合并 `mesh/input` + `IInputRouter` 公开 API。
+5. **MB-CL**：`clipboard/text|image|file` — Orchestrator 三分支；Server/Client 删重复逻辑。
+6. **M0/R1**：真机闭环（在 MB-C 握手稳定后优先 verified）。
+
+跟踪：`docs/design/MESH_DEVELOPMENT_TRACKER.md` §Epic MB。
+
+---
+
+## 7. 与旧「冻结」表述的关系
+
+- `UI_PLUGIN_ARCHITECTURE.md`「冻结」= **历史 UI 线框参考**，**不是**编码闸门。
+- `README.md` 冻结表 = **索引**；与 USER_GOALS 冲突时 **以 USER_GOALS 为准**。
+- Agent：**不得**再对用户说「规范已冻结所以只迁一部分」；应报 **Epic MB-x 未完成** 与 **G1/G2 差什么**。

@@ -13,7 +13,8 @@
 #include "deskflow/DeskflowException.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
-#include "deskflow/mesh/MeshScreenCatalogHandshake.h"
+#include "deskflow/connection/Barrier19PeerHandshake.h"
+#include "deskflow/connection/PeerHandshakeTypes.h"
 #include "io/IStream.h"
 #include "server/ClientProxy1_0.h"
 #include "server/ClientProxy1_1.h"
@@ -213,18 +214,20 @@ void ClientProxyUnknown::completeProxyHandshake(const std::string &name, int maj
 
 void ClientProxyUnknown::handleData()
 {
+  using deskflow::connection::PeerHandshakeStep;
+  auto &handshake = deskflow::connection::defaultBarrier19PeerHandshake();
+
   if (m_awaitingScreenCatalog) {
     m_awaitingScreenCatalog = false;
     LOG_VERBOSE("parsing deferred screen catalog");
     try {
-      std::string meshHostStableId;
-      if (m_pendingMinor >= 9 && m_stream != nullptr && m_stream->isReady()) {
-        const auto catalog = deskflow::mesh::tryConsumeClientScreenCatalog(m_stream, m_pendingMinor);
-        if (catalog.consumed && !catalog.hostStableId.isEmpty()) {
-          meshHostStableId = catalog.hostStableId.toStdString();
-          LOG_DEBUG("mesh client \"%s\" hostStableId=%s", m_pendingClientName.c_str(), meshHostStableId.c_str());
-        }
+      handshake.setAwaitingCatalogRetry(true);
+      const auto step = handshake.consumeServerSideExtensions(m_stream, m_pendingMinor, m_pendingClientName);
+      if (step == PeerHandshakeStep::AwaitMoreData) {
+        m_awaitingScreenCatalog = true;
+        return;
       }
+      const auto meshHostStableId = handshake.lastResult().meshHostStableId.toStdString();
       completeProxyHandshake(m_pendingClientName, m_pendingMajor, m_pendingMinor, meshHostStableId);
       return;
     } catch (IncompatibleClientException &e) {
@@ -263,24 +266,17 @@ void ClientProxyUnknown::handleData()
       throw IncompatibleClientException(major, minor);
     }
 
-    std::string meshHostStableId;
-    if (minor >= 9) {
-      if (!m_stream->isReady() && !m_screenCatalogWaitAttempted) {
-        m_screenCatalogWaitAttempted = true;
-        m_awaitingScreenCatalog = true;
-        m_pendingClientName = name;
-        m_pendingMajor = major;
-        m_pendingMinor = minor;
-        LOG_VERBOSE("waiting for mesh screen catalog after hello");
-        return;
-      }
-      const auto catalog = deskflow::mesh::tryConsumeClientScreenCatalog(m_stream, minor);
-      if (catalog.consumed && !catalog.hostStableId.isEmpty()) {
-        meshHostStableId = catalog.hostStableId.toStdString();
-        LOG_DEBUG("mesh client \"%s\" hostStableId=%s", name.c_str(), meshHostStableId.c_str());
-      }
+    handshake.setAwaitingCatalogRetry(false);
+    const auto step = handshake.consumeServerSideExtensions(m_stream, minor, name);
+    if (step == PeerHandshakeStep::AwaitMoreData) {
+      m_screenCatalogWaitAttempted = true;
+      m_awaitingScreenCatalog = true;
+      m_pendingClientName = name;
+      m_pendingMajor = major;
+      m_pendingMinor = minor;
+      return;
     }
-
+    const auto meshHostStableId = handshake.lastResult().meshHostStableId.toStdString();
     completeProxyHandshake(name, major, minor, meshHostStableId);
     return;
   } catch (IncompatibleClientException &e) {

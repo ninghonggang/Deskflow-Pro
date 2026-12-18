@@ -1,8 +1,8 @@
 ---
 name: deskflow-pro-development
 description: >-
-  Deskflow-Pro 架构与编码规范：DDD 分层、端口-适配器、策略模式、分阶段插件注册。
-  在 Deskflow-Pro 仓库做剪贴板/文件传输/平台扩展/重构时使用；实现 Phase 1 端口化前必读。
+  Deskflow-Pro 架构与编码规范：DDD 四域端口、策略模式、静态插件；真源 USER_GOALS + PRO_TARGET_ARCHITECTURE。
+  剪贴板/连接/布局/输入/mesh 开发与 Epic MB 端口抽取时使用。
 ---
 
 # Deskflow-Pro 开发规范
@@ -11,8 +11,10 @@ description: >-
 
 开发 Deskflow-Pro **必须**先阅读并遵守本 skill；实现过程中若规范与实情不符，可更新本 skill 或 `reference.md`，但**不得以方便为由绕过 skill 中的依赖规则与反模式**。Phase 标签不阻碍 `USER_GOALS.md` G1/G2。
 
-权威架构：`docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md`。  
-产品目标真源：`docs/design/USER_GOALS.md`；索引 `docs/design/README.md`；治理 `.cursor/rules/deskflow-pro-design-governance.mdc`。  
+**产品唯一闸门**：`docs/design/USER_GOALS.md`（G1–G8）。  
+**目标架构真源**：`docs/architecture/PRO_TARGET_ARCHITECTURE.md`（四域端口 + Epic MB）。  
+演进说明：`docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md`；治理 `.cursor/rules/deskflow-pro-design-governance.mdc`。  
+**禁止**以「冻结 / Phase 未做完 / 只迁一部分」为由停止 G1/G2 或停止端口抽取。  
 行为语义（懒传、验收用例）：`docs/dev/clipboard_lazy_transfer.md`、`docs/dev/AI_HANDOVER.md`。  
 Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `build-pro/`，勿覆盖 TIS）。
 
@@ -81,19 +83,17 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 - **禁止**在 `Server.cpp` 深嵌套里同时判断 `fileClipboardSupported()`、`lazyFileClipboard()`、平台宏。
 - 新平台：新增 **Adapter 类 + 注册一行**，不改 Orchestrator 用例代码（开闭）。
 
-### 3.3 与现有代码的迁移顺序（Phase 1）
+### 3.3 实施顺序（Epic MB，与 G1/G2 并行）
 
-1. 定义端口头文件（`src/lib/deskflow/clipboard/`）。
-2. 从 `OSXComputer`/`MSWindowsComputer` **搬迁**文件 lazy 逻辑到 Adapter，原类委托给 Adapter（薄包装）。
-3. 抽 `CapabilityRegistry`，握手后写入；替换“仅看 1.9”的判断。
-4. 抽 `ClipboardOrchestrator`，`Server`/`Client` 改为调用用例 API。
-5. 行为回归：`clipboard_lazy_transfer.md` A1–A15。
+见 `PRO_TARGET_ARCHITECTURE.md` §6：**Connection 握手 → Discovery → Layout 编译 → Input 包 → Clipboard 三分支**。  
+剪贴板：`ClipboardOrchestrator` 为唯一入口；文/图/文件 **不得** 再叠在 `Server.cpp` 同一分支里。  
+行为回归：`clipboard_lazy_transfer.md` A1–A15 与 mesh 真机 **并行**，不互相挡。
 
 ---
 
 ## 4. 插件模式（分阶段，勿跳步）
 
-### Phase 1–2：静态插件（当前目标）
+### 静态插件（首期：无 dlopen）
 
 - **不是** `dlopen`；是 **`PlatformClipboardModuleRegistry` + `IPlatformClipboardModule`**（Mac / Win / Null）。
 - 对外只暴露 **`SafeClipboardFilePort`** / `Computer::m_fileClipPort`；模块失败 → Null，**本体继续跑**（eager 或跳过 lazy promise）。

@@ -121,6 +121,10 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   ipc/CoreIpc.h
   ipc/CoreIpcServer.cpp
   ipc/CoreIpcServer.h
+  connection/IPeerHandshake.h
+  connection/PeerHandshakeTypes.h
+  connection/Barrier19PeerHandshake.cpp
+  connection/Barrier19PeerHandshake.h
   mesh/IInputRouter.h
   mesh/IMeshConnectionStrategy.h
   mesh/INodeRegistry.h
