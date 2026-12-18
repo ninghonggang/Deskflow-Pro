@@ -450,6 +450,15 @@ QStringList MainWindow::collectTopologyPeerNames(const QString &localScreenName)
     return names;
   }
 
+  if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
+    for (const auto &name : deskflow::gui::usecases::LayoutSyncUseCase::authorityMeshComputerNames()) {
+      add(name);
+    }
+    if (!names.isEmpty()) {
+      return names;
+    }
+  }
+
   // No inbound client: do not mirror the full screen-layout grid (local extended monitors look like extra PCs).
   add(Settings::value(Settings::Pairing::LastPeerScreenName).toString());
 
@@ -511,8 +520,11 @@ void MainWindow::refreshProConnectionUi()
                             (m_coreProcess.connectionState() == ConnectionState::Connected ||
                              (m_coreProcess.connectionState() == ConnectionState::Listening &&
                               !m_groupPeerNames.isEmpty()));
+  const bool outboundReady =
+      m_meshOutbound.isPeerConnected() ||
+      (meshEnabled && !m_groupPeerNames.isEmpty() && m_meshOutbound.isRunning());
   const bool groupConnected =
-      meshEnabled ? (inboundReady && m_meshOutbound.isPeerConnected())
+      meshEnabled ? (inboundReady && outboundReady)
                   : (m_coreProcess.isStarted() && m_coreProcess.connectionState() == ConnectionState::Connected);
   deskflow::gui::usecases::ProConnectionPanelUseCase::applyHeaderMeta(
       m_lblProHeaderMeta, groupConnected, m_secureSocket, m_meshActiveScreen
@@ -526,7 +538,7 @@ void MainWindow::refreshProConnectionUi()
   model.connectedPeerCount = m_groupPeerNames.size();
   model.symmetricMesh = meshEnabled;
   model.meshOutboundRunning = m_meshOutbound.isRunning();
-  model.meshOutboundConnected = m_meshOutbound.isPeerConnected();
+  model.meshOutboundConnected = outboundReady;
   deskflow::gui::usecases::ConnectionDashboardUseCase::apply(m_lblProConnectionBadge, model);
 
   deskflow::gui::usecases::ProConnectionPanelUseCase::rebuildTopology(m_topologyHost, screenName, topologyPeers);

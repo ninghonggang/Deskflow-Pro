@@ -1,0 +1,110 @@
+# Two-computer mesh: same links on every node (Mac-left / Win-right when Mac is layout authority).
+# Do NOT mirror "right/left" per machine — inverted links cause edge ping-pong at the boundary.
+param(
+  [string]$MacScreenName = 'NhgMacBook',
+  [string]$WinScreenName = 'DESKTOP-0J9OKKC',
+  [string]$AuthorityLayoutJsonFile = ''
+)
+$ErrorActionPreference = 'Stop'
+$layout = @"
+section: links
+	${MacScreenName}:
+		right = ${WinScreenName}
+	${WinScreenName}:
+		left = ${MacScreenName}
+end
+
+section: options
+end
+"@
+$targets = @(
+  (Join-Path $env:PROGRAMDATA 'Deskflow Pro\deskflow-pro-server.conf'),
+  (Join-Path $env:PROGRAMDATA 'Deskflow\deskflow-server.conf'),
+  (Join-Path $env:APPDATA 'Deskflow Pro\deskflow-pro-server.conf'),
+  (Join-Path $env:APPDATA 'Deskflow\deskflow-server.conf'),
+  'C:\Program Files\Deskflow\settings\deskflow-pro-server.conf'
+)
+foreach ($t in $targets) {
+  $dir = Split-Path $t
+  if ($dir) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+  Set-Content -Path $t -Value $layout -Encoding UTF8
+  Write-Output "wrote $t"
+}
+# Mesh outbound to Mac ( symmetric dial )
+$meshDir = Join-Path $env:LOCALAPPDATA 'Deskflow Pro\Deskflow Pro'
+if (-not (Test-Path $meshDir)) {
+  $meshDir = Join-Path $env:LOCALAPPDATA 'Deskflow\Deskflow'
+}
+New-Item -ItemType Directory -Force -Path $meshDir | Out-Null
+$mainConf = Join-Path $env:APPDATA 'Deskflow Pro\Deskflow Pro.conf'
+if (-not (Test-Path $mainConf)) {
+  $mainConf = Join-Path $env:APPDATA 'Deskflow\Deskflow.conf'
+}
+$groupKey = ''
+if (Test-Path $mainConf) {
+  $raw = Get-Content $mainConf -Raw -Encoding UTF8
+  if ($raw -match 'groupKey=([^\r\n]+)') { $groupKey = $Matches[1].Trim() }
+}
+$meshIni = Join-Path $meshDir 'mesh-outbound-client.ini'
+$meshBody = @"
+[client]
+autoServerDiscovery=false
+remoteHost=192.168.0.53
+
+[core]
+computerName=$env:COMPUTERNAME
+coreMode=1
+
+[pairing]
+groupKey=$groupKey
+
+[security]
+certificate=C:/ProgramData/Deskflow Pro/tls/deskflow-pro.pem
+checkPeerFingerprints=true
+keySize=2048
+tlsEnabled=true
+
+[server]
+enableClipboard=true
+"@
+Set-Content -Path $meshIni -Value $meshBody -Encoding UTF8
+$meshTls = Join-Path $meshDir 'tls'
+New-Item -ItemType Directory -Force -Path $meshTls | Out-Null
+$macServerFp = 'v2:sha256:057dd339bb3ca1e47f7db94c45a1894e77c1838be44b5f1ce0b04393c51bd41c'
+Set-Content -Path (Join-Path $meshTls 'trusted-servers') -Value $macServerFp -Encoding UTF8
+if (Test-Path (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients')) {
+  Copy-Item (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients') (Join-Path $meshTls 'trusted-clients') -Force
+}
+Write-Output "mesh-outbound $meshIni"
+
+if ($AuthorityLayoutJsonFile -ne '' -and (Test-Path $AuthorityLayoutJsonFile)) {
+  $json = (Get-Content -LiteralPath $AuthorityLayoutJsonFile -Raw -Encoding UTF8).Trim()
+  $rev = 0
+  if ($json -match '"revision"\s*:\s*(\d+)') { $rev = [int]$Matches[1] }
+  foreach ($conf in @($mainConf, (Join-Path $env:PROGRAMDATA 'Deskflow Pro\Deskflow Pro.conf'))) {
+    if (-not (Test-Path $conf)) { continue }
+    $lines = Get-Content -LiteralPath $conf -Encoding UTF8
+    $out = New-Object System.Collections.Generic.List[string]
+    $sawJson = $false
+    $sawRev = $false
+    foreach ($line in $lines) {
+      if ($line -match '^meshAuthorityLayoutJson=') {
+        $out.Add('meshAuthorityLayoutJson="' + ($json -replace '"', '\"') + '"')
+        $sawJson = $true
+        continue
+      }
+      if ($line -match '^meshLayoutRevision=') {
+        $out.Add("meshLayoutRevision=$rev")
+        $sawRev = $true
+        continue
+      }
+      $out.Add($line)
+    }
+    if (-not $sawJson) { $out.Add('meshAuthorityLayoutJson="' + ($json -replace '"', '\"') + '"') }
+    if (-not $sawRev) { $out.Add("meshLayoutRevision=$rev") }
+    Set-Content -LiteralPath $conf -Value ($out -join "`n") -Encoding UTF8
+    Write-Output "synced authority layout revision $rev -> $conf"
+  }
+}
+
+Write-Output "OK"

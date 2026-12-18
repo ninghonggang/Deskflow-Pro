@@ -69,8 +69,13 @@ try {
       W 'startCoreWithGui=true processMode=1'
     }
     Start-ScheduledTask -TaskName deskflowgui
+    $guiExe = 'C:\Program Files\Deskflow\deskflow.exe'
+    if (-not (Get-Process -Name deskflow -ErrorAction SilentlyContinue) -and (Test-Path $guiExe)) {
+      Start-Process -FilePath $guiExe
+      W 'deskflow GUI Start-Process (Deskflow Pro) — tray/taskbar'
+    }
     W "deskflowgui started (core via GUI AutoStart)"
-    Start-Sleep -Seconds 20
+    Start-Sleep -Seconds 25
 
     Get-Process -Name deskflow,deskflow-core -ErrorAction SilentlyContinue | ForEach-Object {
       W ($_.Name + " PID=" + $_.Id + " Session=" + $_.SessionId)
@@ -79,6 +84,16 @@ try {
     if ($conn) {
       foreach ($c in $conn) { W ("CONNECTED local=" + $c.LocalAddress + ':' + $c.LocalPort + " remote=" + $c.RemoteAddress + ':' + $c.RemotePort) }
     } else { W "NO_CONNECTION" }
+    $shortcutScript = Join-Path $env:USERPROFILE 'win-desktop-shortcut.ps1'
+    if (Test-Path $shortcutScript) {
+      & powershell -NoProfile -ExecutionPolicy Bypass -File $shortcutScript 2>$null
+      W 'desktop shortcut Deskflow Pro'
+    }
+    $interactiveGui = Join-Path $env:USERPROFILE 'win-launch-gui-interactive.ps1'
+    if (Test-Path $interactiveGui) {
+      & powershell -NoProfile -ExecutionPolicy Bypass -File $interactiveGui 2>$null
+      W 'interactive GUI launch (session 1 / tray)'
+    }
     W "DEPLOY_OK"
 } catch {
     W ("ERROR: " + $_.Exception.Message)

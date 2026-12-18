@@ -229,6 +229,8 @@ public:
   static QStringList validGroups();
   static QString portableSettingsFile();
   static void removeUnknownComputers(const QStringList &knownComputers);
+  /** Drop [computer_<name>] so extended monitors exist only as aliases on the local server. */
+  static void removeComputerProfile(const QString &computerName);
   static QVariant computerDefaults(const QString &key);
   static QStringList knownComputers();
 

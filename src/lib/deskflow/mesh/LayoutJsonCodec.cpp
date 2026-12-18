@@ -28,6 +28,9 @@ ScreenLayout layoutFromJson(const QJsonObject &obj)
     placement.stableId = p.value(QStringLiteral("stableId")).toString();
     placement.screenName = p.value(QStringLiteral("screenName")).toString();
     placement.isLocal = p.value(QStringLiteral("isLocal")).toBool();
+    placement.kind = p.value(QStringLiteral("kind")).toInt() == 1 ? ScreenPlacementKind::DisplayTile
+                                                                  : ScreenPlacementKind::MeshComputer;
+    placement.hostComputerName = p.value(QStringLiteral("hostComputerName")).toString();
     placement.primaryAxis = p.value(QStringLiteral("primaryAxis")).toInt() == 1 ? ScreenPrimaryAxis::Vertical
                                                                                   : ScreenPrimaryAxis::Horizontal;
     const auto rect = p.value(QStringLiteral("virtualRect")).toObject();
@@ -54,6 +57,10 @@ QJsonObject layoutToJson(const ScreenLayout &layout)
     item.insert(QStringLiteral("stableId"), p.stableId);
     item.insert(QStringLiteral("screenName"), p.screenName);
     item.insert(QStringLiteral("isLocal"), p.isLocal);
+    item.insert(QStringLiteral("kind"), static_cast<int>(p.kind));
+    if (!p.hostComputerName.isEmpty()) {
+      item.insert(QStringLiteral("hostComputerName"), p.hostComputerName);
+    }
     item.insert(QStringLiteral("primaryAxis"), static_cast<int>(p.primaryAxis));
     QJsonObject rect;
     rect.insert(QStringLiteral("x"), p.virtualRect.x());

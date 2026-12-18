@@ -59,7 +59,10 @@ public:
   /** Place peer in grid cell adjacent to local server (falls back to addClient). */
   void addClientAdjacent(const QString &clientName, int deltaColumn, int deltaRow);
   /** Place computers left-to-right on one grid row (recreates barrier links order). */
-  bool arrangeComputersInGridRow(const QStringList &orderedNamesLeftToRight, int row);
+  bool arrangeComputersInGridRow(const QStringList &orderedNamesLeftToRight, int row,
+                                 const QStringList &excludeFromGrid = {});
+  /** Register extended monitor names on local server; remove them as standalone grid cells. */
+  bool absorbLocalExtendedScreensIntoServer(const QString &localName, const QStringList &extendedScreenNames);
 
 private:
   void recall();

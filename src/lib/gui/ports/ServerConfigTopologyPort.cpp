@@ -6,6 +6,7 @@
 #include "ports/ITopologyPort.h"
 
 #include "common/Settings.h"
+#include "usecases/LayoutSyncUseCase.h"
 
 namespace deskflow::gui::ports {
 
@@ -22,6 +23,10 @@ bool ServerConfigTopologyPort::ensurePeerInServerGrid(ServerConfig &config, cons
 {
   const auto peer = peerScreenName.trimmed();
   if (peer.isEmpty()) {
+    return false;
+  }
+  if (deskflow::gui::usecases::LayoutSyncUseCase::localExtendedDisplayNames(config).contains(
+          peer, Qt::CaseInsensitive)) {
     return false;
   }
   if (config.computerExists(peer)) {

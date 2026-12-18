@@ -17,6 +17,17 @@ enum class ScreenPrimaryAxis : quint8
   Vertical = 1,
 };
 
+enum class ScreenPlacementKind : quint8
+{
+  /** Barrier client (one per Deskflow-installed computer in the group). */
+  MeshComputer = 0,
+  /**
+   * Physical monitor on a host; layout/preview only — no mesh listen/dial or barrier grid cell.
+   * hostComputerName = owning MeshComputer screen name.
+   */
+  DisplayTile = 1,
+};
+
 struct ScreenPlacement
 {
   QString stableId;
@@ -24,6 +35,9 @@ struct ScreenPlacement
   QRect virtualRect;
   ScreenPrimaryAxis primaryAxis = ScreenPrimaryAxis::Horizontal;
   bool isLocal = false;
+  ScreenPlacementKind kind = ScreenPlacementKind::MeshComputer;
+  /** Client screen name for DisplayTile; empty means same as screenName. */
+  QString hostComputerName;
 };
 
 struct ScreenLayout

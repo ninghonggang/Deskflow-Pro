@@ -1752,17 +1752,13 @@ bool OSXComputer::HotKeyItem::operator<(const HotKeyItem &x) const
 CGEventRef
 OSXComputer::handleCGInputEventSecondary(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *refcon)
 {
-  // this fix is really screwing with the correct show/hide behavior. it
-  // should be tested better before reintroducing.
-  return event;
-
   OSXComputer *computer = (OSXComputer *)refcon;
-  if (computer->m_cursorHidden && type == kCGEventMouseMoved) {
-
-    CGPoint pos = CGEventGetLocation(event);
-    if (pos.x != computer->m_xCenter || pos.y != computer->m_yCenter) {
-
-      LOG_DEBUG("show cursor on secondary, type=%d pos=%d,%d", type, pos.x, pos.y);
+  if (computer->m_cursorHidden && (type == kCGEventMouseMoved || type == kCGEventLeftMouseDragged ||
+                                   type == kCGEventRightMouseDragged || type == kCGEventOtherMouseDragged)) {
+    const int32_t dx = (int32_t)CGEventGetIntegerValueField(event, kCGMouseEventDeltaX);
+    const int32_t dy = (int32_t)CGEventGetIntegerValueField(event, kCGMouseEventDeltaY);
+    if (dx != 0 || dy != 0) {
+      LOG_DEBUG("show cursor after local motion on secondary tap (%+d,%+d)", dx, dy);
       computer->showCursor();
     }
   }

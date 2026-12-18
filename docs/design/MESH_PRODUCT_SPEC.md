@@ -160,10 +160,26 @@
 **领域模型** — `src/lib/deskflow/mesh/ScreenLayout.h`：
 
 ```text
-ScreenPlacement { stableId, screenName, QRect virtualRect, primaryAxis, isLocal }
+ScreenPlacement { stableId, screenName, QRect virtualRect, primaryAxis, isLocal, kind, hostComputerName }
+  - **kind=MeshComputer**: one barrier client per installed Deskflow peer (scales to N computers).
+  - **kind=DisplayTile**: physical monitor attached to one host; `hostComputerName` = owning MeshComputer (附属硬件，非 mesh 节点).
 ScreenLayout    { layoutId, displayName, QVector<ScreenPlacement>, authorityStableId }
 ILayoutStore    { layouts(), upsert(), remove(), applyAuthorityLayout() }
 ```
+
+#### 5.2.1 DisplayTile 不变量（冻结 · 2026-12-18）
+
+扩展屏 / 物理显示器 **仅作展示与虚拟几何**，**不参与**组内 listen+dial、TLS 会话、barrier `links` 网格、DLRV 投影里的「对等机行」。
+
+| 规则 | 说明 | 落点 |
+|------|------|------|
+| **D-T-01** | 参与 TCP 传输的屏名集合 = 组内 `MeshComputer`（本机 + 已配对 peer） | `MeshPlanService`、`SymmetricMeshUseCase`、`applyLayoutToConfig` |
+| **D-T-02** | `DisplayTile` 只出现在权威 `ScreenLayout` JSON / 布局页预览；`kind=DisplayTile` 不得进入 `meshRow` | `LayoutSyncUseCase`、`LayoutJsonCodec` |
+| **D-T-03** | 本机扩展屏登记为 **本机 server 的 alias**；禁止独立 `[computer_<屏名>]` 进入 `Settings::knownComputers()` | `ServerConfig::absorbLocalExtendedScreensIntoServer`、`Settings::removeComputerProfile` |
+| **D-T-04** | 主窗拓扑、连接列表只展示 **组内电脑**；扩展屏挂在设备卡片/别名说明，不进「添加设备」 | `authorityMeshComputerNames`、`ScreenLayoutPresentation` |
+| **D-T-05** | 对端副屏：仅 catalog + alias（双击电脑 → 别名），不 `addClient` 为新 barrier 客户端 | `PeerMonitorCatalogStore`、`ServerConfigTopologyPort` |
+
+**运行时分工**：键鼠跨机仍走 **每台电脑一个 barrier client**；同机多屏由 **server 别名 + OS 虚拟桌面** 完成，无需为扩展屏再开 mesh-outbound。
 
 **实现分层**：
 

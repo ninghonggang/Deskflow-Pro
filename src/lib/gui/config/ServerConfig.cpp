@@ -264,7 +264,8 @@ void ServerConfig::addClient(const QString &clientName)
   m_computers.addComputerByPriority(Computer(clientName));
 }
 
-bool ServerConfig::arrangeComputersInGridRow(const QStringList &orderedNamesLeftToRight, const int row)
+bool ServerConfig::arrangeComputersInGridRow(const QStringList &orderedNamesLeftToRight, const int row,
+                                             const QStringList &excludeFromGrid)
 {
   if (orderedNamesLeftToRight.isEmpty() || row < 0 || row >= m_rows) {
     return false;
@@ -304,6 +305,9 @@ bool ServerConfig::arrangeComputersInGridRow(const QStringList &orderedNamesLeft
   }
 
   for (auto it = pool.cbegin(); it != pool.cend(); ++it) {
+    if (excludeFromGrid.contains(it.key(), Qt::CaseInsensitive)) {
+      continue;
+    }
     m_computers.addComputerToFirstEmpty(it.value());
   }
 
@@ -313,6 +317,43 @@ bool ServerConfig::arrangeComputersInGridRow(const QStringList &orderedNamesLeft
   }
 
   return true;
+}
+
+bool ServerConfig::absorbLocalExtendedScreensIntoServer(const QString &localName,
+                                                        const QStringList &extendedScreenNames)
+{
+  if (localName.isEmpty() || extendedScreenNames.isEmpty()) {
+    return false;
+  }
+
+  int serverIndex = -1;
+  if (!findComputerName(localName, serverIndex) || serverIndex < 0) {
+    return false;
+  }
+
+  bool changed = false;
+  Computer &server = m_computers[serverIndex];
+
+  for (const QString &extRaw : extendedScreenNames) {
+    const QString ext = extRaw.trimmed();
+    if (ext.isEmpty() || ext.compare(localName, Qt::CaseInsensitive) == 0) {
+      continue;
+    }
+    if (!server.aliases().contains(ext, Qt::CaseInsensitive)) {
+      server.addAlias(ext);
+      changed = true;
+    }
+    int extIndex = -1;
+    if (findComputerName(ext, extIndex) && extIndex >= 0 && extIndex != serverIndex) {
+      m_computers[extIndex] = Computer();
+      changed = true;
+    }
+    // Standalone [computer_<ext>] makes Config::read() treat the display as a mesh peer (duplicate name).
+    Settings::removeComputerProfile(ext);
+    changed = true;
+  }
+
+  return changed;
 }
 
 void ServerConfig::addClientAdjacent(const QString &clientName, const int deltaColumn, const int deltaRow)

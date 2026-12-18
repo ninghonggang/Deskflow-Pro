@@ -85,7 +85,21 @@ void migrateDeskflowTisSettingsIfNeeded()
     }
   }
 
-#if defined(Q_OS_MACOS)
+#if defined(Q_OS_WIN)
+  const QString legacyRoaming = QStringLiteral("%1/AppData/Roaming/Deskflow").arg(QDir::homePath());
+  copyIfMissing(QStringLiteral("%1/Deskflow.conf").arg(legacyRoaming), Settings::UserSettingFile);
+  copyIfMissing(QStringLiteral("%1/deskflow-server.conf").arg(legacyRoaming),
+                QStringLiteral("%1/deskflow-server.conf").arg(Settings::UserDir));
+  copyDirIfMissing(QStringLiteral("%1/tls").arg(legacyRoaming),
+                   QStringLiteral("%1/tls").arg(Settings::UserDir));
+  const QString legacyProgramData = QStringLiteral("%1/ProgramData/Deskflow").arg(QDir::rootPath());
+  const QString proProgramData = QStringLiteral("%1/ProgramData/%2").arg(QDir::rootPath(), kAppName);
+  QDir().mkpath(proProgramData);
+  copyIfMissing(QStringLiteral("%1/deskflow-server.conf").arg(legacyProgramData),
+                QStringLiteral("%1/%2-server.conf").arg(proProgramData, kAppId));
+  copyDirIfMissing(QStringLiteral("%1/tls").arg(legacyProgramData),
+                   QStringLiteral("%1/tls").arg(proProgramData));
+#elif defined(Q_OS_MACOS)
   const QString legacyPrefs =
       QStringLiteral("%1/Library/Preferences/Deskflow/Deskflow").arg(QDir::homePath());
   const QString proPrefs =
@@ -154,10 +168,16 @@ Settings::Settings(QObject *parent) : QObject(parent), m_settingsWatcher{new QFi
 {
   QString fileToLoad;
 #ifdef Q_OS_WIN
+  migrateDeskflowTisSettingsIfNeeded();
   const auto portableFile = portableSettingsFile();
   qDebug().noquote() << "checking for portable settings file at:" << portableFile;
-  if (QFile(portableFile).exists())
+  if (QFile(portableFile).exists()) {
     fileToLoad = portableFile;
+  } else if (QFile(UserSettingFile).exists()) {
+    fileToLoad = UserSettingFile;
+  } else {
+    fileToLoad = UserSettingFile;
+  }
 #else
   migrateDeskflowTisSettingsIfNeeded();
   if (const auto xdgConfigHome = qEnvironmentVariable("XDG_CONFIG_HOME"); !xdgConfigHome.isEmpty())
@@ -543,6 +563,15 @@ QString Settings::settingsPath()
 
 QString Settings::tlsDir()
 {
+#if defined(Q_OS_WIN)
+  // Portable .conf under Program Files is read-only for normal users; TLS DB must be writable.
+  if (isPortableMode()) {
+    const auto portableDir = QFileInfo(portableSettingsFile()).absolutePath();
+    if (portableDir.contains(QStringLiteral("Program Files"), Qt::CaseInsensitive)) {
+      return QStringLiteral("%1/tls").arg(UserDir);
+    }
+  }
+#endif
   return QStringLiteral("%1/tls").arg(instance()->settingsPath());
 }
 
@@ -611,6 +640,14 @@ void Settings::removeUnknownComputers(const QStringList &knownComputers)
       continue;
     instance()->m_settings->remove(group);
   }
+}
+
+void Settings::removeComputerProfile(const QString &computerName)
+{
+  if (computerName.isEmpty()) {
+    return;
+  }
+  instance()->m_settings->remove(QStringLiteral("computer_%1").arg(computerName));
 }
 
 QVariant Settings::computerDefaults(const QString &key)

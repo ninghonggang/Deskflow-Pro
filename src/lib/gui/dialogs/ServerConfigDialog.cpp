@@ -17,6 +17,7 @@
 #include "dialogs/ComputerSettingsDialog.h"
 #include "dialogs/HotkeyDialog.h"
 #include "gui/widgets/SettingsDialogButtonBox.h"
+#include "usecases/LayoutSyncUseCase.h"
 
 #include <QFileDialog>
 #include <QMessageBox>
@@ -73,6 +74,7 @@ void ServerConfigDialog::save()
   // now that the dialog has been accepted, copy the new server config to the
   // original one, which is a reference to the one in MainWindow.
   setOriginalServerConfig(serverConfig());
+  deskflow::gui::usecases::LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(m_serverConfig);
   if (Settings::value(Settings::Server::EnableClipboard).toBool() != m_enableClipboard) {
     Settings::setValue(Settings::Server::XdpRestoreToken, QString());
     Settings::setValue(Settings::Server::XdpClipboardRetried, false);

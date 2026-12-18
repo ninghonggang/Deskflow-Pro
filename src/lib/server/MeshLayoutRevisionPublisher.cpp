@@ -11,6 +11,7 @@
 #include "deskflow/mesh/LayoutBroadcastService.h"
 #include "deskflow/mesh/LayoutJsonCodec.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
+#include "deskflow/mesh/MeshAuthorityLayoutBuilder.h"
 #include "deskflow/mesh/SettingsLayoutStore.h"
 #include "platform/ScreenIdentityFactory.h"
 #include "server/BaseClientProxy.h"
@@ -19,47 +20,15 @@ namespace deskflow::mesh {
 
 namespace {
 
-ScreenLayout buildBootstrapLayout(const QString &peerScreenName)
-{
-  ScreenLayout layout;
-  layout.layoutId = QStringLiteral("mesh-default");
-  layout.displayName = QStringLiteral("Mesh group");
-  layout.authorityStableId = localMeshHostStableId();
-  layout.revision = SettingsLayoutStore().revision() + 1;
-
-  const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
-  if (const auto identity = createScreenIdentity()) {
-    const auto catalog = identity->localScreenCatalog();
-    if (!catalog.isEmpty()) {
-      ScreenPlacement localPlacement;
-      localPlacement.screenName = localName;
-      localPlacement.stableId = hostStableIdFromCatalog(catalog);
-      localPlacement.isLocal = true;
-      localPlacement.virtualRect = catalog.first().w > 0
-          ? QRect(catalog.first().x, catalog.first().y, catalog.first().w, catalog.first().h)
-          : QRect(0, 0, 1920, 1080);
-      layout.placements.append(localPlacement);
-    }
-  }
-
-  if (!peerScreenName.isEmpty()) {
-    ScreenPlacement peerPlacement;
-    peerPlacement.screenName = peerScreenName;
-    peerPlacement.isLocal = false;
-    peerPlacement.virtualRect = QRect(1920, 0, 1920, 1080);
-    layout.placements.append(peerPlacement);
-  }
-
-  return layout;
-}
-
 ScreenLayout authorityLayoutForPublish(const QString &peerScreenName)
 {
+  (void)peerScreenName;
   SettingsLayoutStore store;
-  if (const auto cached = store.currentLayout(); cached.has_value() && !cached->placements.isEmpty()) {
+  if (const auto cached = store.currentLayout(); cached.has_value() && cached->revision > 0 &&
+                          !cached->placements.isEmpty()) {
     return *cached;
   }
-  auto layout = buildBootstrapLayout(peerScreenName);
+  auto layout = buildAuthorityLayoutFromEnvironment(store.revision());
   store.applyAuthorityLayout(layout);
   return layout;
 }

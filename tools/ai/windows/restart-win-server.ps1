@@ -12,7 +12,8 @@ if (Test-Path $repoLayout) {
   Copy-Item $repoLayout $cfg -Force
 }
 $log = Join-Path $env:USERPROFILE 'win-server-boot.log'
-$p = Start-Process -FilePath 'C:\Program Files\Deskflow\deskflow-core.exe' -ArgumentList @('server', '-s', $cfg) -PassThru -RedirectStandardOutput $log -RedirectStandardError $log -WindowStyle Hidden
+# -s is Deskflow.conf, not deskflow-server.conf; known computers come from Roaming settings.
+$p = Start-Process -FilePath 'C:\Program Files\Deskflow\deskflow-core.exe' -ArgumentList @('server') -PassThru -RedirectStandardOutput $log -RedirectStandardError $log -WindowStyle Hidden
 Start-Sleep -Seconds 6
 if ($p.HasExited) { Write-Output "CORE_EXITED code=$($p.ExitCode)" } else { Write-Output "CORE_RUNNING pid=$($p.Id)" }
 Get-NetTCPConnection -LocalPort 24800 -State Listen | ForEach-Object { "LISTEN pid=$($_.OwningProcess)" }

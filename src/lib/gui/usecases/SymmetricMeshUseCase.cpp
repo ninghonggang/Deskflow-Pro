@@ -116,10 +116,14 @@ void SymmetricMeshUseCase::prepareSymmetricStart(deskflow::gui::CoreProcess &cor
     qInfo("mesh layout: added peer %s to server grid", qPrintable(peerScreen));
   }
 
-  if (LayoutSyncUseCase::applyCachedAuthorityLayout(serverConfig)) {
+  if (LayoutSyncUseCase::reloadAuthorityLayoutFromSettings(serverConfig)) {
     serverConfig.commit();
     Settings::save();
-    qInfo("mesh layout: applied cached authority layout");
+    qInfo("mesh layout: applied authority layout from settings");
+  } else if (LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(serverConfig)) {
+    serverConfig.commit();
+    Settings::save();
+    qInfo("mesh layout: synced local extended displays into aliases");
   }
 }
 

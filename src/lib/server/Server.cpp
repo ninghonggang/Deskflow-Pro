@@ -1875,6 +1875,13 @@ void Server::onMouseDown(ButtonID id)
   LOG_VERBOSE("onMouseDown id=%d", id);
   m_sinceMouseActivity.start();
   assert(m_active != nullptr);
+  if (m_active != m_primaryClient && m_primaryClient != nullptr) {
+    int32_t px = 0;
+    int32_t py = 0;
+    m_primaryClient->getCursorPos(px, py);
+    LOG_INFO("reclaiming primary from local mouse button at %d,%d", px, py);
+    switchComputer(m_primaryClient, px, py, false);
+  }
   syncClipboardsBeforeInput();
 
   // relay
@@ -1898,8 +1905,9 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y)
 
   // mouse move on primary (server's) computer
   if (m_active != m_primaryClient) {
-    // stale event -- we're actually on a secondary computer
-    return false;
+  // Local hardware moved while control is on a peer — reclaim primary (ShareMouse-style).
+    switchComputer(m_primaryClient, x, y, false);
+    return true;
   }
 
   // save last delta
@@ -1994,6 +2002,15 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy)
   LOG_VERBOSE("mouse move on secondary: %+d,%+d", dx, dy);
   m_sinceMouseActivity.start();
   if (dx == 0 && dy == 0) {
+    return;
+  }
+
+  if (m_active != m_primaryClient && m_primaryClient != nullptr) {
+    int32_t px = 0;
+    int32_t py = 0;
+    m_primaryClient->getCursorPos(px, py);
+    LOG_INFO("reclaiming primary from local mouse motion (%+d,%+d) at %d,%d", dx, dy, px, py);
+    switchComputer(m_primaryClient, px, py, false);
     return;
   }
 

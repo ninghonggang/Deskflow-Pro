@@ -32,6 +32,10 @@ WorkBuddy 等价物是 BashTool **后台任务** `exec`（见 `~/.workbuddy/skil
 
 ## Windows 部署与日志（Pro）
 
+**Agent 约定**：Windows 部署由 Agent 执行（`win-deploy.sh` / `pro-deploy.sh`），不要要求用户本机手动跑部署；默认 `DESKFLOW_WIN_HOST=192.168.0.19`。部署后 Agent 自行执行 `tools/ai/windows/fix-pro-desktop-mode.ps1` 并核对 `deploy-final.out`。
+
+**自动 Win 部署（用户约定 · 2026-12-18）**：凡改动会影响 Windows 运行时的代码（`src/` 下 core、gui、server、client、deskflow/mesh、platform 等），在本轮任务末尾 **Agent 应主动** `git commit`（若尚未提交）+ `bash tools/ai/win-deploy.sh`，不要等用户提醒「Win 没更新」。仅改 Mac 脚本/文档时可跳过。`win-deploy.sh` 要求推送到 `origin/main` 的提交与 CI 一致；有未提交 `src/` 时先提交或向用户说明无法让 CI 打出本地 diff。
+
 ```bash
 bash tools/ai/pro-deploy.sh          # Mac 构建+测试+起 Pro server + Win 部署（推荐）
 # 或仅 Win：bash tools/ai/win-deploy.sh   # 默认 push origin main → Deskflow-Pro CI

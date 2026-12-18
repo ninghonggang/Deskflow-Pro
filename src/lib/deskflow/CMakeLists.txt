@@ -166,6 +166,10 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/MeshLayoutAuthority.h
   mesh/MeshLayoutNotify.cpp
   mesh/MeshLayoutNotify.h
+  mesh/MeshAuthorityLayoutBuilder.cpp
+  mesh/MeshAuthorityLayoutBuilder.h
+  mesh/PeerMonitorCatalogStore.cpp
+  mesh/PeerMonitorCatalogStore.h
   mesh/input/SwitchCondition.cpp
   mesh/input/SwitchCondition.h
   mesh/input/SwitchConditionRegistry.cpp

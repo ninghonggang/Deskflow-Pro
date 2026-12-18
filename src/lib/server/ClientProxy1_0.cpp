@@ -16,6 +16,10 @@
 #include "server/MeshLayoutRevisionPublisher.h"
 
 #include "deskflow/mesh/IScreenIdentity.h"
+#include "deskflow/mesh/MeshAuthorityLayoutBuilder.h"
+#include "deskflow/mesh/MeshLayoutAuthority.h"
+#include "deskflow/mesh/PeerMonitorCatalogStore.h"
+#include "deskflow/mesh/SettingsLayoutStore.h"
 #include "deskflow/mesh/ScreenCatalogCodec.h"
 #include "deskflow/ProtocolTypes.h"
 
@@ -163,6 +167,13 @@ bool ClientProxy1_0::parseHandshakeMessage(const uint8_t *code)
         setMeshHostStableId(hostId.toStdString());
       }
       deskflow::mesh::ScreenCatalogCodec::writeAck(getStream(), hostId.isEmpty() ? 0 : 1);
+      const QString peerName = QString::fromStdString(getName());
+      deskflow::mesh::PeerMonitorCatalogStore::saveCatalogForPeer(peerName, catalog);
+      if (deskflow::mesh::isLocalLayoutAuthority()) {
+        deskflow::mesh::SettingsLayoutStore store;
+        const auto layout = deskflow::mesh::buildAuthorityLayoutFromEnvironment(store.revision());
+        store.applyAuthorityLayout(layout);
+      }
       return true;
     }
     return false;

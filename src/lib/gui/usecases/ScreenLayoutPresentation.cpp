@@ -3,6 +3,7 @@
  */
 
 #include "usecases/ScreenLayoutPresentation.h"
+#include "usecases/LayoutSyncUseCase.h"
 
 #include "ComputerSetupModel.h"
 #include "common/Settings.h"
@@ -32,7 +33,7 @@ void ScreenLayoutPresentation::apply(QDialog &dialog)
   theme::ProBrandTheme{}.applyScreenLayout(&dialog);
 
   if (auto *tabs = dialog.findChild<QTabWidget *>(QStringLiteral("tabWidget"))) {
-    tabs->setTabText(0, QObject::tr("电脑与显示器"));
+    tabs->setTabText(0, QObject::tr("组内电脑"));
     tabs->setTabText(1, QObject::tr("热键"));
     tabs->setTabText(2, QObject::tr("高级"));
     tabs->setCurrentIndex(0);
@@ -43,9 +44,10 @@ void ScreenLayoutPresentation::apply(QDialog &dialog)
   if (auto *hint = dialog.findChild<QLabel *>(QStringLiteral("label_2"))) {
     hint->setObjectName(QStringLiteral("lblScreenLayoutHint"));
     QString text = QObject::tr(
-        "拖拽显示器方块对齐真实桌面位置；不要留空隙；不要对角线只碰一角。\n"
-        "每台物理显示器在网格中占一格：本机扩展屏在权威机打开本页时会尽量自动补齐；"
-        "组内另一台电脑的副屏需在该机联网后由布局权威保存一次，或双击电脑用「别名」登记扩展屏名称。"
+        "网格只摆放「组内电脑」（MeshComputer：安装 Deskflow 的对等设备），一台一格。\n"
+        "扩展屏类型为 DisplayTile：本机附属显示器，仅用于布局预览与虚拟坐标，不参与 mesh 连接与键鼠传输；"
+        "打开本页时自动登记为本机别名，不得与对端混在同一行。\n"
+        "对端副屏：双击电脑 →「别名」登记（同样不单独占网格格）；不要留空隙、不要对角线只碰一角。"
     );
     if (isClient) {
       text += QObject::tr(
@@ -97,11 +99,10 @@ void ScreenLayoutPresentation::applyMonitorHints(QDialog &dialog, const ServerCo
     }
     QString subtitle;
     if (computer.isServer() && screens.size() > 1) {
-      subtitle = QObject::tr("本机共 %1 块显示器").arg(screens.size());
-      if (QScreen *primary = QGuiApplication::primaryScreen()) {
-        subtitle += QStringLiteral("\n%1×%2")
-                        .arg(primary->geometry().width())
-                        .arg(primary->geometry().height());
+      const auto extended = deskflow::gui::usecases::LayoutSyncUseCase::localExtendedDisplayNames(config);
+      subtitle = QObject::tr("本机 %1 块显示器（扩展屏为别名，非组内电脑）").arg(screens.size());
+      if (!extended.isEmpty()) {
+        subtitle += QStringLiteral("\n") + extended.join(QStringLiteral(" · "));
       }
     } else if (!computer.aliases().isEmpty()) {
       subtitle = QObject::tr("含 %1 个别名屏").arg(computer.aliases().size());

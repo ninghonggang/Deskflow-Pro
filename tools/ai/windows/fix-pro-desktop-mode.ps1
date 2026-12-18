@@ -49,9 +49,19 @@ $layoutSrc = Join-Path $PSScriptRoot 'deskflow-server.conf'
 if (Test-Path $layoutSrc) {
   $roamingServerConf = Join-Path $env:APPDATA 'Deskflow\deskflow-server.conf'
   $programDataServerConf = Join-Path $env:PROGRAMDATA 'Deskflow\deskflow-server.conf'
+  $proProgramDataDir = Join-Path $env:PROGRAMDATA 'Deskflow Pro'
+  $proServerConf = Join-Path $proProgramDataDir 'deskflow-pro-server.conf'
   New-Item -ItemType Directory -Force -Path (Split-Path $programDataServerConf) | Out-Null
+  New-Item -ItemType Directory -Force -Path $proProgramDataDir | Out-Null
   Copy-Item $layoutSrc $roamingServerConf -Force
   Copy-Item $layoutSrc $programDataServerConf -Force
+  Copy-Item $layoutSrc $proServerConf -Force
+  $legacyTls = Join-Path $env:PROGRAMDATA 'Deskflow\tls'
+  $proTls = Join-Path $proProgramDataDir 'tls'
+  if (Test-Path $legacyTls) {
+    New-Item -ItemType Directory -Force -Path $proTls | Out-Null
+    Copy-Item (Join-Path $legacyTls '*') $proTls -Force -ErrorAction SilentlyContinue
+  }
 }
 $meshTls = Join-Path $meshDir 'tls'
 # Legacy Roaming copy (older scripts); GUI reads Local only.

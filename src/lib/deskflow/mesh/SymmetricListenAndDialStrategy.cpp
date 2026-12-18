@@ -46,9 +46,8 @@ QString SymmetricListenAndDialStrategy::electLayoutAuthorityStableId(const INode
   for (const auto &peer : registry.groupPeers()) {
     consider(peer.stableId);
   }
-  if (authority.isEmpty()) {
-    return electLayoutAuthority(registry);
-  }
+  // Mesh layout authority must use stable host IDs only. Screen-name fallback made
+  // DESKTOP-* win over NhgMacBook and caused conflicting DLRV on every inbound link.
   return authority;
 }
 
