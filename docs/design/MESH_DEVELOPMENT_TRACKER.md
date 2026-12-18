@@ -48,7 +48,7 @@
 | MB-D1 | `IDiscoveryTransport` + UDP 实现 | `todo` | `discovery/` | — |
 | MB-L1 | `ILayoutCompiler` 从 `LayoutSyncUseCase` 抽 | `todo` | `layout/` | — |
 | MB-I1 | `input/` 包与 `mesh/input` 合并公开 | `todo` | `deskflow/input/` | — |
-| MB-CL1 | `INonFileClipboardSync` / `IClipboardImageSync` 端口 | `todo` | 死头文件零引用；**WP-1 确认删除** | 2026-12-18 |
+| MB-CL1 | 文/图独立端口（to-be） | `todo` | WP-1 已删死头文件；实现时重做 `INonFile*` + 接线 | 2026-12-18 |
 | MB-CL2 | `BarrierClipboardTextSync` 适配器 + Orchestrator 接线 | `todo` | `clipboard/` | — |
 | MB-CL3 | Server/Client 删剪贴板重复分支 | `todo` | `Server.cpp`/`Client.cpp` | — |
 

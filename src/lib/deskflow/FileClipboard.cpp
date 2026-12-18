@@ -21,7 +21,6 @@
 namespace deskflow::fileclip {
 
 namespace {
-std::atomic<bool> s_lazyFileClipboard{false};
 std::atomic<uint64_t> s_cancelSerial{0};
 } // namespace
 
@@ -33,16 +32,6 @@ void requestTransferCancel()
 uint64_t transferCancelSerial()
 {
   return s_cancelSerial.load();
-}
-
-void setLazyFileClipboard(bool enabled)
-{
-  s_lazyFileClipboard.store(enabled);
-}
-
-bool lazyFileClipboard()
-{
-  return s_lazyFileClipboard.load();
 }
 
 const char *cancelReasonToken(CancelReason reason)

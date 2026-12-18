@@ -124,7 +124,7 @@ void registerPlatformClipboardModule(PlatformClipboardModule);
 
 状态（2026-12-18，见 `ARCH_STATUS.md`）：
 
-1. **端口骨架** [partial]：`IClipboardFilePort`、模块注册 [as-built]；`IFileClipTransport` / `INonFile*` / `IClipboardImageSync` [dead，WP-1 删]。
+1. **端口骨架** [partial]：`IClipboardFilePort`、模块注册 [as-built]；死端口头文件 **WP-1 已删**。
 2. **OSX Adapter** [partial]：adapter 存在；工厂仍可能桥 `PlatformComputerFilePort`（WP-2）。
 3. **Win Adapter** [partial]：同上。
 4. **CapabilityRegistry** [as-built]：`TransferPolicy::decide(payload)` [to-be]；legacy `fileClipboardSupported()` 映射仍在。

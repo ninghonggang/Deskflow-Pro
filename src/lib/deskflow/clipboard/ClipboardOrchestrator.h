@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/CapabilityRegistry.h"
 
 #include <string>
@@ -37,8 +38,14 @@ public:
 
   bool peerSupportsLazyFile(bool legacyFileClipboardSupported, const std::string &peerName) const;
 
-  //! Recomputes deskflow::fileclip lazy flag from registry + connected peer names.
+  //! Recomputes lazy file flag from registry + connected peer names (primary / server).
   void syncLazyFileClipboard(const std::vector<std::string> &secondaryPeerNames);
+
+  //! Client-side lazy flag when connected to a 1.9+ server (no peer registry).
+  static void syncClientLazyFileClipboard(bool serverSupportsLazyFile, CapabilitySet localFileCapabilities);
+
+  //! Process-wide lazy file read (only writer: sync* methods in this class).
+  static bool lazyFileClipboardEnabled();
 
 private:
   CapabilityRegistry &m_registry;

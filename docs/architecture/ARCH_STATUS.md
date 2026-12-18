@@ -17,27 +17,23 @@
 | `PlatformComputerFilePort` | `deskflow/clipboard/` | partial | 过渡桥；WP-2 目标删除或单用途 | WP-2 |
 | `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | `syncLazyFileClipboard`；非唯一 Server 入口 | WP-4 |
 | `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
-| `IFileClipTransport` | `clipboard/IFileClipTransport.h` | dead | 零引用 | **WP-1 删除** |
-| `INonFileClipboardSync` | `clipboard/INonFileClipboardSync.h` | dead | 零引用 | **WP-1 删除** |
-| `IClipboardImageSync` | `clipboard/IClipboardImageSync.h` | dead | 零引用 | **WP-1 删除** |
+| `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |
+| `INonFileClipboardSync` | — | removed (WP-1) | 语义在 `IClipboard` + Proxy | — |
+| `IClipboardImageSync` | — | removed (WP-1) | 同上 | — |
 | `FileClipSession` / `FileDescriptor` | — | to-be | 现状 `fileclip::Receiver/Sender/Manifest` | — |
 | `IFileTransferUI` | — | to-be | 现状 progress dialog 在基础设施 | — |
 | `LazyFileTransport` / `EagerFileTransport` | — | to-be | 现状 Proxy + `fileclip` | — |
 
 ---
 
-## 2. 全局 lazy 文件开关（豁免表 · WP-1 清零）
+## 2. 全局 lazy 文件开关（WP-1 已收口）
 
-| 符号 | 位置 | 动作 | WP |
-|------|------|------|-----|
-| `setLazyFileClipboard` 写 | `FileClipboard.cpp` | 迁入 Orchestrator 唯一写点 | WP-1 |
-| `setLazyFileClipboard` 写 | `ClipboardOrchestrator.cpp` | 保留（唯一写点） | WP-1 |
-| `setLazyFileClipboard` 写 | `Client.cpp:602,658` | 改调 `syncClientLazyFileClipboard` | WP-1 |
-| `lazyFileClipboard` 读 | `IClipboard.cpp:210` | 经 Orchestrator 访问器或注入 | WP-1 |
-| `lazyFileClipboard` 读 | `OSXClipboard.cpp`, `MSWindowsClipboard.cpp` | 同上 | WP-1 |
-| `lazyFileClipboard` 读 | `MSWindowsComputer.cpp` | 同上 | WP-1 |
+| 符号 | 位置 | 状态 |
+|------|------|------|
+| 写 | `ClipboardOrchestrator.cpp`（`setLazyFileClipboardEnabled` 内部） | **唯一写点** |
+| 读 | `ClipboardOrchestrator::lazyFileClipboardEnabled()` | `IClipboard.cpp`、平台 clipboard、`*Computer`、单测 |
 
-长期目标：参数注入（方案 B），见 handover WP-1。
+`fileclip::setLazyFileClipboard` / `lazyFileClipboard` 已从 `FileClipboard.*` 移除。长期目标：参数注入（方案 B）。
 
 ---
 
@@ -75,3 +71,4 @@
 | 日期 | 变更 |
 |------|------|
 | 2026-12-18 | 初版（WP-0）；登记 dead 接口与 lazy 豁免表 |
+| 2026-12-18 | WP-1：删三个死端口；lazy 原子迁入 `ClipboardOrchestrator`；`arch-lint.sh` |

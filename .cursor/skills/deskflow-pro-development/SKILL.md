@@ -52,8 +52,8 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 | **领域服务** | `TransferPolicy`（文件 lazy / 非文件 eager） | [partial] | 纯规则 + `ICapabilityRegistry`；`decide(ClipboardPayload)` [to-be] |
 | **应用服务** | `ClipboardOrchestrator` | [partial] | 领域 + 端口；lazy 同步已有，文图/大块 Server 分支待迁 |
 | **端口** | `IClipboardFilePort` | [as-built] | 仅抽象 |
-| **端口** | `IFileClipTransport`、`IFileTransferUI` | [to-be] | 无实现；`IFileClipTransport.h` 仅 `isLazy()` 标记且零引用 → **WP-1 删除** |
-| **端口** | `INonFileClipboardSync`、`IClipboardImageSync` | [dead] | 零引用 → **WP-1 删除**；语义见 `clipboard_lazy_transfer.md` |
+| **端口** | `IFileTransferUI` | [to-be] | 无实现 |
+| **端口** | `IFileClipTransport`、`INonFileClipboardSync`、`IClipboardImageSync` | removed (WP-1) | 已删除死头文件；需时按 to-be 重设计 |
 | **适配器** | `OSX*Adapter`、`Win*Adapter`、`ClientProxy1_9` | [partial] | 文件 adapter 有；网络传输策略未抽象为 `IFileClipTransport` |
 | **防腐层** | Proxy 层把线协议消息映射为端口调用 | [as-built] | 不反向暴露 wire 格式给 OS 层 |
 
@@ -73,7 +73,7 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 | **Connection** | 会话、握手扩展 | `IPeerHandshake`、`IMeshConnectionStrategy` | `SymmetricListenAndDialStrategy`、握手仍在 Proxy [partial] | Proxy 内长期堆 mesh 特例 |
 | **Layout** | `ScreenLayout`、revision | `ILayoutStore`、`ILayoutCompiler` | `SettingsLayoutStore`、`LayoutSyncUseCase` [partial] | mesh 领域文件直读 `Settings` [WP-5] |
 | **Input** | active primary、越界 | `IInputRouter`、`ISwitchCondition` | `MeshRuntime`、`SwitchCondition` [partial] | `Server.cpp` 新增 mesh 长 `if` 链 |
-| **Clipboard** | `fileclip` 协议状态 | `IClipboardFilePort`、`ClipboardOrchestrator` | Mac/Win module + `CapabilityRegistry` [partial] | 全局 `lazyFileClipboard()` 散落读写 [WP-1] |
+| **Clipboard** | `fileclip` 协议状态 | `IClipboardFilePort`、`ClipboardOrchestrator` | Mac/Win module + `CapabilityRegistry` [partial] | lazy 开关已单点写（WP-1）；读经 `lazyFileClipboardEnabled()` |
 
 详表：`PRO_TARGET_ARCHITECTURE.md` §3；逐项状态：`ARCH_STATUS.md`。
 
@@ -96,8 +96,7 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 | 策略接口 | 变体 | 选择依据 | 状态 |
 |----------|------|----------|------|
 | `IFileClipTransport` [to-be] | Lazy COFR/CFET / Eager 1.8 | `ICapabilityRegistry` 按 peer | 未实现；逻辑在 Proxy + `fileclip` |
-| `INonFileClipboardSync` [dead] | 文本 eager | 固定；**不得**与文件共用 lazy 路径 | WP-1 删头文件；现状 `IClipboard` + Proxy |
-| `IClipboardImageSync` [dead] | 位图 eager | 同上 | WP-1 删除 |
+| 文/图 eager | 文本/位图 | 固定；**不得**与文件共用 lazy 路径 | 现状 `IClipboard` + Proxy（独立端口 removed WP-1） |
 | `TransferPolicy` [partial] | lazy file / fallback eager | `all(peers, kProtoFileClipLazy)` **且** 本机 `kPlatformFilePromise` | `ClipboardOrchestrator::syncLazy*` [as-built] |
 | `IClipboardFilePort` [as-built] | OSX / Win / Null | 模块注册 + `supports()` | 工厂仍可能桥回 Computer [WP-2] |
 

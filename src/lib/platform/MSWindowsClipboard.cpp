@@ -10,7 +10,7 @@
 
 #include "base/Log.h"
 #include "deskflow/FileClip.h"
-#include "deskflow/FileClipboard.h"
+#include "deskflow/clipboard/ClipboardOrchestrator.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "platform/ClipboardImage.h"
 #include "platform/MSWindowsClipboardBitmapConverter.h"
@@ -336,7 +336,7 @@ bool MSWindowsClipboard::has(Format format) const
 std::string MSWindowsClipboard::get(Format format) const
 {
   if (format == IClipboard::Format::FileList) {
-    if (deskflow::fileclip::lazyFileClipboard()) {
+    if (deskflow::clipboard::ClipboardOrchestrator::lazyFileClipboardEnabled()) {
       // The peer takes files by paste-time fetch; do not read them here.
       return {};
     }

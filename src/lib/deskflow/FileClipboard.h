@@ -64,12 +64,6 @@ struct Offer
   filedrag::Manifest manifest;
 };
 
-//! When true, copying a file list only records metadata (paths, sizes): the
-//! file contents are not read into a payload. Used by a peer that negotiated
-//! the 1.9 lazy file clipboard, where a paste fetches the files instead.
-void setLazyFileClipboard(bool enabled);
-bool lazyFileClipboard();
-
 //! Asks any running file transfer on this computer to stop (the GUI's Cancel).
 //! Thread-safe: the cancel arrives on the GUI's IPC thread.
 void requestTransferCancel();

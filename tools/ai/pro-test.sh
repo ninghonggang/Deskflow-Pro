@@ -40,3 +40,5 @@ for t in "${CTEST[@]}"; do
 done
 
 echo "Deskflow-Pro clipboard unit tests passed."
+
+bash "$ROOT/tools/ai/arch-lint.sh"

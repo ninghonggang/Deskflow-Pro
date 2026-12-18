@@ -7,13 +7,30 @@
 #include "deskflow/clipboard/ClipboardOrchestrator.h"
 
 #include "base/Log.h"
-#include "deskflow/FileClipboard.h"
 #include "deskflow/clipboard/TransferPolicy.h"
+
+#include <atomic>
 
 namespace deskflow::clipboard {
 
+namespace {
+
+std::atomic<bool> s_lazyFileClipboardEnabled{false};
+
+void setLazyFileClipboardEnabled(bool enabled)
+{
+  s_lazyFileClipboardEnabled.store(enabled, std::memory_order_relaxed);
+}
+
+} // namespace
+
 ClipboardOrchestrator::ClipboardOrchestrator(CapabilityRegistry &registry) : m_registry(registry)
 {
+}
+
+bool ClipboardOrchestrator::lazyFileClipboardEnabled()
+{
+  return s_lazyFileClipboardEnabled.load(std::memory_order_relaxed);
 }
 
 void ClipboardOrchestrator::registerPeerCapabilities(const std::string &peerName, bool legacyFileClipboardSupported)
@@ -44,9 +61,20 @@ bool ClipboardOrchestrator::peerSupportsLazyFile(bool legacyFileClipboardSupport
 void ClipboardOrchestrator::syncLazyFileClipboard(const std::vector<std::string> &secondaryPeerNames)
 {
   const bool lazy = TransferPolicy::effectiveLazyFileClipboard(m_registry, secondaryPeerNames);
-  if (lazy != deskflow::fileclip::lazyFileClipboard()) {
+  if (lazy != lazyFileClipboardEnabled()) {
     LOG_DEBUG("file clip: lazy file clipboard %s on the primary", lazy ? "enabled" : "disabled");
-    deskflow::fileclip::setLazyFileClipboard(lazy);
+    setLazyFileClipboardEnabled(lazy);
+  }
+}
+
+void ClipboardOrchestrator::syncClientLazyFileClipboard(bool serverSupportsLazyFile, CapabilitySet localFileCapabilities)
+{
+  const bool lazy =
+      serverSupportsLazyFile &&
+      hasAll(localFileCapabilities, kPlatformFileRead | kPlatformFilePromise);
+  if (lazy != lazyFileClipboardEnabled()) {
+    LOG_DEBUG("file clip: lazy file clipboard %s on the client", lazy ? "enabled" : "disabled");
+    setLazyFileClipboardEnabled(lazy);
   }
 }
 

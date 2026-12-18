@@ -23,6 +23,7 @@
 #include "deskflow/FileClip.h"
 #include "deskflow/FileClipboard.h"
 #include "deskflow/clipboard/CapabilityFlags.h"
+#include "deskflow/clipboard/ClipboardOrchestrator.h"
 #include "deskflow/clipboard/PlatformClipboardModule.h"
 #include "deskflow/IPlatformComputer.h"
 #include "deskflow/PacketStreamFilter.h"
@@ -597,9 +598,7 @@ bool Client::setupComputer(int16_t protocolMinor)
 
   m_serverFileClipboard = protocolMinor >= 9;
   const auto localCaps = deskflow::clipboard::PlatformClipboardModule::localFileCapabilities();
-  const bool lazy = m_serverFileClipboard &&
-                    deskflow::clipboard::hasAll(localCaps, deskflow::clipboard::kPlatformFileRead | deskflow::clipboard::kPlatformFilePromise);
-  deskflow::fileclip::setLazyFileClipboard(lazy);
+  deskflow::clipboard::ClipboardOrchestrator::syncClientLazyFileClipboard(m_serverFileClipboard, localCaps);
   if (m_server != nullptr) {
     m_events->addHandler(EventTypes::ComputerShapeChanged, getEventTarget(), [this](const auto &) {
       handleShapeChanged();
@@ -655,7 +654,7 @@ void Client::cleanupComputer()
   if (m_server != nullptr) {
     clearFilePromise();
     m_serverFileClipboard = false;
-    deskflow::fileclip::setLazyFileClipboard(false);
+    deskflow::clipboard::ClipboardOrchestrator::syncClientLazyFileClipboard(false, 0);
     for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
       clearFileOffer(id);
     }
