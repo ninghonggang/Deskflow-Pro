@@ -566,6 +566,7 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
 
     // cut over
     m_active = dst;
+    m_sinceLastComputerSwitch.start();
 
     // increment enter sequence number
     ++m_seqNum;
@@ -1870,6 +1871,18 @@ void Server::onKeyRepeat(KeyID id, KeyModifierMask mask, int32_t count, KeyButto
   m_active->keyRepeat(id, mask, count, button, lang);
 }
 
+bool Server::shouldReclaimPrimaryFromLocalInput(int32_t motionDx, int32_t motionDy, bool isButton) const
+{
+  if (m_sinceLastComputerSwitch.isValid() &&
+      m_sinceLastComputerSwitch.elapsed() < kReclaimPrimaryAfterSwitchMs) {
+    return false;
+  }
+  if (isButton) {
+    return true;
+  }
+  return std::abs(motionDx) + std::abs(motionDy) >= kReclaimPrimaryMinMotion;
+}
+
 void Server::onMouseDown(ButtonID id)
 {
   LOG_VERBOSE("onMouseDown id=%d", id);
@@ -1879,8 +1892,10 @@ void Server::onMouseDown(ButtonID id)
     int32_t px = 0;
     int32_t py = 0;
     m_primaryClient->getCursorPos(px, py);
-    LOG_INFO("reclaiming primary from local mouse button at %d,%d", px, py);
-    switchComputer(m_primaryClient, px, py, false);
+    if (shouldReclaimPrimaryFromLocalInput(0, 0, true)) {
+      LOG_INFO("reclaiming primary from local mouse button at %d,%d", px, py);
+      switchComputer(m_primaryClient, px, py, false);
+    }
   }
   syncClipboardsBeforeInput();
 
@@ -1905,8 +1920,12 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y)
 
   // mouse move on primary (server's) computer
   if (m_active != m_primaryClient) {
-  // Local hardware moved while control is on a peer — reclaim primary (ShareMouse-style).
-    switchComputer(m_primaryClient, x, y, false);
+    const int32_t mdx = std::abs(x - m_x);
+    const int32_t mdy = std::abs(y - m_y);
+    if (shouldReclaimPrimaryFromLocalInput(mdx, mdy, false)) {
+      LOG_INFO("reclaiming primary from local mouse motion at %d,%d", x, y);
+      switchComputer(m_primaryClient, x, y, false);
+    }
     return true;
   }
 
@@ -2006,6 +2025,9 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy)
   }
 
   if (m_active != m_primaryClient && m_primaryClient != nullptr) {
+    if (!shouldReclaimPrimaryFromLocalInput(dx, dy, false)) {
+      return;
+    }
     int32_t px = 0;
     int32_t py = 0;
     m_primaryClient->getCursorPos(px, py);

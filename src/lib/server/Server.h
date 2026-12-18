@@ -382,6 +382,7 @@ private:
   bool onMouseMovePrimary(int32_t x, int32_t y);
   void onMouseMoveSecondary(int32_t dx, int32_t dy);
   void onMouseWheel(int32_t xDelta, int32_t yDelta);
+  [[nodiscard]] bool shouldReclaimPrimaryFromLocalInput(int32_t motionDx, int32_t motionDy, bool isButton) const;
 
   // add client to list and attach event handlers for client
   bool addClient(BaseClientProxy *);
@@ -575,6 +576,9 @@ private:
   bool m_primaryClipboardStale = false;
   EventQueueTimer *m_clipboardSyncTimer = nullptr;
   QElapsedTimer m_sinceMouseActivity;
+  QElapsedTimer m_sinceLastComputerSwitch;
 
   static constexpr qint64 kMouseIdleMs = 50;
+  static constexpr qint64 kReclaimPrimaryAfterSwitchMs = 600;
+  static constexpr int32_t kReclaimPrimaryMinMotion = 12;
 };
