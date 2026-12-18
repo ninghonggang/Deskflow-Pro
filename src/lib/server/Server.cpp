@@ -30,6 +30,7 @@
 #include "server/ClientProxyUnknown.h"
 #include "server/MeshLayoutRevisionPublisher.h"
 #include "server/PrimaryClient.h"
+#include "server/platform/ServerPlatformDefaults.h"
 
 #include <algorithm>
 #ifdef _WIN32
@@ -41,11 +42,6 @@
 #include <cstring>
 #include <ctime>
 #include <thread>
-
-#if defined(__APPLE__)
-#include <QCoreApplication>
-#include <QEventLoop>
-#endif
 
 using namespace deskflow::server;
 
@@ -80,13 +76,23 @@ void notifyClipboardFailed(const QString &peer, const char *direction, const cha
 // Server
 //
 
-Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Computer *computer, IEventQueue *events)
+Server::Server(
+    ServerConfig &config, PrimaryClient *primaryClient, deskflow::Computer *computer, IEventQueue *events,
+    std::unique_ptr<deskflow::server::IPlatformEventPump> eventPump,
+    std::unique_ptr<deskflow::server::IPlatformStartupPolicy> startupPolicy
+)
     : m_primaryClient(primaryClient),
       m_active(primaryClient),
       m_config(&config),
       m_inputFilter(config.getInputFilter()),
       m_computer(computer),
-      m_events(events)
+      m_events(events),
+      m_platformEventPump(
+          eventPump ? std::move(eventPump) : deskflow::server::createDefaultServerEventPump()
+      ),
+      m_platformStartupPolicy(
+          startupPolicy ? std::move(startupPolicy) : deskflow::server::createDefaultServerStartupPolicy()
+      )
 {
   // must have a primary client and it must have a canonical name
   assert(m_primaryClient != nullptr);
@@ -173,19 +179,7 @@ Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Com
   // set initial configuration
   setConfig(config);
 
-  // If we are using libportal, we need to set the primary client first.
-  // This enables the rules of the primary client. The hotkeys are then enabled in EiComputer.cpp after the rules
-  // registered them.
-#if WINAPI_LIBPORTAL
-  // enable primary client
-  m_inputFilter->setPrimaryClient(m_primaryClient);
-  m_primaryClient->enable();
-  // If we are on Mac, X11 or Windows, we need a key map, which is created in computer->enable().
-  // So we need to enable the computer first, then enable the primary client.
-#else
-  m_primaryClient->enable();
-  m_inputFilter->setPrimaryClient(m_primaryClient);
-#endif
+  m_platformStartupPolicy->onServerConstructed(m_inputFilter, m_primaryClient);
   // Determine if scroll lock is already set. If so, lock the cursor to the
   // primary computer (unless the user has disabled lock to computer in config)
   if (!m_disableLockToComputer && (m_primaryClient->getToggleMask() & KeyModifierScrollLock)) {
@@ -242,16 +236,7 @@ Server::~Server()
     delete client;
   }
 
-  // See at Server::Server for why we do this in this order.
-#if WINAPI_LIBPORTAL
-  // disable and disconnect primary client
-  m_primaryClient->disable();
-  // remove input filter
-  m_inputFilter->setPrimaryClient(nullptr);
-#else
-  m_inputFilter->setPrimaryClient(nullptr);
-  m_primaryClient->disable();
-#endif
+  m_platformStartupPolicy->onServerDestroying(m_inputFilter, m_primaryClient);
   removeClient(m_primaryClient);
 }
 
@@ -552,17 +537,13 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
       m_primaryClipboardStale = true;
     }
 
-#if defined(__APPLE__)
     if (dst != m_primaryClient) {
-      std::string secureInputApplication = m_primaryClient->getSecureInputApp();
-      if (secureInputApplication != "") {
-        // display notification on the server
+      const std::string secureInputApplication = m_primaryClient->getSecureInputApp();
+      if (!secureInputApplication.empty()) {
         m_primaryClient->secureInputNotification(secureInputApplication);
-        // display notification on the client
         dst->secureInputNotification(secureInputApplication);
       }
     }
-#endif
 
     // cut over
     m_active = dst;
@@ -2646,13 +2627,8 @@ void Server::installPrimaryFilePromise(ClipboardID id)
         break;
       }
       lock.unlock();
-#if defined(__APPLE__)
-      // Provider callback runs on the main thread (see clipboard_lazy_transfer §12.1).
-      QEventLoop loop;
-      loop.processEvents(QEventLoop::AllEvents, 20);
-#else
-      std::this_thread::sleep_for(std::chrono::milliseconds(5));
-#endif
+      // Provider callback runs on the main thread on macOS (clipboard_lazy_transfer §12.1).
+      m_platformEventPump->pumpOnce(20);
       lock.lock();
     }
     if (!state->finished || !state->ok) {

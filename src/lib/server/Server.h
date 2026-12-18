@@ -42,6 +42,8 @@ class Computer;
 class IEventQueue;
 class Thread;
 class ClientListener;
+#include "server/platform/IPlatformEventPump.h"
+#include "server/platform/IPlatformStartupPolicy.h"
 namespace deskflow::fileclip {
 class Receiver;
 class Sender;
@@ -149,7 +151,11 @@ public:
   client (local computer) \p primaryClient.  The client retains
   ownership of \p primaryClient.
   */
-  Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Computer *computer, IEventQueue *events);
+  Server(
+      ServerConfig &config, PrimaryClient *primaryClient, deskflow::Computer *computer, IEventQueue *events,
+      std::unique_ptr<deskflow::server::IPlatformEventPump> eventPump = {},
+      std::unique_ptr<deskflow::server::IPlatformStartupPolicy> startupPolicy = {}
+  );
   Server(Server const &) = delete;
   Server(Server &&) = delete;
   ~Server();
@@ -523,6 +529,9 @@ private:
 
   deskflow::clipboard::CapabilityRegistry m_clipboardCapabilities;
   deskflow::clipboard::ClipboardOrchestrator m_clipboardOrchestrator{m_clipboardCapabilities};
+
+  std::unique_ptr<deskflow::server::IPlatformEventPump> m_platformEventPump;
+  std::unique_ptr<deskflow::server::IPlatformStartupPolicy> m_platformStartupPolicy;
 
   // used in hello message sent to the client
   NetworkProtocol m_protocol = NetworkProtocol::Barrier;

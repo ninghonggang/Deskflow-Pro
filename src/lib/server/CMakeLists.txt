@@ -42,6 +42,18 @@ add_library(server STATIC
   Server.h
   MeshLayoutRevisionPublisher.cpp
   MeshLayoutRevisionPublisher.h
+  platform/DefaultPlatformStartupPolicy.cpp
+  platform/DefaultPlatformStartupPolicy.h
+  platform/IPlatformEventPump.h
+  platform/IPlatformStartupPolicy.h
+  platform/LibPortalPlatformStartupPolicy.cpp
+  platform/LibPortalPlatformStartupPolicy.h
+  platform/NullPlatformEventPump.cpp
+  platform/NullPlatformEventPump.h
+  platform/QtPlatformEventPump.cpp
+  platform/QtPlatformEventPump.h
+  platform/ServerPlatformDefaults.cpp
+  platform/ServerPlatformDefaults.h
 )
 
-target_link_libraries(server PUBLIC common app)
+target_link_libraries(server PUBLIC common app Qt6::Core)
