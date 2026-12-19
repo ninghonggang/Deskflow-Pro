@@ -179,6 +179,7 @@ This table lists all protocol messages in alphabetical order. For a typical sequ
 | [**LPUL**](@ref kMsgCLayoutPull) | @ref kMsgCLayoutPull | Command | Joiner→Authority | Pull layout revision | [MsgSize](#constraint-protocol-max-message-length) | 1.9+ |
 | [**LOFR**](@ref kMsgCLayoutOffer) | @ref kMsgCLayoutOffer | Command | Client→Server | Offer layout JSON after conflict | [MsgSize](#constraint-protocol-max-message-length) | 1.9+ |
 | [**INSW**](@ref kMsgCInputSwitchHint) | @ref kMsgCInputSwitchHint | Command | Client→Server | Explicit switch target screen | [MsgSize](#constraint-protocol-max-message-length) | 1.9+ |
+| [**HSTA**](@ref kMsgDHostState) | @ref kMsgDHostState | Data | Server→clients | Host screensaver/lock/accepts-input flags | [MsgSize](#constraint-protocol-max-message-length) | 1.9+ |
 | [**HAPP**](@ref kMsgDHostAppearance) | @ref kMsgDHostAppearance | Data | Authority→all | Dark theme flag broadcast | [MsgSize](#constraint-protocol-max-message-length) | 1.9+ |
 | [**EBAD**](@ref kMsgEBad) | @ref kMsgEBad | Error | Server→Client | Protocol violation | [MsgSize](#constraint-protocol-max-message-length) | 1.0+ |
 | [**EBSY**](@ref kMsgEBusy) | @ref kMsgEBusy | Error | Server→Client | Server busy | [MsgSize](#constraint-protocol-max-message-length) | 1.0+ |

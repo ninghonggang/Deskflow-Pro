@@ -17,7 +17,9 @@
 #include "deskflow/OptionTypes.h"
 #include "common/MeshLayoutWireHooks.h"
 #include "deskflow/ProtocolTypes.h"
+#include "deskflow/mesh/HostStateBroadcast.h"
 #include "deskflow/mesh/LayoutBroadcastService.h"
+#include "deskflow/mesh/MeshHostStateRegistry.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "io/IStream.h"
@@ -240,6 +242,18 @@ ServerProxy::ConnectionResult ServerProxy::parseMessage(const uint8_t *code)
     QString json;
     if (deskflow::mesh::LayoutBroadcastService::readRevision(m_stream, revision, json)) {
       deskflow::mesh::wire::applyLayoutJsonIfConfigured(json, m_stream);
+    }
+  }
+
+  else if (memcmp(code, kMsgDHostState, 4) == 0) {
+    deskflow::mesh::HostStateWireFlags flags;
+    if (deskflow::mesh::HostStateBroadcast::readState(m_stream, flags)) {
+      deskflow::mesh::MeshHostStateRegistry::setScreensaverActive(flags.screensaver);
+      deskflow::mesh::MeshHostStateRegistry::setInputLocked(flags.locked);
+      LOG_VERBOSE(
+          "mesh HSTA: peer screensaver=%d locked=%d accepts=%d", flags.screensaver, flags.locked,
+          flags.acceptsRemoteInput
+      );
     }
   }
 

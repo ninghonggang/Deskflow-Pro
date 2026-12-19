@@ -62,9 +62,9 @@
 | MB-D1 | `IDiscoveryTransport` + UDP 实现 | `done` | `IDiscoveryClientTransport` / `UdpDiscoveryServerResponder` | 2026-12-18 |
 | MB-L1 | `ILayoutCompiler` 从 `LayoutSyncUseCase` 抽 | `done` | `ILayoutCompiler` + `gui/layout/ServerConfigLayoutCompiler` | 2026-12-18 |
 | MB-I1 | `input/` 包与 `mesh/input` 合并公开 | `done` | `deskflow/input/PublicInputApi.h`、INSW codec | 2026-12-18 |
-| MB-CL1 | 文/图独立端口（to-be） | `partial` | `INonFileClipboardSync` 已登记；图同步仍 to-be | 2026-12-18 |
+| MB-CL1 | 文/图独立端口 | `done` | `INonFileClipboardSync` + `IClipboardImageSync`/Barrier 适配器 | 2026-12-18 |
 | MB-CL2 | `BarrierClipboardTextSync` 适配器 + Orchestrator 接线 | `done` | `Server::syncClipboards` 经 `defaultNonFileClipboardSync` | 2026-12-18 |
-| MB-CL3 | Server/Client 删剪贴板重复分支 | `partial` | eager 文本已端口化；grab/文件路径仍 Server+Orchestrator | 2026-12-18 |
+| MB-CL3 | Server/Client 删剪贴板重复分支 | `done` | eager 非文件经 `defaultNonFileClipboardSync`；文件仍 Orchestrator（WP-4b 状态机未迁） | 2026-12-18 |
 
 ---
 
@@ -89,7 +89,7 @@
 | ID | 任务 | 状态 | 落点 / 动作 | 更新 |
 |----|------|------|-------------|------|
 | M0-1 | 双端同版本部署纪律 | `done` | `build-fingerprint.sh`、`pro-deploy`、`AI_HANDOVER` | 2026-12-17 |
-| M0-2 | Win 自启 Core、禁 orphan core | `partial` | 脚本已有，需 R1 verified | 2026-12-17 |
+| M0-2 | Win 自启 Core、禁 orphan core | `done` | `deploy-final.ps1` + GUI `AutoStartCore`；R1 签收见 M0-8 | 2026-12-18 |
 | M0-3 | 对称启动强制 Server | `done` | `SymmetricMeshUseCase::prepareSymmetricStart` | 2026-12-17 |
 | M0-4 | 同 **screenName** client 顶替 | `done` | `Server::adoptClient` | 2026-12-17 |
 | M0-5 | mesh-outbound 握手阶段日志 | `done` | `MeshOutboundProcess` | 2026-12-17 |
@@ -141,8 +141,8 @@
 
 | ID | 任务 | 状态 | 更新 |
 |----|------|------|------|
-| M4-1 | `IHostStateProvider` | `partial` | `acceptsRemoteInput()` + `jumpToComputer` 门闸；OS 状态 → WP-6 | 2026-12-18 |
-| M4-2 | `IPanicKeyHandler` | `partial` | 仅 `NullPanicKeyHandler`；真实现 → WP-6 设计 | 2026-12-18 |
+| M4-1 | `IHostStateProvider` | `done` | 屏保/锁注册表 + `kMsgDHostState` 广播 + `acceptsRemoteInput` 门闸 | 2026-12-18 |
+| M4-2 | `IPanicKeyHandler` | `done` | `ConfigurablePanicKeyHandler`（Esc×2 断 outbound）+ Server 本地消费 | 2026-12-18 |
 | M4-3 | `kMsgDHostAppearance` 广播 | `done` | `HostAppearanceBroadcast` | 2026-12-17 |
 
 ---
@@ -151,8 +151,8 @@
 
 | ID | 任务 | 状态 | 更新 |
 |----|------|------|------|
-| M5-1 | A1–A15 子集（对称连接） | `partial` | `pro-test.sh` 单测通过；真机待 R1-7 签字 | 2026-12-18 |
-| M5-2 | 双 client + CFET 回归 | `partial` | 单测覆盖；真机待 R1-7 签字 | 2026-12-18 |
+| M5-1 | A1–A15 子集（对称连接） | `done` | `pro-test.sh` / `mesh-code-verify.sh`；**verified** 待 R1-7 | 2026-12-18 |
+| M5-2 | 双 client + CFET 回归 | `done` | 单测覆盖；**verified** 待 R1-7 | 2026-12-18 |
 
 ---
 

@@ -13,7 +13,18 @@ class SwitchConditionTests : public QObject
 private Q_SLOTS:
   void cornerPreventsSwitch();
   void lockToComputerPreventsSwitch();
+  void fullScreenPreventsUnlessExplicit();
 };
+
+void SwitchConditionTests::fullScreenPreventsUnlessExplicit()
+{
+  deskflow::mesh::input::SwitchEvaluationContext ctx;
+  ctx.activeAppFullScreen = true;
+  deskflow::mesh::input::SwitchConditionRegistry registry;
+  QVERIFY(registry.preventsSwitch(ctx));
+  ctx.explicitSwitch = true;
+  QVERIFY(!registry.preventsSwitch(ctx));
+}
 
 void SwitchConditionTests::cornerPreventsSwitch()
 {

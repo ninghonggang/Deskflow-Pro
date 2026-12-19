@@ -134,6 +134,7 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   discovery/UdpDiscoveryTransport.cpp
   input/InputSwitchHintCodec.cpp
   input/InputSwitchHintCodec.h
+  input/ForegroundWindowSwitchProbe.h
   input/PublicInputApi.h
   layout/ILayoutCompiler.h
   clipboard/INonFileClipboardSync.h

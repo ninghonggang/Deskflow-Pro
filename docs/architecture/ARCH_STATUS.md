@@ -51,8 +51,8 @@
 | `ITlsPeerAuthenticator` | `connection/` | as-built | `FingerprintTlsPeerAuthenticator` | MB |
 | `IDiscoveryTransport` | `discovery/` | as-built | UDP 包装 `findServer` / `Responder` | MB |
 | `ILayoutCompiler` | `layout/` + `gui/layout/` | as-built | 端口在 deskflow；实现在 gui | MB |
-| `IHostStateProvider` | mesh | partial | 仅 `NullHostStateProvider` | M4 |
-| `IPanicKeyHandler` | mesh | partial | 仅 `NullPanicKeyHandler` | M4 |
+| `IHostStateProvider` | mesh | as-built | `MeshHostStateRegistry` + `kMsgDHostState` | M4 |
+| `IPanicKeyHandler` | mesh | as-built | `ConfigurablePanicKeyHandler` | M4 |
 | `kMsgCInputSwitchHint` | `input/InputSwitchHintCodec` | as-built | Server handler + client wire hook | M3 |
 
 ---
@@ -78,3 +78,5 @@
 | 2026-12-18 | WP-4b：`IClipboardHost` + `ServerClipboardHost`；Server 文件剪贴板用例迁入 `ClipboardOrchestrator` |
 | 2026-12-18 | D-01：对称 mesh 同机双 core 输入仲裁（IPC `meshOutboundPeer`、reclaim 抑制、边界 grace）；真机 R1 待 verified |
 | 2026-12-18 | Epic MB/M3：INSW、四域端口骨架、`mesh-code-verify.sh`；MB-CL3 / M4 / M5 真机仍 partial |
+| 2026-12-18 | M4 恐慌键/主机状态、D-02 发现组密钥 proof、`HSTA` 协议 |
+| 2026-12-19 | 全屏/最大化：`ForegroundWindowSwitchProbe`（Mac/Win）；client 消费 `HSTA` |

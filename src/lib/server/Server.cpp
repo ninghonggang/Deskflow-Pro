@@ -25,6 +25,7 @@
 #include "deskflow/ipc/CoreIpc.h"
 #include "deskflow/mesh/input/MeshInputOwnership.h"
 #include "deskflow/clipboard/BarrierClipboardTextSync.h"
+#include "deskflow/input/ForegroundWindowSwitchProbe.h"
 #include "deskflow/input/InputSwitchHintCodec.h"
 #include "deskflow/mesh/HostStateBroadcast.h"
 #include "deskflow/mesh/MeshHostStateRegistry.h"
@@ -890,6 +891,12 @@ bool Server::isSwitchOkay(
 
   deskflow::mesh::input::SwitchEvaluationContext switchCtx;
   switchCtx.lockedToComputer = isLockedToComputer();
+  if (m_active == m_primaryClient) {
+    deskflow::input::ForegroundWindowState fg;
+    deskflow::input::probeLocalForegroundForSwitch(fg);
+    switchCtx.activeAppFullScreen = fg.fullScreen;
+    switchCtx.activeAppMaximized = fg.maximized;
+  }
   const Config::ScreenOptions *options = m_config->getOptions(getName(m_active));
   if (options == nullptr || !options->contains(kOptionComputerSwitchCorners)) {
     options = m_config->getOptions("");
@@ -1726,7 +1733,11 @@ void Server::broadcastMeshHostState()
 {
   const auto flags = deskflow::mesh::HostStateBroadcast::currentLocalFlags();
   for (ClientList::const_iterator index = m_clients.begin(); index != m_clients.end(); ++index) {
-    deskflow::mesh::HostStateBroadcast::writeState(index->second->getStream(), flags);
+    deskflow::IStream *stream = index->second->getStream();
+    if (stream == nullptr) {
+      continue;
+    }
+    deskflow::mesh::HostStateBroadcast::writeState(stream, flags);
   }
 }
 

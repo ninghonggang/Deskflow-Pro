@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "deskflow/input/ForegroundWindowSwitchProbe.h"
 #include "deskflow/input/InputSwitchHintCodec.h"
 #include "deskflow/mesh/input/MeshInputOwnership.h"
 #include "deskflow/mesh/input/SwitchCondition.h"

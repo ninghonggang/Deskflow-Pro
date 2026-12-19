@@ -33,6 +33,7 @@ endif()
 
 if(WIN32)
   set(PLATFORM_SOURCES
+    ForegroundWindowSwitchProbe_Win.cpp
     ClipboardImage.cpp
     ClipboardImage.h
     IMSWindowsClipboardFacade.h
@@ -83,6 +84,7 @@ if(WIN32)
   )
 elseif(APPLE)
   set(PLATFORM_SOURCES
+    ForegroundWindowSwitchProbe_Mac.mm
     IOSXKeyResource.cpp
     IOSXKeyResource.h
     OSXAutoTypes.h
@@ -138,6 +140,7 @@ elseif(APPLE)
   )
 elseif(UNIX)
   set(PLATFORM_SOURCES
+    ForegroundWindowSwitchProbe.cpp
     ClipboardImage.cpp
     ClipboardImage.h
     XDGPortalRegistry.h
