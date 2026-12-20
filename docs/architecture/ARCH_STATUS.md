@@ -14,7 +14,7 @@
 | `IClipboardFilePort` | `deskflow/clipboard/` | as-built | `Computer::m_fileClipPort` | — |
 | `SafeClipboardFilePort` | `deskflow/clipboard/` | partial | 包装已有；异常边界 WP-3 | WP-3 |
 | `PlatformClipboardModuleRegistry` | `deskflow/clipboard/` | as-built | 工厂返回 `OSX`/`Win` 真适配器（WP-2） | — |
-| `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | WP-4b：Server 文件剪贴板用例已迁入；**状态仍在 `Server`**；`IClipboardHost` 为过渡胖宿主（后续按用例拆分 + 状态收进聚合）；`ServerClipboardSlot` 为引用视图，调用期间不得使 slot 失效 | WP-4b |
+| `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | WP-4b：**grab + owner 内容变更** 已迁入；槽位仍在 `Server::ClipboardInfo`；primary receive / senders 仍经 `IClipboardHost` | WP-4b-2 |
 | `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
 | `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |
 | `INonFileClipboardSync` | `deskflow/clipboard/` | partial | `BarrierClipboardTextSync` → `Server::syncClipboards` | MB-CL |
@@ -80,3 +80,4 @@
 | 2026-12-18 | Epic MB/M3：INSW、四域端口骨架、`mesh-code-verify.sh`；MB-CL3 / M4 / M5 真机仍 partial |
 | 2026-12-18 | M4 恐慌键/主机状态、D-02 发现组密钥 proof、`HSTA` 协议 |
 | 2026-12-19 | 全屏/最大化：`ForegroundWindowSwitchProbe`（Mac/Win）；client 消费 `HSTA` |
+| 2026-12-20 | WP-4b 内容变更、INSW 中继 IPC、恐慌键 Settings、D-11 磁盘预检、X11 前台探测 |

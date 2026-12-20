@@ -1,0 +1,113 @@
+/*
+ * Deskflow -- mouse and keyboard sharing utility
+ * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
+ * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ */
+
+#include "deskflow/clipboard/ClipboardOrchestrator.h"
+
+#include "base/Log.h"
+#include "deskflow/Clipboard.h"
+#include "deskflow/IClipboard.h"
+#include "deskflow/clipboard/ClipboardMarshalling.h"
+
+#include <QString>
+
+namespace deskflow::clipboard {
+
+bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sender, ClipboardID id, uint32_t seqNum)
+{
+  if (!m_host.clipboardEnabled() || m_host.maximumClipboardSizeKb() == 0) {
+    return false;
+  }
+
+  ServerClipboardSlot slot = m_host.clipboardSlot(id);
+  if (m_host.clientName(sender) != slot.clipboardOwner) {
+    LOG_INFO(
+        "ignored computer \"%s\" update of clipboard %d (not the owner)", m_host.clientName(sender).c_str(),
+        static_cast<int>(id)
+    );
+    return false;
+  }
+
+  if (seqNum < slot.clipboardSeqNum) {
+    LOG_INFO(
+        "ignored computer \"%s\" update of clipboard %d (mis-sequenced)", m_host.clientName(sender).c_str(),
+        static_cast<int>(id)
+    );
+    return false;
+  }
+
+  if (sender == m_host.primaryClientProxy()) {
+    std::vector<std::string> paths;
+    if (m_host.primaryGetClipboardFilePaths(id, paths)) {
+      if (tryHandlePrimaryFileOffer(id, seqNum, paths)) {
+        return true;
+      }
+    }
+    Clipboard probe;
+    if (m_host.primaryGetClipboard(id, &probe)) {
+      const std::string probeData = probe.marshall();
+      if (!clipboardMarshalledWithoutFiles(probeData)) {
+        LOG_DEBUG(
+            "computer \"%s\" clipboard %d has files but path read failed", m_host.clientName(sender).c_str(),
+            static_cast<int>(id)
+        );
+      }
+    }
+  }
+
+  Clipboard clipboard;
+  if (!m_host.peerGetClipboard(sender, id, &clipboard)) {
+    LOG_DEBUG(
+        "ignored computer \"%s\" update of clipboard %d (refused or unsupported)", m_host.clientName(sender).c_str(),
+        static_cast<int>(id)
+    );
+    m_host.sendIpc(QStringLiteral("clipboardPreparingCancelled"));
+    return false;
+  }
+
+  std::string data = clipboard.marshall();
+  const size_t limitBytes = m_host.maximumClipboardSizeKb() * 1024;
+  if (data.size() > limitBytes) {
+    const auto size = IClipboard::formatSize(data.size());
+    const auto limit = IClipboard::formatSize(limitBytes);
+    LOG_WARN("not sending clipboard data, size: %s, limit: %s", size.constData(), limit.constData());
+    m_host.sendIpc(
+        QStringLiteral("clipboardOverLimit"),
+        QStringLiteral("%1,%2").arg(static_cast<qint64>(data.size())).arg(static_cast<qint64>(limitBytes))
+    );
+    m_host.sendIpc(QStringLiteral("clipboardPreparingCancelled"));
+    return false;
+  }
+
+  if (data == slot.clipboardData) {
+    LOG_DEBUG("ignored computer \"%s\" update of clipboard %d (unchanged)", slot.clipboardOwner.c_str(), static_cast<int>(id));
+    m_host.sendIpc(QStringLiteral("clipboardPreparingCancelled"));
+    return true;
+  }
+
+  LOG_INFO("computer \"%s\" updated clipboard %d", slot.clipboardOwner.c_str(), static_cast<int>(id));
+  slot.clipboardData = data;
+  slot.fileOfferActive = false;
+  slot.fileOfferDescriptor.clear();
+  slot.fileOfferManifest = {};
+  slot.fileOfferPaths.clear();
+  slot.fileOfferItemNames.clear();
+  slot.fileOfferSentTo = nullptr;
+  slot.fileOfferSentSeq = 0;
+
+  if (m_host.primaryReceiver() != nullptr && m_host.primaryReceiveClipboardId() == id) {
+    m_host.notifyClipboardFailed(
+        QString::fromStdString(slot.clipboardOwner), "receiving", "superseded"
+    );
+    m_host.failPrimaryReceive();
+  }
+  m_host.stopAllFileSenders("superseded");
+
+  m_host.markClipboardDirtyExceptSender(sender, id);
+  m_host.primaryMirrorClipboard(id, clipboard);
+  return true;
+}
+
+} // namespace deskflow::clipboard

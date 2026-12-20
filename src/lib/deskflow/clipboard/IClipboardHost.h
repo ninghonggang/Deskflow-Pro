@@ -93,6 +93,11 @@ public:
   virtual void sendClipboardProgress(const QString &phase, qint64 done, qint64 total, const QString &peer) = 0;
   virtual void scheduleSyncWhenMouseIdle() = 0;
 
+  virtual void resyncPrimaryClipboardAfterGrab(ClipboardID id, uint32_t seqNum) = 0;
+  virtual void propagateClipboardGrabOwnership(BaseClientProxy *grabber, ClipboardID id) = 0;
+  //! Returns true when primary grab happened while a remote screen was active (stale flag set).
+  virtual bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *grabber) = 0;
+
   virtual bool fileClipPortSupportsPromise() const = 0;
   virtual deskflow::platform::IPlatformEventPump *platformEventPump() = 0;
   virtual IEventQueue *eventQueue() = 0;
@@ -100,6 +105,7 @@ public:
   virtual void failPrimaryReceive() = 0;
   virtual void stopAllFileSenders(const char *failToken) = 0;
   virtual void stopFileSender(BaseClientProxy *client, const char *failToken = nullptr) = 0;
+  virtual bool hasActiveFileSender(const BaseClientProxy *client) const = 0;
   virtual void resetFileOffer(ClipboardID id) = 0;
 
   virtual deskflow::fileclip::Receiver *primaryReceiver() = 0;
@@ -131,6 +137,10 @@ public:
   ) = 0;
 
   virtual bool primaryGetClipboard(ClipboardID id, Clipboard *out) = 0;
+  virtual bool primaryGetClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) = 0;
+  virtual bool peerGetClipboard(const BaseClientProxy *peer, ClipboardID id, Clipboard *out) = 0;
+  virtual void markClipboardDirtyExceptSender(const BaseClientProxy *sender, ClipboardID id) = 0;
+  virtual void primaryMirrorClipboard(ClipboardID id, const Clipboard &data) = 0;
   virtual void peerSetClipboard(BaseClientProxy *peer, ClipboardID id, Clipboard *data) = 0;
   virtual void peerSendFileClipboardOffer(
       BaseClientProxy *peer, ClipboardID id, uint32_t seq, const std::string &descriptor

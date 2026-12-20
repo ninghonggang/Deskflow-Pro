@@ -29,6 +29,19 @@ ConfigurablePanicKeyHandler::ConfigurablePanicKeyHandler()
 {
 }
 
+void ConfigurablePanicKeyHandler::configure(KeyID panicKey, int requiredPresses, int windowMs)
+{
+  if (requiredPresses > 0) {
+    m_requiredPresses = requiredPresses;
+  }
+  if (windowMs > 0) {
+    m_windowMs = windowMs;
+  }
+  m_panicKey = panicKey;
+  m_pressCount = 0;
+  m_firstPressMs = 0;
+}
+
 bool ConfigurablePanicKeyHandler::tryConsumeLocalKey(
     KeyID id, KeyModifierMask mask, bool localPhysical, const std::function<void(PanicAction)> &dispatch
 )

@@ -17,5 +17,10 @@ rg -q 'defaultDiscoveryClientTransport' "$ROOT/src/lib/deskflow/discovery/UdpDis
 rg -q 'tryConsumeLocalKey' "$ROOT/src/lib/server/Server.cpp"
 rg -q 'discoveryProofToken' "$ROOT/src/lib/deskflow/ServerDiscovery.cpp"
 rg -q 'kMsgDHostState' "$ROOT/src/lib/deskflow/ProtocolTypes.cpp"
+rg -q 'onClipboardGrabbed' "$ROOT/src/lib/deskflow/clipboard/ClipboardOrchestratorGrab.cpp"
+rg -q 'sendInputSwitchHint' "$ROOT/src/lib/client/ServerProxy.cpp"
+rg -q 'onClipboardContentChanged' "$ROOT/src/lib/deskflow/clipboard/ClipboardOrchestratorContentChanged.cpp"
+rg -q 'MeshOutboundIpcServer' "$ROOT/src/lib/deskflow/ipc/MeshOutboundIpcServer.cpp"
+rg -q 'meshRelayInputSwitchHint' "$ROOT/src/lib/server/Server.cpp"
 
 echo "mesh-code-verify: OK"

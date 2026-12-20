@@ -140,7 +140,6 @@ elseif(APPLE)
   )
 elseif(UNIX)
   set(PLATFORM_SOURCES
-    ForegroundWindowSwitchProbe.cpp
     ClipboardImage.cpp
     ClipboardImage.h
     XDGPortalRegistry.h
@@ -152,6 +151,7 @@ elseif(UNIX)
   if (BUILD_X11_SUPPORT)
     configure_file(XWindowsConfig.h.in XWindowsConfig.h @ONLY)
     list(APPEND PLATFORM_SOURCES
+      ForegroundWindowSwitchProbe_X11.cpp
       XWindowsClipboard.cpp
       XWindowsClipboard.h
       XWindowsClipboardAnyBitmapConverter.cpp
@@ -182,6 +182,8 @@ elseif(UNIX)
       XWindowsUtil.h
       ${CMAKE_CURRENT_BINARY_DIR}/XWindowsConfig.h
     )
+  else()
+    list(APPEND PLATFORM_SOURCES ForegroundWindowSwitchProbe.cpp)
   endif()
 
   if(LIBEI_FOUND)

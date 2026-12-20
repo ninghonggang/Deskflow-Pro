@@ -32,6 +32,9 @@ public:
   void notifyClipboardFailed(const QString &, const char *, const char *) override {}
   void sendClipboardProgress(const QString &, qint64, qint64, const QString &) override {}
   void scheduleSyncWhenMouseIdle() override {}
+  void resyncPrimaryClipboardAfterGrab(ClipboardID, uint32_t) override {}
+  void propagateClipboardGrabOwnership(BaseClientProxy *, ClipboardID) override {}
+  bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *) override { return false; }
 
   bool fileClipPortSupportsPromise() const override { return false; }
   deskflow::platform::IPlatformEventPump *platformEventPump() override { return nullptr; }
@@ -40,6 +43,7 @@ public:
   void failPrimaryReceive() override {}
   void stopAllFileSenders(const char *) override {}
   void stopFileSender(BaseClientProxy *, const char *) override {}
+  bool hasActiveFileSender(const BaseClientProxy *) const override { return false; }
   void resetFileOffer(ClipboardID) override {}
 
   deskflow::fileclip::Receiver *primaryReceiver() override { return nullptr; }
@@ -72,6 +76,10 @@ public:
   void sendFileClipboardCancelToOwner(BaseClientProxy *, ClipboardID, uint32_t, uint8_t) override {}
 
   bool primaryGetClipboard(ClipboardID, Clipboard *) override { return false; }
+  bool primaryGetClipboardFilePaths(ClipboardID, std::vector<std::string> &) override { return false; }
+  bool peerGetClipboard(const BaseClientProxy *, ClipboardID, Clipboard *) override { return false; }
+  void markClipboardDirtyExceptSender(const BaseClientProxy *, ClipboardID) override {}
+  void primaryMirrorClipboard(ClipboardID, const Clipboard &) override {}
   void peerSetClipboard(BaseClientProxy *, ClipboardID, Clipboard *) override {}
   void peerSendFileClipboardOffer(BaseClientProxy *, ClipboardID, uint32_t, const std::string &) override {}
   void peerSendFileClipboardCancel(BaseClientProxy *, ClipboardID, uint32_t, uint8_t) override {}

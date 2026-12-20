@@ -200,6 +200,23 @@ bool Sink::open()
   if (m_open) {
     return true;
   }
+  // D-11: refuse transfers that cannot fit on the staging volume (manifest + headroom).
+  static constexpr uint64_t kDiskHeadroomBytes = 64ULL * 1024ULL * 1024ULL;
+  try {
+    const std::filesystem::path volume = clipboardStagingRoot();
+    const auto space = std::filesystem::space(volume);
+    const uint64_t required = m_expected + kDiskHeadroomBytes;
+    if (space.available < required) {
+      LOG_WARN(
+          "file clipboard: insufficient disk space (need %llu bytes, available %llu)",
+          static_cast<unsigned long long>(required), static_cast<unsigned long long>(space.available)
+      );
+      return false;
+    }
+  } catch (const std::exception &e) {
+    LOG_WARN("file clipboard: disk space check failed: %s", e.what());
+    return false;
+  }
   m_open = m_writer.open();
   return m_open;
 }

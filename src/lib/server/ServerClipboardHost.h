@@ -32,6 +32,9 @@ public:
   void notifyClipboardFailed(const QString &peer, const char *direction, const char *reason) override;
   void sendClipboardProgress(const QString &phase, qint64 done, qint64 total, const QString &peer) override;
   void scheduleSyncWhenMouseIdle() override;
+  void resyncPrimaryClipboardAfterGrab(ClipboardID id, uint32_t seqNum) override;
+  void propagateClipboardGrabOwnership(BaseClientProxy *grabber, ClipboardID id) override;
+  bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *grabber) override;
 
   bool fileClipPortSupportsPromise() const override;
   deskflow::platform::IPlatformEventPump *platformEventPump() override;
@@ -40,6 +43,7 @@ public:
   void failPrimaryReceive() override;
   void stopAllFileSenders(const char *failToken) override;
   void stopFileSender(BaseClientProxy *client, const char *failToken) override;
+  bool hasActiveFileSender(const BaseClientProxy *client) const override;
   void resetFileOffer(ClipboardID id) override;
 
   deskflow::fileclip::Receiver *primaryReceiver() override;
@@ -73,6 +77,10 @@ public:
   ) override;
 
   bool primaryGetClipboard(ClipboardID id, Clipboard *out) override;
+  bool primaryGetClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) override;
+  bool peerGetClipboard(const BaseClientProxy *peer, ClipboardID id, Clipboard *out) override;
+  void markClipboardDirtyExceptSender(const BaseClientProxy *sender, ClipboardID id) override;
+  void primaryMirrorClipboard(ClipboardID id, const Clipboard &data) override;
   void peerSetClipboard(BaseClientProxy *peer, ClipboardID id, Clipboard *data) override;
   void peerSendFileClipboardOffer(
       BaseClientProxy *peer, ClipboardID id, uint32_t seq, const std::string &descriptor

@@ -173,6 +173,15 @@ void Client::refuseConnection(deskflow::core::ConnectionRefusal reason, const ch
   }
 }
 
+void Client::sendInputSwitchHint(const QString &targetScreen)
+{
+  if (!isConnected() || m_server == nullptr) {
+    LOG_WARN("mesh INSW: not connected, cannot switch to \"%s\"", qPrintable(targetScreen));
+    return;
+  }
+  m_server->sendInputSwitchHint(targetScreen);
+}
+
 void Client::handshakeComplete()
 {
   m_ready = true;
@@ -414,6 +423,10 @@ void Client::sendClipboard(ClipboardID id)
   // note -- m_mutex must be locked on entry
   assert(m_computer != nullptr);
   assert(m_server != nullptr);
+
+  if (!m_enableClipboard || m_maximumClipboardSize == 0) {
+    return;
+  }
 
   // Protocol 1.9 peers take files by paste-time fetch: only advertise the
   // metadata here, never read or send the contents now.

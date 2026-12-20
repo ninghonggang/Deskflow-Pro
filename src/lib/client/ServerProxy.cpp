@@ -16,6 +16,7 @@
 #include "deskflow/DeskflowException.h"
 #include "deskflow/OptionTypes.h"
 #include "common/MeshLayoutWireHooks.h"
+#include "common/MeshWireHooks.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/mesh/HostStateBroadcast.h"
 #include "deskflow/mesh/LayoutBroadcastService.h"
@@ -408,6 +409,14 @@ void ServerProxy::onClipboardChanged(ClipboardID id, const IClipboard *clipboard
   LOG_DEBUG("sending clipboard %d seqnum=%d", id, m_clipboardSeqNum);
 
   m_clipboardSender.sendClipboard(std::move(data), id, m_clipboardSeqNum);
+}
+
+void ServerProxy::sendInputSwitchHint(const QString &targetScreenName)
+{
+  if (targetScreenName.isEmpty()) {
+    return;
+  }
+  deskflow::mesh::wire::sendInputSwitchHintIfConfigured(m_stream, targetScreenName);
 }
 
 void ServerProxy::flushCompressedMouse()

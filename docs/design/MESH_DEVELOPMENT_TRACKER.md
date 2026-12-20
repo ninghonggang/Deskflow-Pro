@@ -4,7 +4,7 @@
 > **规格**：[`MESH_PRODUCT_SPEC.md`](./MESH_PRODUCT_SPEC.md) · **全局**：[`MESH_GLOBAL_PLAN.md`](./MESH_GLOBAL_PLAN.md) · **验收口径**：[`MESH_IMPLEMENTATION_TASKS.md`](./MESH_IMPLEMENTATION_TASKS.md) §关门定义  
 
 **当前阶段**：**Epic MB 端口化（一次到位）**；**M0-9 D-01/D-01b 代码 `done`**，**M0-8 / R1 / D01-* 真机 `verified` 待签收**  
-**最后更新**：2026-12-18（Epic MB 代码闭包 + `mesh-code-verify.sh`）  
+**最后更新**：2026-12-20（功能债队列见 `DEV_DEBT_QUEUE.md`）  
 
 ---
 
@@ -64,7 +64,7 @@
 | MB-I1 | `input/` 包与 `mesh/input` 合并公开 | `done` | `deskflow/input/PublicInputApi.h`、INSW codec | 2026-12-18 |
 | MB-CL1 | 文/图独立端口 | `done` | `INonFileClipboardSync` + `IClipboardImageSync`/Barrier 适配器 | 2026-12-18 |
 | MB-CL2 | `BarrierClipboardTextSync` 适配器 + Orchestrator 接线 | `done` | `Server::syncClipboards` 经 `defaultNonFileClipboardSync` | 2026-12-18 |
-| MB-CL3 | Server/Client 删剪贴板重复分支 | `done` | eager 非文件经 `defaultNonFileClipboardSync`；文件仍 Orchestrator（WP-4b 状态机未迁） | 2026-12-18 |
+| MB-CL3 | Server/Client 删剪贴板重复分支 | `done` | eager 非文件经 `defaultNonFileClipboardSync`；grab/文件 offer 迁 Orchestrator；槽位仍在 Server | 2026-12-19 |
 
 ---
 
@@ -179,8 +179,9 @@
 ## 执行顺序（快照）
 
 ```text
-[done] MA / M1 / M2 / M3–M7 代码
-[next] M0-8 R1 verified（部署 + 双机）
+[done] MA / M1 / M2 / M3–M7 代码 + 2026-12-20 功能债一批（见 DEV_DEBT_QUEUE）
+[next] WP-4b-2 / WP-6-doc / WP-1B（代码或文档）
+[用户验收] M0-8 R1 verified（部署 + 双机，不在开发队列）
 ```
 
 ---

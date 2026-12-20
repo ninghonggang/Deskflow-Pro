@@ -16,6 +16,7 @@
 #include "deskflow/ClientApp.h"
 #include "deskflow/ServerApp.h"
 #include "deskflow/ipc/CoreIpcServer.h"
+#include "deskflow/ipc/MeshOutboundIpcServer.h"
 
 #if defined(Q_OS_WIN)
 #include "arch/win32/ArchMiscWindows.h"
@@ -124,12 +125,16 @@ int main(int argc, char **argv)
   // Mesh outbound uses `client --new-instance`; it must not bind the primary core IPC socket
   // or the GUI adopts the wrong process and stops outbound (startup appears broken).
   deskflow::core::ipc::CoreIpcServer *ipcServer = nullptr;
+  deskflow::core::ipc::MeshOutboundIpcServer *meshOutboundIpcServer = nullptr;
   if (parser.singleInstanceOnly()) {
     ipcServer = new deskflow::core::ipc::CoreIpcServer(&app); // NOSONAR - Qt managed
     QObject::connect(
         ipcServer, &deskflow::core::ipc::IpcServer::stopProcessRequested, coreApp, &App::quit, Qt::DirectConnection
     );
     ipcServer->listen();
+  } else {
+    meshOutboundIpcServer = new deskflow::core::ipc::MeshOutboundIpcServer(&app); // NOSONAR - Qt managed
+    meshOutboundIpcServer->listen();
   }
 
   QThread coreThread;

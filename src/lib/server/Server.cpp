@@ -27,6 +27,8 @@
 #include "deskflow/clipboard/BarrierClipboardTextSync.h"
 #include "deskflow/input/ForegroundWindowSwitchProbe.h"
 #include "deskflow/input/InputSwitchHintCodec.h"
+#include "common/Settings.h"
+#include "deskflow/mesh/PanicKeyHandler.h"
 #include "deskflow/mesh/HostStateBroadcast.h"
 #include "deskflow/mesh/MeshHostStateRegistry.h"
 #include "deskflow/mesh/NullHostStateProvider.h"
@@ -100,6 +102,12 @@ Server::Server(
 
   m_clipboardOrchestrator.registry().setLocalPrimaryCapabilities(
       deskflow::clipboard::PlatformClipboardModule::localFileCapabilities()
+  );
+
+  deskflow::mesh::defaultConfigurablePanicKeyHandler().configure(
+      static_cast<KeyID>(Settings::value(Settings::Pairing::MeshPanicKeyId, static_cast<int>(kKeyEscape)).toInt()),
+      Settings::value(Settings::Pairing::MeshPanicPressCount, 2).toInt(),
+      Settings::value(Settings::Pairing::MeshPanicWindowMs, 800).toInt()
   );
 
   std::string primaryName = getName(primaryClient);
@@ -1228,105 +1236,8 @@ void Server::handleShapeChanged(BaseClientProxy *client)
 
 void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber)
 {
-  if (!m_enableClipboard || (m_maximumClipboardSize == 0)) {
-    return;
-  }
-
-  // ignore events from unknown clients
-  if (!m_clientSet.contains(grabber)) {
-    return;
-  }
   const auto *info = static_cast<const IComputer::ClipboardInfo *>(event.getData());
-
-  // ignore grab if sequence number is old.  always allow primary
-  // computer to grab.
-  //
-  // Sequence numbers count the grabs one computer made, so they are only
-  // comparable while the same computer owns the clipboard. Another computer
-  // taking over starts a new count: comparing its numbers with the ones left
-  // by the previous owner would drop every grab it makes.
-  ClipboardInfo &clipboard = m_clipboards[info->m_id];
-  const bool wasOwner = clipboard.m_clipboardOwner == getName(grabber);
-  if (grabber != m_primaryClient && wasOwner && info->m_sequenceNumber < clipboard.m_clipboardSeqNum) {
-    LOG_DEBUG("ignored computer \"%s\" grab of clipboard %d", getName(grabber).c_str(), info->m_id);
-    return;
-  }
-
-  // mark computer as owning clipboard
-  LOG_DEBUG(
-      "computer \"%s\" grabbed clipboard %d from \"%s\"", getName(grabber).c_str(), info->m_id,
-      clipboard.m_clipboardOwner.c_str()
-  );
-  const QString previousOwner = QString::fromStdString(clipboard.m_clipboardOwner);
-  clipboard.m_clipboardOwner = getName(grabber);
-  clipboard.m_clipboardSeqNum = info->m_sequenceNumber;
-
-  // clear the clipboard data (since it's not known at this point)
-  if (clipboard.m_clipboard.open(0)) {
-    clipboard.m_clipboard.empty();
-    clipboard.m_clipboard.close();
-  }
-  clipboard.m_clipboardData = clipboard.m_clipboard.marshall();
-  const QString newOwner = QString::fromStdString(getName(grabber));
-  const bool ownerChanged = previousOwner != newOwner;
-  // A grab from a *different* computer supersedes offers/transfers. The client
-  // sends grab then COFR back-to-back for the same copy; a same-owner grab must
-  // not wipe the offer COFR is about to (or just did) install.
-  if (ownerChanged) {
-    clipboard.m_fileOffer = FileOffer{};
-    clipboard.m_fileOfferSentTo = nullptr;
-    clipboard.m_fileOfferSentSeq = 0;
-    if (m_primaryReceiver && m_primaryReceiveId == info->m_id) {
-      notifyClipboardFailed(previousOwner, "receiving", "superseded");
-    }
-    stopAllFileSenders("superseded");
-    if (m_primaryReceiver && m_primaryReceiveId == info->m_id) {
-      failPrimaryReceive();
-    }
-    if (m_primaryPromiseId == info->m_id) {
-      m_primaryPromiseId = 0;
-      m_primaryPromiseSeq = 0;
-      std::scoped_lock lock(m_primaryFetchMutex);
-      m_primaryFetch.reset();
-      m_primaryClient->clearFilePromise();
-    }
-  } else if (m_primaryReceiver && m_primaryReceiveId == info->m_id) {
-    // Client may re-send grab for the same copy while a CFET fetch is in flight.
-    if (info->m_sequenceNumber != m_primaryReceiveSeq) {
-      notifyClipboardFailed(previousOwner, "receiving", "superseded");
-      failPrimaryReceive();
-      stopAllFileSenders("superseded");
-    }
-  } else if (m_primaryPromiseId == info->m_id && m_primaryPromiseSeq != info->m_sequenceNumber) {
-    m_primaryPromiseId = 0;
-    m_primaryPromiseSeq = 0;
-    std::scoped_lock lock(m_primaryFetchMutex);
-    m_primaryFetch.reset();
-    m_primaryClient->clearFilePromise();
-  }
-
-  // Primary grab clears cached marshalled data above; re-read the OS clipboard so
-  // a screenshot/copy on the Mac is not lost before the user switches to Windows.
-  if (grabber == m_primaryClient) {
-    onClipboardChanged(m_primaryClient, info->m_id, info->m_sequenceNumber);
-  }
-
-  // tell all other computers to take ownership of clipboard.  tell the
-  // grabber that it's clipboard isn't dirty.
-  for (auto index = m_clients.begin(); index != m_clients.end(); ++index) {
-    BaseClientProxy *client = index->second;
-    if (client == grabber) {
-      client->setClipboardDirty(info->m_id, false);
-    } else {
-      client->grabClipboard(info->m_id);
-    }
-  }
-
-  if (grabber == m_primaryClient && m_active != m_primaryClient) {
-    LOG_DEBUG("clipboard grabbed while active computer was changed, resending clipboard data");
-    m_primaryClipboardStale = true;
-    syncClipboardsWhenMouseIdle();
-  }
+  m_clipboardOrchestrator.onClipboardGrabbed(grabber, info->m_id, info->m_sequenceNumber);
 }
 
 void Server::handleClipboardChanged(const Event &event, BaseClientProxy *client)
@@ -1433,7 +1344,8 @@ void Server::handleSwitchToComputerEvent(const Event &event)
 
   ClientList::const_iterator index = m_clients.find(info->m_computer);
   if (index == m_clients.end()) {
-    LOG_VERBOSE("computer \"%s\" not active", info->m_computer.c_str());
+    LOG_VERBOSE("computer \"%s\" not connected locally; relaying mesh INSW", info->m_computer.c_str());
+    ipcSendToClient(QStringLiteral("meshRelayInputSwitchHint"), QString::fromStdString(info->m_computer));
   } else {
     jumpToComputer(index->second);
   }
@@ -1576,93 +1488,7 @@ void Server::handleLockCursorToComputerEvent(const Event &event)
 
 void Server::onClipboardChanged(const BaseClientProxy *sender, ClipboardID id, uint32_t seqNum)
 {
-  ClipboardInfo &clipboard = m_clipboards[id];
-
-  // only the computer that owns the clipboard can update it; data from a
-  // computer that has since lost ownership is a late arrival
-  if (getName(sender) != clipboard.m_clipboardOwner) {
-    LOG_INFO("ignored computer \"%s\" update of clipboard %d (not the owner)", getName(sender).c_str(), id);
-    return;
-  }
-
-  // ignore update if sequence number is old
-  if (seqNum < clipboard.m_clipboardSeqNum) {
-    LOG_INFO("ignored computer \"%s\" update of clipboard %d (mis-sequenced)", getName(sender).c_str(), id);
-    return;
-  }
-
-  // Protocol 1.9: files by metadata only — but text/image must stay eager (A6 screenshots).
-  // Lazy mode strips FileList from marshall(); read paths from the OS pasteboard first.
-  if (sender == m_primaryClient && m_enableClipboard) {
-    std::vector<std::string> paths;
-    if (m_primaryClient->getClipboardFilePaths(id, paths)) {
-      if (m_clipboardOrchestrator.tryHandlePrimaryFileOffer(id, seqNum, paths)) {
-        return;
-      }
-    }
-    Clipboard probe;
-    if (m_primaryClient->getClipboard(id, &probe)) {
-      const std::string probeData = probe.marshall();
-      if (!deskflow::clipboard::clipboardMarshalledWithoutFiles(probeData)) {
-        // Clipboard still advertises file formats we could not enumerate.
-        LOG_DEBUG("computer \"%s\" clipboard %d has files but path read failed", getName(sender).c_str(), id);
-      }
-    }
-  }
-
-  // get data. A sender that refuses to share its clipboard (for example a
-  // file list over the size limit) must not replace what the peer holds, and
-  // must not be read again and again.
-  if (!sender->getClipboard(id, &clipboard.m_clipboard)) {
-    LOG_DEBUG("ignored computer \"%s\" update of clipboard %d (refused or unsupported)", getName(sender).c_str(), id);
-    // The read may have announced that it was preparing files; nothing will be sent.
-    ipcSendToClient(QStringLiteral("clipboardPreparingCancelled"));
-    return;
-  }
-
-  std::string data = clipboard.m_clipboard.marshall();
-  if (data.size() > m_maximumClipboardSize * 1024) {
-    const auto size = IClipboard::formatSize(data.size());
-    const auto limit = IClipboard::formatSize(m_maximumClipboardSize * 1024);
-    LOG_WARN("not sending clipboard data, size: %s, limit: %s", size.constData(), limit.constData());
-    ipcSendToClient(
-        QStringLiteral("clipboardOverLimit"),
-        QStringLiteral("%1,%2").arg(data.size()).arg(m_maximumClipboardSize * 1024)
-    );
-    ipcSendToClient(QStringLiteral("clipboardPreparingCancelled"));
-    return;
-  }
-
-  // ignore if data hasn't changed
-  if (data == clipboard.m_clipboardData) {
-    LOG_DEBUG("ignored computer \"%s\" update of clipboard %d (unchanged)", clipboard.m_clipboardOwner.c_str(), id);
-    // Every switch away from the primary reads and packs its clipboards again
-    // just to find them unchanged. The GUI was told files were being prepared,
-    // so tell it that nothing followed: otherwise the notice stays on screen.
-    ipcSendToClient(QStringLiteral("clipboardPreparingCancelled"));
-    return;
-  }
-
-  // got new data
-  LOG_INFO("computer \"%s\" updated clipboard %d", clipboard.m_clipboardOwner.c_str(), id);
-  clipboard.m_clipboardData = data;
-  clipboard.m_fileOffer = FileOffer{};
-  clipboard.m_fileOfferSentTo = nullptr;
-  clipboard.m_fileOfferSentSeq = 0;
-  if (m_primaryReceiver && m_primaryReceiveId == id) {
-    notifyClipboardFailed(QString::fromStdString(clipboard.m_clipboardOwner), "receiving", "superseded");
-    failPrimaryReceive();
-  }
-  stopAllFileSenders("superseded");
-
-  // tell all clients except the sender that the clipboard is dirty
-  for (ClientList::const_iterator index = m_clients.begin(); index != m_clients.end(); ++index) {
-    BaseClientProxy *client = index->second;
-    client->setClipboardDirty(id, client != sender);
-  }
-
-  // a wayland server can only offer a clipboard while the pointer is away, so update it now rather than on return
-  m_primaryClient->setClipboard(id, &clipboard.m_clipboard);
+  m_clipboardOrchestrator.onClipboardContentChanged(sender, id, seqNum);
 }
 
 void Server::syncClipboardsWhenMouseIdle()
@@ -2677,20 +2503,7 @@ void Server::resetFileOffer(ClipboardID id)
 
 void Server::cleanupFileClipboardForClient(BaseClientProxy *client)
 {
-  const std::string name = getName(client);
-  const bool hadSender = m_fileSenders.contains(client);
-  stopFileSender(client, hadSender ? "disconnected" : nullptr);
-  // The owner of the files went away: whoever waits for them must fail.
-  if (m_primaryReceiver && m_primaryReceiveState && m_primaryReceiveId < kClipboardEnd &&
-      m_clipboards[m_primaryReceiveId].m_clipboardOwner == name) {
-    notifyClipboardFailed(QString::fromStdString(name), "receiving", "disconnected");
-    failPrimaryReceive();
-  }
-  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-    if (m_clipboards[id].m_fileOffer.m_active && m_clipboards[id].m_clipboardOwner == name) {
-      resetFileOffer(id);
-    }
-  }
+  m_clipboardOrchestrator.onPeerDisconnected(client);
 }
 
 void Server::startPrimaryReceiveWatchdog()

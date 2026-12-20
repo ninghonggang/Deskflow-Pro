@@ -228,7 +228,7 @@ ILayoutStore    { layouts(), upsert(), remove(), applyAuthorityLayout() }
 | **A·Win 注入** | `LLMHF_INJECTED` 经 hook 传入 `MotionInfo.m_fromInjected`，与 mesh 标志双保险。 |
 | **A·注入辨识** | reclaim 仅响应 **本地物理** 事件：macOS `CGEventSourceUnixProcessID`≠本进程；Windows 侧同机注入在过渡期由 outbound 连接态与 hook 纪律兜底。 |
 | **边界稳定** | 切换后短窗（`kMeshBorderSwitchGraceMs`）内抑制对端边界立即回跳；reclaim 回本机时 **nudge** 光标离开 jump zone，避免落点贴在右缘（如 3711）触发下一帧越界。 |
-| **剪贴板（同源）** | 仅 server core 抓取/广播本机剪贴板；outbound 不得与本机 server 争抢同一剪贴板所有权（后续：关闭 outbound 侧 grab 或忽略其本地变更）。 |
+| **剪贴板（同源）** | 仅 server core 抓取/广播；outbound `EnableClipboard=false` + `Client::sendClipboard`/`grab` 早退；策略在 `SymmetricMeshUseCase::writeOutboundClientSettings`。 |
 | **验收** | 见 `MESH_DEVELOPMENT_TRACKER.md` § **G1 签收标准（D-01）**。 |
 
 #### 5.2.3 输入所有权（D-01b · 交叉态）
@@ -247,6 +247,15 @@ D-01 抑制 reclaim 振荡后仍可能出现 **双 server 同时 active 在对�
 - **边界 grace**：`kMeshBorderSwitchGraceMs`（200ms）仅抑制 **物理** 撞边后的连环 switch；**不**替代 D-01b 对注入撞边的「仅更新坐标」。`outboundPeerConnected` 不再整体禁用注入 reclaim（D-01a），改为按上表分流。
 
 方案 B（单机单输入源 / 非权威 server 不 grab）保留为收敛单进程前的备选，不在首期替换拓扑。
+
+#### 5.2.4 已实现补强（2026-12-20 · 无新 wire）
+
+| 主题 | 行为 |
+|------|------|
+| **INSW** | `kMsgCInputSwitchHint`：client `MeshWireHooks` 发送；server `handleClientInputSwitchHint`；本地无目标时 `meshRelayInputSwitchHint` → GUI → mesh-outbound IPC → outbound client。 |
+| **Panic** | `Settings::Pairing::MeshPanicKeyId/PressCount/WindowMs`；Esc×N 断 outbound（见 `ConfigurablePanicKeyHandler`）。 |
+| **主机状态** | `kMsgDHostState` + 屏保门闸；Mac/Win/X11 前台全屏/最大化探测用于 border switch。 |
+| **文件剪贴板** | 落盘前 staging 卷可用空间 ≥ manifest + 64MiB（`fileclip::Sink::open`）。 |
 
 ### 5.3 决策记录（GAP §5）
 

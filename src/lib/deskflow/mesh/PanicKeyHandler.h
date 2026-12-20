@@ -20,6 +20,8 @@ class ConfigurablePanicKeyHandler final : public IPanicKeyHandler
 public:
   ConfigurablePanicKeyHandler();
 
+  void configure(KeyID panicKey, int requiredPresses, int windowMs);
+
   /** @return true if the key was consumed locally (do not relay). */
   bool tryConsumeLocalKey(
       KeyID id, KeyModifierMask mask, bool localPhysical, const std::function<void(PanicAction)> &dispatch

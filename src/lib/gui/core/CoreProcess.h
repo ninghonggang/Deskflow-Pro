@@ -24,6 +24,7 @@ namespace deskflow::gui {
 namespace ipc {
 class CoreIpcClient;
 class DaemonIpcClient;
+class MeshOutboundIpcClient;
 } // namespace ipc
 
 class CoreProcess : public QObject
@@ -158,6 +159,7 @@ private:
   std::optional<ProcessMode> m_lastProcessMode = std::nullopt;
   QTimer m_retryTimer;
   deskflow::gui::ipc::CoreIpcClient *m_coreIpcClient = nullptr;
+  deskflow::gui::ipc::MeshOutboundIpcClient *m_meshOutboundIpcClient = nullptr;
   deskflow::gui::ipc::DaemonIpcClient *m_daemonIpcClient = nullptr;
   FileTail *m_daemonFileTail = nullptr;
   QProcess *m_process = nullptr;

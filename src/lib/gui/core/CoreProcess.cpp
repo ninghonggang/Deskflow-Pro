@@ -10,6 +10,7 @@
 #include "common/ExitCodes.h"
 #include "gui/ipc/CoreIpcClient.h"
 #include "gui/ipc/DaemonIpcClient.h"
+#include "gui/ipc/MeshOutboundIpcClient.h"
 
 #if defined(Q_OS_MACOS)
 #include "OSXHelpers.h"
@@ -751,6 +752,16 @@ void CoreProcess::onCoreIpcMessageReceived(const QString &command, const QString
   } else if (command == QStringLiteral("meshAuthorityLayout")) {
     if (!args.isEmpty()) {
       Q_EMIT meshAuthorityLayoutChanged(args);
+    }
+  } else if (command == QStringLiteral("meshRelayInputSwitchHint")) {
+    if (!args.isEmpty()) {
+      if (m_meshOutboundIpcClient == nullptr) {
+        m_meshOutboundIpcClient = new ipc::MeshOutboundIpcClient(this);
+      }
+      if (!m_meshOutboundIpcClient->isConnected()) {
+        m_meshOutboundIpcClient->connectToServer();
+      }
+      m_meshOutboundIpcClient->sendInputSwitchHint(args);
     }
   } else if (command == QStringLiteral("meshPanic")) {
     Q_EMIT meshPanicRequested(args);

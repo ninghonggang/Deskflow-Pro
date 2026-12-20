@@ -119,6 +119,32 @@ void ServerClipboardHost::scheduleSyncWhenMouseIdle()
   m_server.syncClipboardsWhenMouseIdle();
 }
 
+void ServerClipboardHost::resyncPrimaryClipboardAfterGrab(ClipboardID id, uint32_t seqNum)
+{
+  m_server.onClipboardChanged(m_server.m_primaryClient, id, seqNum);
+}
+
+void ServerClipboardHost::propagateClipboardGrabOwnership(BaseClientProxy *grabber, ClipboardID id)
+{
+  for (const auto &[name, client] : m_server.m_clients) {
+    Q_UNUSED(name);
+    if (client == grabber) {
+      client->setClipboardDirty(id, false);
+    } else {
+      client->grabClipboard(id);
+    }
+  }
+}
+
+bool ServerClipboardHost::markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *grabber)
+{
+  if (grabber == m_server.m_primaryClient && m_server.m_active != m_server.m_primaryClient) {
+    m_server.m_primaryClipboardStale = true;
+    return true;
+  }
+  return false;
+}
+
 bool ServerClipboardHost::fileClipPortSupportsPromise() const
 {
   return m_server.m_computer != nullptr && m_server.m_computer->fileClipPortSupportsPromise();
@@ -147,6 +173,11 @@ void ServerClipboardHost::stopAllFileSenders(const char *failToken)
 void ServerClipboardHost::stopFileSender(BaseClientProxy *client, const char *failToken)
 {
   m_server.stopFileSender(client, failToken);
+}
+
+bool ServerClipboardHost::hasActiveFileSender(const BaseClientProxy *client) const
+{
+  return client != nullptr && m_server.m_fileSenders.contains(const_cast<BaseClientProxy *>(client));
 }
 
 void ServerClipboardHost::resetFileOffer(ClipboardID id)
@@ -280,6 +311,29 @@ void ServerClipboardHost::sendFileClipboardCancelToOwner(
 bool ServerClipboardHost::primaryGetClipboard(ClipboardID id, Clipboard *out)
 {
   return m_server.m_primaryClient->getClipboard(id, out);
+}
+
+bool ServerClipboardHost::primaryGetClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths)
+{
+  return m_server.m_primaryClient->getClipboardFilePaths(id, paths);
+}
+
+bool ServerClipboardHost::peerGetClipboard(const BaseClientProxy *peer, ClipboardID id, Clipboard *out)
+{
+  return peer != nullptr && peer->getClipboard(id, out);
+}
+
+void ServerClipboardHost::markClipboardDirtyExceptSender(const BaseClientProxy *sender, ClipboardID id)
+{
+  for (const auto &[name, client] : m_server.m_clients) {
+    Q_UNUSED(name);
+    client->setClipboardDirty(id, client != sender);
+  }
+}
+
+void ServerClipboardHost::primaryMirrorClipboard(ClipboardID id, const Clipboard &data)
+{
+  m_server.m_primaryClient->setClipboard(id, const_cast<Clipboard *>(&data));
 }
 
 void ServerClipboardHost::peerSetClipboard(BaseClientProxy *peer, ClipboardID id, Clipboard *data)

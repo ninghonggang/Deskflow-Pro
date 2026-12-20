@@ -61,6 +61,9 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/ClipboardOrchestrator.cpp
   clipboard/ClipboardOrchestrator.h
   clipboard/ClipboardOrchestratorFileClipboard.cpp
+  clipboard/ClipboardOrchestratorGrab.cpp
+  clipboard/ClipboardOrchestratorContentChanged.cpp
+  clipboard/ClipboardOrchestratorPeerLifecycle.cpp
   clipboard/IClipboardHost.h
   clipboard/NullClipboardHost.cpp
   clipboard/NullClipboardHost.h
@@ -124,6 +127,10 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   ipc/CoreIpc.h
   ipc/CoreIpcServer.cpp
   ipc/CoreIpcServer.h
+  ipc/MeshOutboundIpc.cpp
+  ipc/MeshOutboundIpc.h
+  ipc/MeshOutboundIpcServer.cpp
+  ipc/MeshOutboundIpcServer.h
   connection/IPeerHandshake.h
   connection/PeerHandshakeTypes.h
   connection/Barrier19PeerHandshake.cpp

@@ -21,6 +21,7 @@
 #include "deskflow/mesh/MeshInfrastructureBootstrap.h"
 #include "deskflow/mesh/MeshScreenCatalogHandshake.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/ipc/MeshOutboundIpc.h"
 #include "net/NetworkAddress.h"
 #include "net/SocketException.h"
 #include "net/SocketMultiplexer.h"
@@ -248,6 +249,12 @@ void ClientApp::handleClientConnected()
   // Reset server index on successful connection
   m_currentServerIndex = 0;
   m_lastServerAddressIndex = 0;
+
+  ipcSetMeshOutboundInputSwitchSink([this](const QString &targetScreen) {
+    if (m_client != nullptr) {
+      m_client->sendInputSwitchHint(targetScreen);
+    }
+  });
 }
 
 void ClientApp::handleClientFailed(const Event &e)

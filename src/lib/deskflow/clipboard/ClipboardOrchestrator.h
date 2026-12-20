@@ -70,6 +70,14 @@ public:
   );
   void onFileClipboardCancel(BaseClientProxy *client, ClipboardID id, uint32_t seq, uint8_t reasonByte);
 
+  //! Server-side clipboard grab (ownership + file-offer supersede). Returns false if ignored.
+  bool onClipboardGrabbed(BaseClientProxy *grabber, ClipboardID id, uint32_t seqNum);
+
+  //! Owner updates clipboard content (eager text/image + file-offer supersede).
+  bool onClipboardContentChanged(const BaseClientProxy *sender, ClipboardID id, uint32_t seqNum);
+
+  void onPeerDisconnected(BaseClientProxy *client);
+
 private:
   void installPrimaryFilePromise(ClipboardID id);
 

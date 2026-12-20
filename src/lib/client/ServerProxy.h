@@ -14,6 +14,8 @@
 #include "deskflow/ClipboardTypes.h"
 #include "deskflow/KeyTypes.h"
 
+#include <QString>
+
 class Client;
 class ClientInfo;
 class EventQueueTimer;
@@ -63,6 +65,9 @@ public:
   {
     return false;
   }
+
+  //! Mesh explicit switch hint (protocol 1.9+ INSW) toward the connected server.
+  void sendInputSwitchHint(const QString &targetScreenName);
 
   //@}
 

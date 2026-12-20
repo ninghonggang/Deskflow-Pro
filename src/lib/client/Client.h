@@ -134,6 +134,9 @@ public:
   */
   virtual void handshakeComplete();
 
+  //! Ask the peer server to switch to \p targetScreen (mesh INSW).
+  void sendInputSwitchHint(const QString &targetScreen);
+
   //@}
   //! @name accessors
   //@{

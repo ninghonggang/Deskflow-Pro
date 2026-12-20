@@ -118,6 +118,10 @@ public:
     inline static const auto MeshLayoutModifiedAtUtcMs = QStringLiteral("pairing/meshLayoutModifiedAtUtcMs");
     /** 0 = default, 1 = manual (see LayoutEditSource). */
     inline static const auto MeshLayoutEditSource = QStringLiteral("pairing/meshLayoutEditSource");
+    /** KeyID integer (default Escape). */
+    inline static const auto MeshPanicKeyId = QStringLiteral("pairing/meshPanicKeyId");
+    inline static const auto MeshPanicPressCount = QStringLiteral("pairing/meshPanicPressCount");
+    inline static const auto MeshPanicWindowMs = QStringLiteral("pairing/meshPanicWindowMs");
   };
   struct Server
   {
