@@ -180,7 +180,7 @@
 
 ```text
 [done] MA / M1 / M2 / M3–M7 代码 + 2026-12-20 功能债队列（`DEV_DEBT_QUEUE.md` 已清空）
-[next] MB-CL / WP-3 / WP-5（见 ARCH_STATUS 与 Epic 表）
+[next] R1 verified；Orchestrator 剩余 primary receive（可选深化，不挡 R1）
 [用户验收] M0-8 R1 verified（部署 + 双机，不在开发队列）
 ```
 

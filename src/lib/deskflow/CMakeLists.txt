@@ -193,8 +193,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/MeshGroupConfig.h
   mesh/MeshInfrastructureServices.cpp
   mesh/MeshInfrastructureServices.h
-  mesh/MeshInfrastructureBootstrap.cpp
   mesh/MeshInfrastructureBootstrap.h
+  MeshInfrastructureBootstrap.cpp
   MeshRuntimeAccess.cpp
   MeshRuntimeAccess.h
   MeshAuthorityLayoutBuildService.cpp
@@ -242,11 +242,16 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   platform/ServerPlatformDefaults.h
 )
 
+find_package(OpenSSL ${REQUIRED_OPENSSL_VERSION} REQUIRED COMPONENTS SSL Crypto)
+
 target_link_libraries(${lib_name}
   PUBLIC
     common
     Qt6::Network
   PRIVATE
+    net
+    OpenSSL::SSL
+    OpenSSL::Crypto
     platform
 )
 

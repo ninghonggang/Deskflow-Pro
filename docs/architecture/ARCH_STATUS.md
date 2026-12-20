@@ -12,12 +12,12 @@
 | 类型/接口 | 位置 | 状态 | 调用点 / 备注 | WP |
 |-----------|------|------|---------------|-----|
 | `IClipboardFilePort` | `deskflow/clipboard/` | as-built | `Computer::m_fileClipPort` | — |
-| `SafeClipboardFilePort` | `deskflow/clipboard/` | partial | 包装已有；异常边界 WP-3 | WP-3 |
+| `SafeClipboardFilePort` | `deskflow/clipboard/` | as-built | 全 override try/catch + `Throwing*` 单测（WP-3） | — |
 | `PlatformClipboardModuleRegistry` | `deskflow/clipboard/` | as-built | 工厂返回 `OSX`/`Win` 真适配器（WP-2） | — |
 | `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | WP-4b：**grab + owner 内容变更 + peer 断连** 已迁入；槽位在 `ServerClipboardSlotStore`；primary receive / senders 仍经 `IClipboardHost` | — |
 | `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
 | `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |
-| `INonFileClipboardSync` | `deskflow/clipboard/` | partial | `BarrierClipboardTextSync` → `Server::syncClipboards` | MB-CL |
+| `INonFileClipboardSync` | `deskflow/clipboard/` | as-built | `BarrierClipboardTextSync`（marshalled 槽位含 Text/Image）→ `Server::syncClipboards` | — |
 | `IClipboardImageSync` | — | removed (WP-1) | 同上 | — |
 | `FileClipSession` / `FileDescriptor` | — | to-be | 现状 `fileclip::Receiver/Sender/Manifest` | — |
 | `IFileTransferUI` | — | to-be | 现状 progress dialog 在基础设施 | — |
@@ -42,10 +42,10 @@
 | 类型/接口 | 位置 | 状态 | 备注 | WP |
 |-----------|------|------|------|-----|
 | `IMeshConnectionStrategy` | `mesh/` | as-built | | — |
-| `MeshPlanService` | `mesh/` | partial | `isMeshGroupConfigured` 写 Settings 副作用 | WP-5 |
-| `MeshOrchestrator` | `mesh/` | partial | 缓存；迁出 Settings 前先 `invalidate` 审计 | WP-5 |
-| `SettingsLayoutStore` | `gui/` / mesh | as-built | `ILayoutStore` 适配器；WP-5 allowlist | WP-5 |
-| `MeshLayoutSyncApply` | `mesh/` | as-built | 逻辑冻结；仅迁基础设施调用 | WP-5 |
+| `MeshPlanService` | `mesh/` | as-built | 纯函数 `isMeshGroupConfigured` / `runtimePlan`；Settings 在 `MeshRuntimeAccess` + adapters | — |
+| `MeshOrchestrator` | `mesh/` | as-built | 无 plan 缓存；`runtimePlan()` 直算 | — |
+| `SettingsLayoutStore` | `common/adapters/` | as-built | `ILayoutStore` 适配器 | — |
+| `MeshLayoutSyncApply` | `mesh/` | as-built | 逻辑冻结 | — |
 | `SwitchCondition` | `mesh/input/` + `deskflow/input/` | as-built | 注册表 + `CornerJumpZoneCondition` 别名 | — |
 | D-01 mesh 输入仲裁 | `Server.cpp` + core IPC | as-built | D-01a IPC + 边界 grace；D-01b 四态 + 键/按钮/滚轮 `fromInjected` 与 relay 门控；**剪贴板**双 core 仍 partial；真机 D01 签收待 verified | M0-9 |
 | `IPeerHandshake` | `connection/` | as-built | `Barrier19PeerHandshake` + `ClientProxyUnknown` | MB |
@@ -64,7 +64,7 @@
 |----|------|------|---------|
 | Server 平台启动策略实现 | `server/DefaultPlatformStartupPolicy.*`、`server/LibPortalPlatformStartupPolicy.*`、`server/ServerPlatformStartupDefaults.cpp` | 实现调用 `InputFilter` / `PrimaryClient`（`server` 类型）；`platform` 库不得反向依赖 `server`，故工厂与实现与 `Server` 同层；端口头 `IPlatformStartupPolicy` 在 `deskflow/platform/` | —（有意保留） |
 
-`tools/ai/arch-lint.allowlist`（WP-1 创建）：精确路径 + 原因；WP-5 结束 mesh 领域条数为 0。
+`tools/ai/arch-lint.allowlist`：仅登记 **仍在迁出中的** 适配器；`src/lib/deskflow/mesh/` 内不得直连 Settings/QFile（bootstrap 在 `MeshInfrastructureBootstrap.cpp` app 层）。
 
 ---
 
@@ -77,6 +77,7 @@
 | 2026-12-18 | WP-4a：`IPlatformEventPump` / `IPlatformStartupPolicy` 注入 `Server` |
 | 2026-12-18 | WP-4a-followup：端口头迁 `deskflow/platform/`；`QtPlatformEventPump` 与 event-pump 工厂迁 `src/lib/platform/`；删除 `server/platform/` |
 | 2026-12-18 | WP-4b：`IClipboardHost` + `ServerClipboardHost`；Server 文件剪贴板用例迁入 `ClipboardOrchestrator` |
+| 2026-12-20 | WP-3 收口 Safe/OSX adapter/注册表；WP-5 mesh 无基础设施 include；bootstrap 迁出 `mesh/`；`app` 链 OpenSSL 修 Win CI |
 | 2026-12-18 | D-01：对称 mesh 同机双 core 输入仲裁（IPC `meshOutboundPeer`、reclaim 抑制、边界 grace）；真机 R1 待 verified |
 | 2026-12-18 | Epic MB/M3：INSW、四域端口骨架、`mesh-code-verify.sh`；MB-CL3 / M4 / M5 真机仍 partial |
 | 2026-12-18 | M4 恐慌键/主机状态、D-02 发现组密钥 proof、`HSTA` 协议 |
