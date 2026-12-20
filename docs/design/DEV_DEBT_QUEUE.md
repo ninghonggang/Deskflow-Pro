@@ -7,12 +7,9 @@
 
 ---
 
-## 执行顺序（自上而下）
+## 执行顺序
 
-| # | ID | 主题 | 状态 | 落点 |
-|---|-----|------|------|------|
-| 1 | WP-1B | lazy 全链注入（去掉静态 fallback） | `partial` | `ClipboardLazyFileScope` + `Computer::applyLazyFileClipboardPolicy`；Orchestrator 仍为唯一写点 |
-| 2 | WP-4b-slot | 槽位数据迁入聚合（可选） | `todo` | 当前 `ServerClipboardSlot` 引用视图已满足 Orchestrator 政策层 |
+_当前队列为空；新债项自上而下追加。_
 
 ---
 
@@ -20,6 +17,8 @@
 
 | ID | 摘要 |
 |----|------|
+| WP-1B | lazy 全链注入：`ClipboardLazyFileScope` 无 Orchestrator 回退；`Computer` + 平台 `lazyFileClipboardReadPolicy` |
+| WP-4b-slot | `ServerClipboardSlotStore` 持有槽位实体；`ServerClipboardHost` 经 `asMutableView` 暴露 |
 | WP-4b-1 | `onClipboardContentChanged` 迁入 Orchestrator |
 | M3-INSW | mesh-outbound IPC + GUI 中继 + Server 本地无目标时 `meshRelayInputSwitchHint` |
 | M4-panic-cfg | `Settings::Pairing::MeshPanic*` + `Server` 启动 `configure()` |

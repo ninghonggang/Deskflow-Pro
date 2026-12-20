@@ -542,8 +542,7 @@ bool MSWindowsComputer::getClipboard(ClipboardID, IClipboard *dst) const
     // Detect the empty snapshot here and re-read on this thread instead, by
     // which time delayed rendering has completed.
     const auto snapshotData = m_clipboardSnapshot->marshall();
-    if (snapshotData.size() > 4 ||
-        (deskflow::clipboard::ClipboardLazyFileScope::effectiveLazyFileClipboard() && !m_clipboardFilePaths.empty())) {
+    if (snapshotData.size() > 4 || (lazyFileClipboardReadPolicy() && !m_clipboardFilePaths.empty())) {
       return Clipboard::copy(dst, m_clipboardSnapshot.get());
     }
     // A delayed CF_HDROP promise from the server is not shareable payload; do not
@@ -1739,8 +1738,7 @@ void MSWindowsComputer::startClipboardRead()
       // the paths (metadata only) separately so the offer can still be built
       // from this snapshot.
       std::vector<std::string> paths;
-      if (deskflow::clipboard::ClipboardLazyFileScope::effectiveLazyFileClipboard() &&
-          src.has(IClipboard::Format::FileList)) {
+      if (lazyFileClipboardReadPolicy() && src.has(IClipboard::Format::FileList)) {
         paths = src.fileListPaths();
       }
       // Accept only a stable snapshot with at least one format (or offered

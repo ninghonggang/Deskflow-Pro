@@ -95,6 +95,8 @@ protected:
 
   // IPlatformComputer overrides
   void handleSystemEvent(const Event &event) override = 0;
+  void setLazyFileClipboardReadPolicy(bool enabled) override;
+  bool lazyFileClipboardReadPolicy() const override;
 
   /*!
   Converts a sides mask (e.g. LeftMask | RightMask) to a string representation (e.g. "LR").
@@ -103,4 +105,7 @@ protected:
 
   // Delta for a "click"
   static const auto s_scrollDelta = 120;
+
+private:
+  bool m_lazyFileClipboardReadPolicy = false;
 };

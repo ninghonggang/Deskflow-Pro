@@ -166,6 +166,14 @@ create_test(
 )
 
 create_test(
+  NAME ClipboardLazyFileScopeTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE ClipboardLazyFileScopeTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME ClipboardModuleRegistryTests
   DEPENDS app
   LIBS arch base io ${extra_libs}

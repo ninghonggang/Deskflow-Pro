@@ -176,6 +176,10 @@ public:
   */
   virtual bool isPrimary() const = 0;
 
+  //! Lazy-file read policy injected from `deskflow::Computer` (not from Orchestrator at read time).
+  virtual void setLazyFileClipboardReadPolicy(bool enabled) = 0;
+  virtual bool lazyFileClipboardReadPolicy() const = 0;
+
   //@}
   // IKeyState overrides
   void fakeKeyDown(KeyID id, KeyModifierMask mask, KeyButton button, const std::string &lang) override = 0;

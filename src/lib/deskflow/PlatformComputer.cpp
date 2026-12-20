@@ -15,6 +15,16 @@ PlatformComputer::PlatformComputer(IEventQueue *events) : IPlatformComputer(even
   // do nothing
 }
 
+void PlatformComputer::setLazyFileClipboardReadPolicy(bool enabled)
+{
+  m_lazyFileClipboardReadPolicy = enabled;
+}
+
+bool PlatformComputer::lazyFileClipboardReadPolicy() const
+{
+  return m_lazyFileClipboardReadPolicy;
+}
+
 void PlatformComputer::updateKeyMap()
 {
   getKeyState()->updateKeyMap();

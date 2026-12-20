@@ -14,7 +14,7 @@
 | `IClipboardFilePort` | `deskflow/clipboard/` | as-built | `Computer::m_fileClipPort` | — |
 | `SafeClipboardFilePort` | `deskflow/clipboard/` | partial | 包装已有；异常边界 WP-3 | WP-3 |
 | `PlatformClipboardModuleRegistry` | `deskflow/clipboard/` | as-built | 工厂返回 `OSX`/`Win` 真适配器（WP-2） | — |
-| `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | WP-4b：**grab + owner 内容变更** 已迁入；槽位仍在 `Server::ClipboardInfo`；primary receive / senders 仍经 `IClipboardHost` | WP-4b-2 |
+| `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | WP-4b：**grab + owner 内容变更 + peer 断连** 已迁入；槽位在 `ServerClipboardSlotStore`；primary receive / senders 仍经 `IClipboardHost` | — |
 | `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
 | `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |
 | `INonFileClipboardSync` | `deskflow/clipboard/` | partial | `BarrierClipboardTextSync` → `Server::syncClipboards` | MB-CL |
@@ -30,9 +30,10 @@
 | 符号 | 位置 | 状态 |
 |------|------|------|
 | 写 | `ClipboardOrchestrator.cpp`（`setLazyFileClipboardEnabled` 内部） | **唯一写点** |
-| 读 | `ClipboardLazyFileScope::effectiveLazyFileClipboard()`（作用域注入 + Orchestrator 回退） | `IClipboard.cpp`、平台 clipboard；`Computer` 缓存策略 |
+| 读 | `ClipboardLazyFileScope`（仅作用域注入；无 scope 为 false） | `IClipboard.cpp`、平台 clipboard |
+| 策略同步 | `Client` / `Server::updateLazyFileClipboard` → `Computer::applyLazyFileClipboardPolicy` → 平台 `lazyFileClipboardReadPolicy` | 唯一从 Orchestrator 拉取 effective lazy 的边界 |
 
-`fileclip::setLazyFileClipboard` / `lazyFileClipboard` 已从 `FileClipboard.*` 移除。长期目标：参数注入（方案 B）。
+`fileclip::setLazyFileClipboard` / `lazyFileClipboard` 已从 `FileClipboard.*` 移除。WP-1B 参数注入已落地。
 
 ---
 

@@ -60,6 +60,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/ClipboardMarshalling.h
   clipboard/ClipboardLazyFileScope.cpp
   clipboard/ClipboardLazyFileScope.h
+  clipboard/ServerClipboardSlotStore.cpp
+  clipboard/ServerClipboardSlotStore.h
   clipboard/ClipboardOrchestrator.cpp
   clipboard/ClipboardOrchestrator.h
   clipboard/ClipboardOrchestratorFileClipboard.cpp

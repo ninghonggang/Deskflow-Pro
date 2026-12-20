@@ -16,6 +16,7 @@
 #include "deskflow/FileDrag.h"
 #include "deskflow/clipboard/ClipboardOrchestrator.h"
 #include "deskflow/clipboard/IClipboardHost.h"
+#include "deskflow/clipboard/ServerClipboardSlotStore.h"
 #include "deskflow/clipboard/CapabilityRegistry.h"
 #include "deskflow/KeyTypes.h"
 #include "deskflow/MouseTypes.h"
@@ -425,36 +426,6 @@ private:
   bool meshConsumeSuppressedPointerUp(ButtonID id, bool localPhysical);
   void meshMarkSuppressedPointerDown(ButtonID id);
 
-private:
-  //! Metadata of a file clipboard offer (protocol 1.9): no file contents.
-  class FileOffer
-  {
-  public:
-    bool m_active = false;
-    std::string m_descriptor;
-    deskflow::filedrag::Manifest m_manifest;
-    //! Local paths when the primary owns the files (empty for a client's offer).
-    std::vector<std::string> m_paths;
-    //! Top-level item names, in manifest order.
-    std::vector<std::string> m_itemNames;
-  };
-
-  class ClipboardInfo
-  {
-  public:
-    ClipboardInfo() = default;
-
-  public:
-    Clipboard m_clipboard;
-    std::string m_clipboardData;
-    std::string m_clipboardOwner;
-    uint32_t m_clipboardSeqNum = 0;
-    FileOffer m_fileOffer;
-    //! Last client the offer was sent to and its sequence (avoid re-sending on every input).
-    BaseClientProxy *m_fileOfferSentTo = nullptr;
-    uint32_t m_fileOfferSentSeq = 0;
-  };
-
   using FileFetchState = deskflow::clipboard::ClipboardFileFetchState;
   // Order suggested by clang
 
@@ -501,8 +472,7 @@ private:
   using OldClients = std::map<BaseClientProxy *, EventQueueTimer *>;
   OldClients m_oldClients;
 
-  // clipboard cache
-  ClipboardInfo m_clipboards[kClipboardEnd];
+  deskflow::clipboard::ServerClipboardSlotStore m_clipboardSlots;
 
   // protocol 1.9 file clipboard transfers
   std::unique_ptr<deskflow::fileclip::Receiver> m_primaryReceiver;

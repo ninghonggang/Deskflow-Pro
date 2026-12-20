@@ -179,8 +179,8 @@
 ## 执行顺序（快照）
 
 ```text
-[done] MA / M1 / M2 / M3–M7 代码 + 2026-12-20 功能债一批（见 DEV_DEBT_QUEUE）
-[next] WP-4b-2 / WP-6-doc / WP-1B（代码或文档）
+[done] MA / M1 / M2 / M3–M7 代码 + 2026-12-20 功能债队列（`DEV_DEBT_QUEUE.md` 已清空）
+[next] MB-CL / WP-3 / WP-5（见 ARCH_STATUS 与 Epic 表）
 [用户验收] M0-8 R1 verified（部署 + 双机，不在开发队列）
 ```
 

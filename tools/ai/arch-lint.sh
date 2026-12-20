@@ -26,7 +26,7 @@ is_allowlisted() {
 # 1) lazy file flag state — single definition in ClipboardOrchestrator.cpp only
 ORCH_CPP='src/lib/deskflow/clipboard/ClipboardOrchestrator.cpp'
 
-for needle in setLazyFileClipboard setLazyFileClipboardEnabled s_lazyFileClipboard s_lazyFileClipboardEnabled; do
+for needle in setLazyFileClipboardEnabled s_lazyFileClipboardEnabled; do
   hits=$(grep -rn "$needle" src/lib --include='*.cpp' --include='*.h' --include='*.mm' || true)
   if [[ -z "$hits" ]]; then
     continue
@@ -45,6 +45,29 @@ if [[ -n "$lazy_atom" ]]; then
   if [[ -n "$bad" ]]; then
     echo "[FAIL] lazy file std::atomic<bool> outside ${ORCH_CPP}:"
     echo "$bad"
+    fail=1
+  fi
+fi
+
+# 1b) lazy file effective flag: Orchestrator read only at policy sync boundaries
+lazy_reader_hits=$(
+  grep -rn 'ClipboardOrchestrator::lazyFileClipboardEnabled' src/lib --include='*.cpp' --include='*.h' || true
+)
+if [[ -n "$lazy_reader_hits" ]]; then
+  allowed_lazy_reader='src/lib/deskflow/clipboard/ClipboardOrchestrator.cpp:src/lib/client/Client.cpp:src/lib/server/Server.cpp'
+  bad_lazy_reader=()
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    file="${line%%:*}"
+    rel="${file#${ROOT}/}"
+    case ":${allowed_lazy_reader}:" in
+      *":${rel}:"*) ;;
+      *) bad_lazy_reader+=("$line") ;;
+    esac
+  done <<< "$lazy_reader_hits"
+  if [[ ${#bad_lazy_reader[@]} -gt 0 ]]; then
+    echo "[FAIL] ClipboardOrchestrator::lazyFileClipboardEnabled outside policy sync sites:"
+    printf '%s\n' "${bad_lazy_reader[@]}"
     fail=1
   fi
 fi

@@ -237,6 +237,7 @@ void Computer::grabClipboard(ClipboardID id)
 void Computer::applyLazyFileClipboardPolicy(bool enabled)
 {
   m_lazyFileClipboard = enabled;
+  m_computer->setLazyFileClipboardReadPolicy(enabled);
 }
 
 bool Computer::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const

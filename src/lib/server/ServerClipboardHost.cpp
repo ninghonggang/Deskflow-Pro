@@ -79,20 +79,7 @@ void ServerClipboardHost::markAllClipboardsDirtyExceptPrimary(ClipboardID id)
 
 deskflow::clipboard::ServerClipboardSlot ServerClipboardHost::clipboardSlot(ClipboardID id)
 {
-  Server::ClipboardInfo &info = m_server.m_clipboards[id];
-  return deskflow::clipboard::ServerClipboardSlot{
-      info.m_clipboard,
-      info.m_clipboardData,
-      info.m_clipboardOwner,
-      info.m_clipboardSeqNum,
-      info.m_fileOffer.m_active,
-      info.m_fileOffer.m_descriptor,
-      info.m_fileOffer.m_manifest,
-      info.m_fileOffer.m_paths,
-      info.m_fileOffer.m_itemNames,
-      info.m_fileOfferSentTo,
-      info.m_fileOfferSentSeq,
-  };
+  return deskflow::clipboard::ServerClipboardSlotStore::asMutableView(m_server.m_clipboardSlots.slot(id));
 }
 
 void ServerClipboardHost::sendIpc(const QString &tag, const QString &payload)

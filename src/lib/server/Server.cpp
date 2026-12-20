@@ -113,7 +113,8 @@ Server::Server(
   std::string primaryName = getName(primaryClient);
 
   // clear clipboards
-  for (auto &clipboard : m_clipboards) {
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    auto &clipboard = m_clipboardSlots.slot(id);
     clipboard.m_clipboardOwner = primaryName;
     clipboard.m_clipboardSeqNum = m_seqNum;
     if (clipboard.m_clipboard.open(0)) {
@@ -1531,7 +1532,7 @@ void Server::syncClipboards()
   if (m_primaryClipboardStale) {
     m_primaryClipboardStale = false;
     for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-      const ClipboardInfo &clipboard = m_clipboards[id];
+      const auto &clipboard = m_clipboardSlots.slot(id);
       if (clipboard.m_clipboardOwner == getName(m_primaryClient)) {
         onClipboardChanged(m_primaryClient, id, clipboard.m_clipboardSeqNum);
       }
@@ -1539,7 +1540,7 @@ void Server::syncClipboards()
   }
 
   for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-    ClipboardInfo &clipboard = m_clipboards[id];
+    auto &clipboard = m_clipboardSlots.slot(id);
     if (m_clipboardOrchestrator.syncClipboardFileOffer(id)) {
       continue;
     }
@@ -2261,12 +2262,10 @@ bool Server::addClient(BaseClientProxy *client)
 
   // Client proxy seq restarts after reconnect; drop stale offer/seq for this screen.
   for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-    ClipboardInfo &clipboard = m_clipboards[id];
+    auto &clipboard = m_clipboardSlots.slot(id);
     if (clipboard.m_clipboardOwner == name) {
       resetFileOffer(id);
       clipboard.m_clipboardSeqNum = 0;
-      clipboard.m_fileOfferSentTo = nullptr;
-      clipboard.m_fileOfferSentSeq = 0;
     }
   }
 
@@ -2487,9 +2486,7 @@ void Server::resetFileOffer(ClipboardID id)
   if (id >= kClipboardEnd) {
     return;
   }
-  m_clipboards[id].m_fileOffer = FileOffer{};
-  m_clipboards[id].m_fileOfferSentTo = nullptr;
-  m_clipboards[id].m_fileOfferSentSeq = 0;
+  m_clipboardSlots.clearFileOffer(id);
   if (m_primaryReceiver && m_primaryReceiveId == id) {
     failPrimaryReceive();
   }
@@ -2542,7 +2539,7 @@ void Server::checkPrimaryReceiveTimeout()
     if (m_primaryReceiver) {
       const ClipboardID id = m_primaryReceiveId;
       const uint32_t seq = m_primaryReceiveSeq;
-      const std::string owner = id < kClipboardEnd ? m_clipboards[id].m_clipboardOwner : std::string();
+      const std::string owner = id < kClipboardEnd ? m_clipboardSlots.slot(id).m_clipboardOwner : std::string();
       for (const auto &[name, client] : m_clients) {
         if (client != m_primaryClient && name == owner) {
           client->sendFileClipboardCancel(id, seq, static_cast<uint8_t>(deskflow::fileclip::CancelReason::User));
@@ -2566,7 +2563,7 @@ void Server::checkPrimaryReceiveTimeout()
   }
   const ClipboardID id = m_primaryReceiveId;
   const uint32_t seq = m_primaryReceiveSeq;
-  const std::string owner = id < kClipboardEnd ? m_clipboards[id].m_clipboardOwner : std::string();
+  const std::string owner = id < kClipboardEnd ? m_clipboardSlots.slot(id).m_clipboardOwner : std::string();
   LOG_WARN(
       "file clip: incoming transfer stalled for %d s id=%d seq=%u from \"%s\"",
       deskflow::fileclip::kInactivityTimeoutSeconds, static_cast<int>(id), seq, owner.c_str()

@@ -23,6 +23,7 @@ CTEST_BIN="$(dirname "$CMAKE")/ctest"
   -DCMAKE_MAKE_PROGRAM="$NINJA"
 CTEST=(
   ClipboardCapabilityTests
+  ClipboardLazyFileScopeTests
   ClipboardModuleRegistryTests
   FileClipboardTests
   FileClipTests
