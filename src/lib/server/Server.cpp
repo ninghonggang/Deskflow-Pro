@@ -2285,6 +2285,7 @@ void Server::updateLazyFileClipboard()
     secondaryPeers.push_back(name);
   }
   m_clipboardOrchestrator.syncLazyFileClipboard(secondaryPeers);
+  m_computer->applyLazyFileClipboardPolicy(deskflow::clipboard::ClipboardOrchestrator::lazyFileClipboardEnabled());
 }
 
 bool Server::peerSupportsLazyFile(const BaseClientProxy *client) const

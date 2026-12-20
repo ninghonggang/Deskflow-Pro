@@ -10,7 +10,7 @@
 #include "base/Log.h"
 #include "deskflow/FileClip.h"
 #include "deskflow/FileClipboard.h"
-#include "deskflow/clipboard/ClipboardOrchestrator.h"
+#include "deskflow/clipboard/ClipboardLazyFileScope.h"
 #include "deskflow/ipc/CoreIpc.h"
 
 #include <algorithm>
@@ -208,7 +208,7 @@ bool IClipboard::copy(IClipboard *dst, const IClipboard *src, Time time)
         if (!src->has(format)) {
           continue;
         }
-        if (format == Format::FileList && deskflow::clipboard::ClipboardOrchestrator::lazyFileClipboardEnabled()) {
+        if (format == Format::FileList && deskflow::clipboard::ClipboardLazyFileScope::effectiveLazyFileClipboard()) {
           // The copy is a metadata-only listing: the file contents are fetched
           // from the source only if the peer actually pastes the offer.
           continue;

@@ -789,6 +789,14 @@ void CoreProcess::syncMeshOutboundPeerState(bool connected)
   if (m_coreIpcClient && m_coreIpcClient->isConnected()) {
     m_coreIpcClient->sendMeshOutboundPeerConnected(connected);
   }
+  if (connected) {
+    if (m_meshOutboundIpcClient == nullptr) {
+      m_meshOutboundIpcClient = new ipc::MeshOutboundIpcClient(this);
+    }
+    if (!m_meshOutboundIpcClient->isConnected()) {
+      m_meshOutboundIpcClient->connectToServer();
+    }
+  }
 }
 
 bool CoreProcess::checkSecureSocket(const QString &line)

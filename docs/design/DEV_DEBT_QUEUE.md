@@ -11,7 +11,7 @@
 
 | # | ID | 主题 | 状态 | 落点 |
 |---|-----|------|------|------|
-| 1 | WP-1B | lazy 方案 B（构造注入） | `todo` | 长期：去掉 `lazyFileClipboardEnabled()` 静态读 |
+| 1 | WP-1B | lazy 全链注入（去掉静态 fallback） | `partial` | `ClipboardLazyFileScope` + `Computer::applyLazyFileClipboardPolicy`；Orchestrator 仍为唯一写点 |
 | 2 | WP-4b-slot | 槽位数据迁入聚合（可选） | `todo` | 当前 `ServerClipboardSlot` 引用视图已满足 Orchestrator 政策层 |
 
 ---

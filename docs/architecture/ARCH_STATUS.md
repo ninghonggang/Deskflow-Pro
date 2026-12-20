@@ -30,7 +30,7 @@
 | 符号 | 位置 | 状态 |
 |------|------|------|
 | 写 | `ClipboardOrchestrator.cpp`（`setLazyFileClipboardEnabled` 内部） | **唯一写点** |
-| 读 | `ClipboardOrchestrator::lazyFileClipboardEnabled()` | `IClipboard.cpp`、平台 clipboard、`*Computer`、单测 |
+| 读 | `ClipboardLazyFileScope::effectiveLazyFileClipboard()`（作用域注入 + Orchestrator 回退） | `IClipboard.cpp`、平台 clipboard；`Computer` 缓存策略 |
 
 `fileclip::setLazyFileClipboard` / `lazyFileClipboard` 已从 `FileClipboard.*` 移除。长期目标：参数注入（方案 B）。
 

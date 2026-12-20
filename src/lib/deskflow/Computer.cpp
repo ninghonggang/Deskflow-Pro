@@ -11,6 +11,7 @@
 #include "deskflow/IPlatformComputer.h"
 #include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/IClipboardFilePort.h"
+#include "deskflow/clipboard/ClipboardLazyFileScope.h"
 #include "deskflow/clipboard/PlatformClipboardModule.h"
 
 #include <QProcess>
@@ -233,11 +234,17 @@ void Computer::grabClipboard(ClipboardID id)
   m_computer->setClipboard(id, nullptr);
 }
 
+void Computer::applyLazyFileClipboardPolicy(bool enabled)
+{
+  m_lazyFileClipboard = enabled;
+}
+
 bool Computer::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const
 {
   if (m_fileClipPort == nullptr) {
     return false;
   }
+  const deskflow::clipboard::ClipboardLazyFileScope scope(m_lazyFileClipboard);
   return m_fileClipPort->getFilePaths(id, paths);
 }
 
@@ -453,6 +460,7 @@ void *Computer::getEventTarget() const
 
 bool Computer::getClipboard(ClipboardID id, IClipboard *clipboard) const
 {
+  const deskflow::clipboard::ClipboardLazyFileScope scope(m_lazyFileClipboard);
   return m_computer->getClipboard(id, clipboard);
 }
 

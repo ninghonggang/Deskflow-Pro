@@ -612,6 +612,7 @@ bool Client::setupComputer(int16_t protocolMinor)
   m_serverFileClipboard = protocolMinor >= 9;
   const auto localCaps = deskflow::clipboard::PlatformClipboardModule::localFileCapabilities();
   deskflow::clipboard::ClipboardOrchestrator::syncClientLazyFileClipboard(m_serverFileClipboard, localCaps);
+  m_computer->applyLazyFileClipboardPolicy(deskflow::clipboard::ClipboardOrchestrator::lazyFileClipboardEnabled());
   if (m_server != nullptr) {
     m_events->addHandler(EventTypes::ComputerShapeChanged, getEventTarget(), [this](const auto &) {
       handleShapeChanged();
@@ -668,6 +669,7 @@ void Client::cleanupComputer()
     clearFilePromise();
     m_serverFileClipboard = false;
     deskflow::clipboard::ClipboardOrchestrator::syncClientLazyFileClipboard(false, 0);
+    m_computer->applyLazyFileClipboardPolicy(false);
     for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
       clearFileOffer(id);
     }

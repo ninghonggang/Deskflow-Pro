@@ -22,7 +22,7 @@
 #include "deskflow/App.h"
 #include "deskflow/ClientApp.h"
 #include "deskflow/Clipboard.h"
-#include "deskflow/clipboard/ClipboardOrchestrator.h"
+#include "deskflow/clipboard/ClipboardLazyFileScope.h"
 #include "deskflow/DisplayException.h"
 #include "deskflow/KeyMap.h"
 #include "deskflow/ipc/CoreIpc.h"
@@ -543,7 +543,7 @@ bool MSWindowsComputer::getClipboard(ClipboardID, IClipboard *dst) const
     // which time delayed rendering has completed.
     const auto snapshotData = m_clipboardSnapshot->marshall();
     if (snapshotData.size() > 4 ||
-        (deskflow::clipboard::ClipboardOrchestrator::lazyFileClipboardEnabled() && !m_clipboardFilePaths.empty())) {
+        (deskflow::clipboard::ClipboardLazyFileScope::effectiveLazyFileClipboard() && !m_clipboardFilePaths.empty())) {
       return Clipboard::copy(dst, m_clipboardSnapshot.get());
     }
     // A delayed CF_HDROP promise from the server is not shareable payload; do not
@@ -1739,7 +1739,7 @@ void MSWindowsComputer::startClipboardRead()
       // the paths (metadata only) separately so the offer can still be built
       // from this snapshot.
       std::vector<std::string> paths;
-      if (deskflow::clipboard::ClipboardOrchestrator::lazyFileClipboardEnabled() &&
+      if (deskflow::clipboard::ClipboardLazyFileScope::effectiveLazyFileClipboard() &&
           src.has(IClipboard::Format::FileList)) {
         paths = src.fileListPaths();
       }

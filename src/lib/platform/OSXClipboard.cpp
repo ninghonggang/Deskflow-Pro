@@ -10,7 +10,7 @@
 #include "arch/ArchException.h"
 #include "base/Log.h"
 #include "deskflow/FileClip.h"
-#include "deskflow/clipboard/ClipboardOrchestrator.h"
+#include "deskflow/clipboard/ClipboardLazyFileScope.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "platform/OSXClipboardBMPConverter.h"
 #include "platform/OSXClipboardHTMLConverter.h"
@@ -295,7 +295,7 @@ std::string OSXClipboard::get(Format format) const
     return {};
 
   if (format == IClipboard::Format::FileList) {
-    if (deskflow::clipboard::ClipboardOrchestrator::lazyFileClipboardEnabled()) {
+    if (deskflow::clipboard::ClipboardLazyFileScope::effectiveLazyFileClipboard()) {
       // The peer takes files by paste-time fetch; do not read them here.
       return {};
     }

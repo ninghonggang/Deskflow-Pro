@@ -240,6 +240,13 @@ public:
   */
   std::string getSecureInputApp() const;
 
+  //! WP-1B: cached lazy-file policy for clipboard reads on this computer.
+  void applyLazyFileClipboardPolicy(bool enabled);
+  bool lazyFileClipboardPolicy() const
+  {
+    return m_lazyFileClipboard;
+  }
+
   //@}
   //! @name accessors
   //@{
@@ -335,6 +342,8 @@ private:
   bool m_fakeInput = false;
 
   IEventQueue *m_events = nullptr;
+
+  bool m_lazyFileClipboard = false;
 };
 
 } // namespace deskflow
