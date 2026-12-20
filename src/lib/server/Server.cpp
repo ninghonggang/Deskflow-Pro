@@ -105,9 +105,9 @@ Server::Server(
   );
 
   deskflow::mesh::defaultConfigurablePanicKeyHandler().configure(
-      static_cast<KeyID>(Settings::value(Settings::Pairing::MeshPanicKeyId, static_cast<int>(kKeyEscape)).toInt()),
-      Settings::value(Settings::Pairing::MeshPanicPressCount, 2).toInt(),
-      Settings::value(Settings::Pairing::MeshPanicWindowMs, 800).toInt()
+      static_cast<KeyID>(Settings::value(Settings::Pairing::MeshPanicKeyId).toInt()),
+      Settings::value(Settings::Pairing::MeshPanicPressCount).toInt(),
+      Settings::value(Settings::Pairing::MeshPanicWindowMs).toInt()
   );
 
   std::string primaryName = getName(primaryClient);

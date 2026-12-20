@@ -357,6 +357,9 @@ private:
     , Pairing::MeshLayoutRevision
     , Pairing::MeshLayoutModifiedAtUtcMs
     , Pairing::MeshLayoutEditSource
+    , Pairing::MeshPanicKeyId
+    , Pairing::MeshPanicPressCount
+    , Pairing::MeshPanicWindowMs
     , Server::ClipboardSizeLimit
     , Server::DefaultLockToComputerState
     , Server::DisableLockToComputer

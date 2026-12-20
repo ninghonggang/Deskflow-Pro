@@ -495,6 +495,15 @@ QVariant Settings::defaultValue(const QString &key)
   if (key == Server::ClipboardSizeLimit)
     return 128; // 128 MiB
 
+  if (key == Pairing::MeshPanicKeyId)
+    return static_cast<int>(0xEF1B); // kKeyEscape
+
+  if (key == Pairing::MeshPanicPressCount)
+    return 2;
+
+  if (key == Pairing::MeshPanicWindowMs)
+    return 800;
+
   return QVariant();
 }
 
