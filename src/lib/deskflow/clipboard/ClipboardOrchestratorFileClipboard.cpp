@@ -178,6 +178,14 @@ bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
       clipboardMarshalledWithoutFiles(slot.clipboardData)) {
     clearFileOfferFields(slot);
   }
+  if (slot.fileOfferActive && (slot.fileOfferDescriptor.empty() || slot.fileOfferPaths.empty())) {
+    LOG_DEBUG(
+        "file clip: clearing invalid file offer on clipboard %d (missing descriptor or paths)",
+        static_cast<int>(id)
+    );
+    clearFileOfferFields(slot);
+    return false;
+  }
   if (!slot.fileOfferActive) {
     return false;
   }

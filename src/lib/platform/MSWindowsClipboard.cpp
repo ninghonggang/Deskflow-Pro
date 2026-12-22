@@ -29,6 +29,7 @@
 #include <QByteArrayList>
 #include <QString>
 
+#include <ole2.h>
 #include <shellapi.h>
 #include <shlobj.h> // DROPFILES (CF_HDROP payload layout)
 
@@ -160,6 +161,53 @@ void renderDelayedClipboardFormats()
       owner, WM_RENDERFORMAT, CF_HDROP, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 10000, &messageResult
   );
   SendMessageTimeoutW(owner, WM_RENDERALLFORMATS, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 10000, &messageResult);
+}
+
+// CF_HDROP via IDataObject (Explorer delayed render often ignores WM_RENDERFORMAT).
+std::vector<std::string> readClipboardFilePathsViaOle()
+{
+  std::vector<std::string> paths;
+  const HRESULT init = OleInitialize(nullptr);
+  const bool uninitOle = init == S_OK || init == S_FALSE;
+  IDataObject *dataObj = nullptr;
+  if (FAILED(OleGetClipboard(&dataObj)) || dataObj == nullptr) {
+    if (uninitOle) {
+      OleUninitialize();
+    }
+    return paths;
+  }
+
+  FORMATETC fmt{};
+  fmt.cfFormat = static_cast<CLIPFORMAT>(CF_HDROP);
+  fmt.ptd = nullptr;
+  fmt.dwAspect = DVASPECT_CONTENT;
+  fmt.lindex = -1;
+  fmt.tymed = TYMED_HGLOBAL;
+
+  STGMEDIUM medium{};
+  if (SUCCEEDED(dataObj->GetData(&fmt, &medium)) && medium.tymed == TYMED_HGLOBAL && medium.hGlobal != nullptr) {
+    paths = readDropFiles(medium.hGlobal);
+    ReleaseStgMedium(&medium);
+  }
+  dataObj->Release();
+  if (uninitOle) {
+    OleUninitialize();
+  }
+  return paths;
+}
+
+std::vector<std::string> readClipboardFilePathsAny(HWND window)
+{
+  auto paths = readClipboardFilePathsViaOle();
+  if (!paths.empty()) {
+    return paths;
+  }
+  if (!OpenClipboard(window)) {
+    return {};
+  }
+  paths = readClipboardFilePathsWhileOpen();
+  CloseClipboard();
+  return paths;
 }
 
 // Clipboard must already be open. Tries CF_HDROP (after delayed render) then Shell IDList Array.
@@ -428,12 +476,12 @@ std::string MSWindowsClipboard::get(Format format) const
 
 std::vector<std::string> MSWindowsClipboard::fileListPaths() const
 {
-  if (!OpenClipboard(m_window)) {
-    LOG_DEBUG("file clip: cannot open clipboard to list files (error=%lu)", GetLastError());
-    return {};
+  std::vector<std::string> paths = readClipboardFilePathsAny(m_window);
+  if (!paths.empty()) {
+    LOG_DEBUG("file clip: listed %zu path(s) for lazy offer", paths.size());
+  } else {
+    LOG_DEBUG("file clip: no paths listed for lazy offer");
   }
-  std::vector<std::string> paths = readClipboardFilePathsWhileOpen();
-  CloseClipboard();
   return paths;
 }
 

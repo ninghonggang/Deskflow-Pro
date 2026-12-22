@@ -37,8 +37,12 @@ void ClientProxy1_6::setClipboard(ClipboardID id, const IClipboard *clipboard)
     Clipboard::copy(&m_clipboard[id].m_clipboard, clipboard);
 
     std::string data = m_clipboard[id].m_clipboard.marshall();
+    if (data.size() <= 4) {
+      LOG_DEBUG("skipping empty clipboard %d to \"%s\"", static_cast<int>(id), getName().c_str());
+      return;
+    }
 
-    LOG_DEBUG("sending clipboard %d to \"%s\"", id, getName().c_str());
+    LOG_DEBUG("sending clipboard %d to \"%s\"", static_cast<int>(id), getName().c_str());
 
     m_clipboardSender.sendClipboard(std::move(data), id, 0);
   }

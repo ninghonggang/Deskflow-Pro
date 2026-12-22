@@ -23,7 +23,11 @@ void BarrierClipboardTextSync::pushToActive(
   if (activeClient == nullptr) {
     return;
   }
-  if (IClipboard::marshall(&clipboard).size() > maximumSizeKb * 1024) {
+  const std::string data = IClipboard::marshall(&clipboard);
+  if (data.size() <= 4) {
+    return;
+  }
+  if (data.size() > maximumSizeKb * 1024) {
     return;
   }
   activeClient->setClipboard(id, &clipboard);

@@ -15,6 +15,21 @@
 
 namespace deskflow::clipboard {
 
+namespace {
+
+void clearFileOfferFields(ServerClipboardSlot &slot)
+{
+  slot.fileOfferActive = false;
+  slot.fileOfferDescriptor.clear();
+  slot.fileOfferManifest = {};
+  slot.fileOfferPaths.clear();
+  slot.fileOfferItemNames.clear();
+  slot.fileOfferSentTo = nullptr;
+  slot.fileOfferSentSeq = 0;
+}
+
+} // namespace
+
 bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sender, ClipboardID id, uint32_t seqNum)
 {
   if (!m_host.clipboardEnabled() || m_host.maximumClipboardSizeKb() == 0) {
@@ -53,6 +68,10 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
             "computer \"%s\" clipboard %d has files but path read failed", m_host.clientName(sender).c_str(),
             static_cast<int>(id)
         );
+        ServerClipboardSlot slot = m_host.clipboardSlot(id);
+        if (slot.fileOfferActive) {
+          clearFileOfferFields(slot);
+        }
       }
     }
   }

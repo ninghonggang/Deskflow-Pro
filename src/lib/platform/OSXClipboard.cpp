@@ -355,8 +355,10 @@ bool OSXClipboard::fileListTooLarge() const
 
 IOSXClipboardConverter *OSXClipboard::findConverter(Format format) const
 {
-  PasteboardItemID item;
-  PasteboardGetItemIdentifier(m_pboard, (CFIndex)1, &item);
+  PasteboardItemID item = 0;
+  if (PasteboardGetItemIdentifier(m_pboard, (CFIndex)1, &item) != noErr) {
+    return nullptr;
+  }
 
   // each flavour query can make the copying app produce its data again, so list the flavours once per read
   if (!m_flavors) {
@@ -364,7 +366,7 @@ IOSXClipboardConverter *OSXClipboard::findConverter(Format format) const
     if (PasteboardCopyItemFlavors(m_pboard, item, &flavors) == noErr)
       m_flavors.reset(flavors);
     else
-      LOG_DEBUG("failed to list clipboard flavours");
+      LOG_DEBUG("failed to list clipboard flavours; probing converters directly");
   }
 
   // macos converts between types on request, which would hide which file was copied
@@ -372,9 +374,14 @@ IOSXClipboardConverter *OSXClipboard::findConverter(Format format) const
   const auto found = std::ranges::find_if(m_converters, [this, item, format, skipConverted](auto *converter) {
     const auto type = converter->getOSXFormat();
     PasteboardFlavorFlags flags = kPasteboardFlavorNoFlags;
-    return converter->getFormat() == format && m_flavors &&
-           CFArrayContainsValue(m_flavors.get(), CFRangeMake(0, CFArrayGetCount(m_flavors.get())), type) &&
-           PasteboardGetItemFlavorFlags(m_pboard, item, type, &flags) == noErr &&
+    if (converter->getFormat() != format) {
+      return false;
+    }
+    if (m_flavors &&
+        !CFArrayContainsValue(m_flavors.get(), CFRangeMake(0, CFArrayGetCount(m_flavors.get())), type)) {
+      return false;
+    }
+    return PasteboardGetItemFlavorFlags(m_pboard, item, type, &flags) == noErr &&
            !(skipConverted && (flags & kPasteboardFlavorSystemTranslated));
   });
   return found != m_converters.end() ? *found : nullptr;
