@@ -69,7 +69,7 @@ public:
 
   //! Packed into relay thread messages (one bit per message; no side-channel atomic).
   static constexpr WPARAM kDeskflowRelayFromInjectedWParamFlag = 0x02000000u;
-  static constexpr LPARAM kDeskflowRelayFromInjectedLParamBit = 0x20000000u;
+  //! Win64: injected flag lives in LPARAM bit 32 (see MSWindowsHookRelayPack.h). Do not use bit 29 — it corrupts negative int32 payloads.
 
   static WPARAM packRelayKeyWParam(WPARAM keyMsg, bool fromInjected);
   static WPARAM unpackRelayKeyWParam(WPARAM packed, bool &fromInjected);

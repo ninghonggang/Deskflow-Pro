@@ -243,7 +243,8 @@ D-01 抑制 reclaim 振荡后仍可能出现 **双 server 同时 active 在对�
 | primary | 本地物理 | 维持：本地越界 / switch 逻辑。 |
 
 - **实现**：`deskflow/mesh/input/MeshInputOwnership.{h,cpp}` 纯规则 + `Server.cpp` 接线；`MotionInfo` / `ButtonInfo.m_fromInjected`（macOS `CGEventSourceUnixProcessID`、Win `LLMHF_INJECTED`）。
-- **键盘/滚轮**：与按钮同一 `shouldRelay*ToActive`；macOS `CGEventSourceUnixProcessID`、Win `LLKHF_INJECTED` / 打包位；广播键列表同样门控。
+- **键盘（已接线）**：与按钮/滚轮同一 `shouldRelayKeyToActive`；macOS 用 `CGEventSourceUnixProcessID`≠`getpid()` 标注入；Windows 用 `LLKHF_INJECTED` + `PostThreadMessage` 打包位（Win64：注入标志在 `LPARAM` bit32，低 32 位零扩展 int32，避免与负坐标/负水平滚轮冲突）；`Server.cpp` 键 down/up/repeat 与广播键列表均已门控；mesh 下注入键不 relay。
+- **已知限制（macOS）**：`sourcePid != getpid()` 会把**任意**非本进程来源的事件标为注入（含第三方辅助功能/自动化工具注入）。mesh-outbound 已连接且 `active==remote` 时，这类事件会走「远端注入」分支（不 relay / 可能 reclaim），**不会**当作本机物理输入转发；依赖对端 Deskflow 注入 PID 与本机区分时，第三方工具输入在交叉态可能被丢弃。
 - **边界 grace**：`kMeshBorderSwitchGraceMs`（200ms）仅抑制 **物理** 撞边后的连环 switch；**不**替代 D-01b 对注入撞边的「仅更新坐标」。`outboundPeerConnected` 不再整体禁用注入 reclaim（D-01a），改为按上表分流。
 
 方案 B（单机单输入源 / 非权威 server 不 grab）保留为收敛单进程前的备选，不在首期替换拓扑。

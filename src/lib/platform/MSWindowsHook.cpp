@@ -6,6 +6,7 @@
  */
 
 #include "platform/MSWindowsHook.h"
+#include "platform/MSWindowsHookRelayPack.h"
 #include "base/DirectionTypes.h"
 #include "base/Log.h"
 #include "deskflow/DisplayException.h"
@@ -45,6 +46,20 @@ static std::mutex g_keyStateMutex;
 static DWORD g_hookThread = 0;
 static bool g_fakeServerInput = false;
 static BOOL g_isPrimary = TRUE;
+
+#if defined(_WIN32) && !defined(_WIN64)
+
+#include <deque>
+
+namespace {
+
+std::mutex g_relayInjectedFifoMutex;
+std::deque<bool> g_relayInjectedFifo;
+
+} // namespace
+
+#endif
+
 WPARAM MSWindowsHook::packRelayKeyWParam(const WPARAM keyMsg, const bool fromInjected)
 {
   if (!fromInjected) {
@@ -61,32 +76,65 @@ WPARAM MSWindowsHook::unpackRelayKeyWParam(const WPARAM packed, bool &fromInject
 
 LPARAM MSWindowsHook::packRelayMouseLParam(const int32_t y, const bool fromInjected)
 {
-  LPARAM packed = static_cast<LPARAM>(y) & static_cast<LPARAM>(~kDeskflowRelayFromInjectedLParamBit);
-  if (fromInjected) {
-    packed |= kDeskflowRelayFromInjectedLParamBit;
+#if defined(_WIN32) && !defined(_WIN64)
+  {
+    const std::lock_guard lock(g_relayInjectedFifoMutex);
+    g_relayInjectedFifo.push_back(fromInjected);
   }
-  return packed;
+  return static_cast<LPARAM>(static_cast<uint32_t>(y));
+#else
+  return static_cast<LPARAM>(deskflow::win_hook_relay::packInt32LParamRelay(y, fromInjected));
+#endif
 }
 
 void MSWindowsHook::unpackRelayMouseLParam(const LPARAM packed, int32_t &y, bool &fromInjected)
 {
-  fromInjected = (packed & kDeskflowRelayFromInjectedLParamBit) != 0;
-  y = static_cast<int32_t>(packed & ~kDeskflowRelayFromInjectedLParamBit);
+#if defined(_WIN32) && !defined(_WIN64)
+  y = static_cast<int32_t>(static_cast<uint32_t>(packed));
+  fromInjected = false;
+  {
+    const std::lock_guard lock(g_relayInjectedFifoMutex);
+    if (!g_relayInjectedFifo.empty()) {
+      fromInjected = g_relayInjectedFifo.front();
+      g_relayInjectedFifo.pop_front();
+    }
+  }
+#else
+  deskflow::win_hook_relay::unpackInt32LParamRelay(static_cast<uint64_t>(packed), y, fromInjected);
+#endif
 }
 
 LPARAM MSWindowsHook::packRelayButtonLParam(const LPARAM data, const bool fromInjected)
 {
-  LPARAM packed = data & ~kDeskflowRelayFromInjectedLParamBit;
-  if (fromInjected) {
-    packed |= kDeskflowRelayFromInjectedLParamBit;
+  const int32_t payload = static_cast<int32_t>(data);
+#if defined(_WIN32) && !defined(_WIN64)
+  {
+    const std::lock_guard lock(g_relayInjectedFifoMutex);
+    g_relayInjectedFifo.push_back(fromInjected);
   }
-  return packed;
+  return static_cast<LPARAM>(static_cast<uint32_t>(payload));
+#else
+  return static_cast<LPARAM>(deskflow::win_hook_relay::packInt32LParamRelay(payload, fromInjected));
+#endif
 }
 
 LPARAM MSWindowsHook::unpackRelayButtonLParam(const LPARAM packed, bool &fromInjected)
 {
-  fromInjected = (packed & kDeskflowRelayFromInjectedLParamBit) != 0;
-  return packed & ~kDeskflowRelayFromInjectedLParamBit;
+#if defined(_WIN32) && !defined(_WIN64)
+  fromInjected = false;
+  {
+    const std::lock_guard lock(g_relayInjectedFifoMutex);
+    if (!g_relayInjectedFifo.empty()) {
+      fromInjected = g_relayInjectedFifo.front();
+      g_relayInjectedFifo.pop_front();
+    }
+  }
+  return static_cast<LPARAM>(static_cast<uint32_t>(packed));
+#else
+  int32_t payload = 0;
+  deskflow::win_hook_relay::unpackInt32LParamRelay(static_cast<uint64_t>(packed), payload, fromInjected);
+  return static_cast<LPARAM>(payload);
+#endif
 }
 
 MSWindowsHook::~MSWindowsHook()
