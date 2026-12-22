@@ -196,20 +196,6 @@ std::vector<std::string> readClipboardFilePathsViaOle()
   return paths;
 }
 
-std::vector<std::string> readClipboardFilePathsAny(HWND window)
-{
-  auto paths = readClipboardFilePathsViaOle();
-  if (!paths.empty()) {
-    return paths;
-  }
-  if (!OpenClipboard(window)) {
-    return {};
-  }
-  paths = readClipboardFilePathsWhileOpen();
-  CloseClipboard();
-  return paths;
-}
-
 // Clipboard must already be open. Tries CF_HDROP (after delayed render) then Shell IDList Array.
 std::vector<std::string> readClipboardFilePathsWhileOpen()
 {
@@ -244,6 +230,20 @@ std::vector<std::string> readClipboardFilePathsWhileOpen()
     }
   }
   GlobalUnlock(handle);
+  return paths;
+}
+
+std::vector<std::string> readClipboardFilePathsAny(HWND window)
+{
+  auto paths = readClipboardFilePathsViaOle();
+  if (!paths.empty()) {
+    return paths;
+  }
+  if (!OpenClipboard(window)) {
+    return {};
+  }
+  paths = readClipboardFilePathsWhileOpen();
+  CloseClipboard();
   return paths;
 }
 
