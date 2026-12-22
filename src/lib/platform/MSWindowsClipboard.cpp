@@ -146,6 +146,59 @@ UINT shellIdListFormat()
   return format;
 }
 
+// Explorer often registers CF_HDROP for delayed rendering: IsClipboardFormatAvailable
+// is true while GetClipboardData still returns nullptr until the owner handles
+// WM_RENDERFORMAT / WM_RENDERALLFORMATS.
+void renderDelayedClipboardFormats()
+{
+  HWND owner = GetClipboardOwner();
+  if (owner == nullptr) {
+    return;
+  }
+  DWORD_PTR messageResult = 0;
+  SendMessageTimeoutW(
+      owner, WM_RENDERFORMAT, CF_HDROP, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 10000, &messageResult
+  );
+  SendMessageTimeoutW(owner, WM_RENDERALLFORMATS, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 10000, &messageResult);
+}
+
+// Clipboard must already be open. Tries CF_HDROP (after delayed render) then Shell IDList Array.
+std::vector<std::string> readClipboardFilePathsWhileOpen()
+{
+  HANDLE handle = GetClipboardData(CF_HDROP);
+  if (handle == nullptr && IsClipboardFormatAvailable(CF_HDROP) != FALSE) {
+    renderDelayedClipboardFormats();
+    handle = GetClipboardData(CF_HDROP);
+  }
+  auto paths = readDropFiles(handle);
+  if (!paths.empty()) {
+    return paths;
+  }
+
+  const UINT idListFormat = shellIdListFormat();
+  if (IsClipboardFormatAvailable(idListFormat) == FALSE) {
+    return paths;
+  }
+  handle = GetClipboardData(idListFormat);
+  if (handle == nullptr) {
+    return paths;
+  }
+  auto *cidl = static_cast<CIDA *>(GlobalLock(handle));
+  if (cidl == nullptr) {
+    return paths;
+  }
+  const char *base = reinterpret_cast<const char *>(cidl);
+  for (UINT i = 0; i < cidl->cidl; ++i) {
+    const auto *pidl = reinterpret_cast<LPCITEMIDLIST>(base + cidl->aoffset[i + 1]);
+    wchar_t wide[MAX_PATH] = {};
+    if (SHGetPathFromIDListW(pidl, wide) != FALSE) {
+      paths.push_back(QString::fromWCharArray(wide).toStdString());
+    }
+  }
+  GlobalUnlock(handle);
+  return paths;
+}
+
 } // namespace
 
 //
@@ -340,9 +393,9 @@ std::string MSWindowsClipboard::get(Format format) const
       // The peer takes files by paste-time fetch; do not read them here.
       return {};
     }
-    HANDLE handle = GetClipboardData(CF_HDROP);
-    const auto paths = readDropFiles(handle);
+    const auto paths = readClipboardFilePathsWhileOpen();
     if (paths.empty()) {
+      HANDLE handle = GetClipboardData(CF_HDROP);
       LOG_INFO("file clip: no paths read from CF_HDROP (handle=%p, formats=%d)", handle, CountClipboardFormats());
       return {};
     }
@@ -359,7 +412,6 @@ std::string MSWindowsClipboard::get(Format format) const
       }
     }
     LOG_INFO("file clip: read %zu path(s) from CF_HDROP, packing", paths.size());
-    ipcSendToClient(QStringLiteral("clipboardPreparing"));
     return deskflow::fileclip::pack(paths);
   }
   const auto source = sourceToSend(format, std::bind_front(&MSWindowsClipboard::isAvailable, this));
@@ -380,19 +432,19 @@ std::vector<std::string> MSWindowsClipboard::fileListPaths() const
     LOG_DEBUG("file clip: cannot open clipboard to list files (error=%lu)", GetLastError());
     return {};
   }
-  std::vector<std::string> paths;
-  if (IsClipboardFormatAvailable(CF_HDROP) != FALSE) {
-    paths = readDropFiles(GetClipboardData(CF_HDROP));
-  }
+  std::vector<std::string> paths = readClipboardFilePathsWhileOpen();
   CloseClipboard();
   return paths;
 }
 
 uint64_t MSWindowsClipboard::fileListSize() const
 {
-  if (IsClipboardFormatAvailable(CF_HDROP) == FALSE)
+  if (!OpenClipboard(m_window)) {
     return 0;
-  return deskflow::fileclip::measure(readDropFiles(GetClipboardData(CF_HDROP)));
+  }
+  const auto paths = readClipboardFilePathsWhileOpen();
+  CloseClipboard();
+  return deskflow::fileclip::measure(paths);
 }
 
 bool MSWindowsClipboard::fileListTooLarge() const

@@ -7,6 +7,7 @@
 
 #include <QCloseEvent>
 #include <QCursor>
+#include <QMouseEvent>
 #include <QFont>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -244,8 +245,15 @@ void ClipboardProgressDialog::updateTitle(Row &row)
 
 void ClipboardProgressDialog::placeInCorner()
 {
+  if (m_manualPosition) {
+    return;
+  }
   adjustSize();
-  const QScreen *screen = QGuiApplication::screenAt(QCursor::pos());
+  const QWidget *anchor = parentWidget();
+  const QScreen *screen = anchor != nullptr ? anchor->screen() : nullptr;
+  if (screen == nullptr) {
+    screen = QGuiApplication::screenAt(QCursor::pos());
+  }
   if (screen == nullptr) {
     screen = QGuiApplication::primaryScreen();
   }
@@ -254,17 +262,61 @@ void ClipboardProgressDialog::placeInCorner()
   }
   const QRect area = screen->availableGeometry();
   const QSize hint = sizeHint();
-  move(
+  QPoint pos(
       area.x() + area.width() - hint.width() - kCornerMargin, area.y() + area.height() - hint.height() - kCornerMargin
   );
+  QRect frame(pos, hint);
+  if (frame.right() > area.right() - kCornerMargin) {
+    frame.moveRight(area.right() - kCornerMargin);
+  }
+  if (frame.bottom() > area.bottom() - kCornerMargin) {
+    frame.moveBottom(area.bottom() - kCornerMargin);
+  }
+  if (frame.left() < area.left() + kCornerMargin) {
+    frame.moveLeft(area.left() + kCornerMargin);
+  }
+  if (frame.top() < area.top() + kCornerMargin) {
+    frame.moveTop(area.top() + kCornerMargin);
+  }
+  move(frame.topLeft());
 }
 
 void ClipboardProgressDialog::keepInCorner()
 {
-  if (isHidden()) {
+  if (isHidden() || m_manualPosition) {
     return;
   }
   placeInCorner();
+}
+
+void ClipboardProgressDialog::mousePressEvent(QMouseEvent *event)
+{
+  if (event->button() == Qt::LeftButton && event->position().y() <= 40) {
+    m_dragging = true;
+    m_manualPosition = true;
+    m_dragOffset = event->globalPosition().toPoint() - frameGeometry().topLeft();
+    event->accept();
+    return;
+  }
+  QDialog::mousePressEvent(event);
+}
+
+void ClipboardProgressDialog::mouseMoveEvent(QMouseEvent *event)
+{
+  if (m_dragging && (event->buttons() & Qt::LeftButton)) {
+    move(event->globalPosition().toPoint() - m_dragOffset);
+    event->accept();
+    return;
+  }
+  QDialog::mouseMoveEvent(event);
+}
+
+void ClipboardProgressDialog::mouseReleaseEvent(QMouseEvent *event)
+{
+  if (event->button() == Qt::LeftButton) {
+    m_dragging = false;
+  }
+  QDialog::mouseReleaseEvent(event);
 }
 
 void ClipboardProgressDialog::showWindow()
@@ -292,12 +344,10 @@ void ClipboardProgressDialog::cancelPreparing()
   m_preparingPending = false;
   m_prepareTimer->stop();
   m_prepareTimeout->stop();
-  if (!m_sending.preparing) {
-    updateCancelButton();
-    return;
+  if (m_sending.preparing) {
+    resetRow(m_sending);
   }
-  resetRow(m_sending);
-  if (!m_sending.active && !m_receiving.active) {
+  if (!m_sending.active && !m_receiving.active && !m_sending.preparing && !m_receiving.preparing) {
     hide();
   }
   updateCancelButton();

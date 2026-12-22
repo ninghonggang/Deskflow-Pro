@@ -9,6 +9,7 @@
 #include <QIcon>
 
 class QLabel;
+class QMouseEvent;
 class QProgressBar;
 class QTimer;
 class QToolButton;
@@ -55,6 +56,9 @@ Q_SIGNALS:
 protected:
   void closeEvent(QCloseEvent *event) override;
   void reject() override;
+  void mousePressEvent(QMouseEvent *event) override;
+  void mouseMoveEvent(QMouseEvent *event) override;
+  void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
   struct Row
@@ -105,4 +109,7 @@ private:
   QTimer *m_prepareTimer = nullptr;
   QTimer *m_prepareTimeout = nullptr;
   QTimer *m_closeTimer = nullptr;
+  bool m_manualPosition = false;
+  bool m_dragging = false;
+  QPoint m_dragOffset;
 };

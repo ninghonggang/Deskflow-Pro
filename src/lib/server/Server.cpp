@@ -795,10 +795,10 @@ BaseClientProxy *Server::mapToNeighbor(BaseClientProxy *src, Direction srcSide, 
   assert(lastGoodComputer != nullptr);
   dst = lastGoodComputer;
 
-  // if entering primary computer then be sure to move in far enough
-  // to avoid the jump zone.  if entering a side that doesn't have
-  // a neighbor (i.e. an asymmetrical side) then we don't need to
-  // move inwards because that side can't provoke a jump.
+  // Move the cursor in far enough that it is not still in the border jump
+  // zone on the destination screen. Without this, a remote client (e.g.
+  // Windows in symmetric mesh) can land on its shared edge and switch
+  // straight back within one event — Mac→Win ping-pong.
   avoidJumpZone(dst, srcSide, x, y);
 
   return dst;
@@ -806,8 +806,7 @@ BaseClientProxy *Server::mapToNeighbor(BaseClientProxy *src, Direction srcSide, 
 
 void Server::avoidJumpZone(const BaseClientProxy *dst, Direction dir, int32_t &x, int32_t &y) const
 {
-  // we only need to avoid jump zones on the primary computer
-  if (dst != m_primaryClient) {
+  if (dst == nullptr) {
     return;
   }
 
@@ -1902,7 +1901,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
     m_yDelta = y - m_y;
     m_x = x;
     m_y = y;
-    LOG_VERBOSE("mesh D-01b: injected motion on primary — update position only at %d,%d", x, y);
+    LOG_INFO("mesh D-01b: injected motion on primary — update position only at %d,%d (no border switch)", x, y);
     noSwitch(x, y);
     return false;
   case PrimaryMotionAction::LocalBorderSwitch:
@@ -1996,6 +1995,12 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
       // switch computer
       switchComputer(newComputer, x, y, false);
       return true;
+    }
+    if (newComputer != nullptr) {
+      LOG_INFO(
+          "border cross to \"%s\" on %s blocked at %d,%d (two-tap/wait/corner/lock)",
+          getName(newComputer).c_str(), Config::dirName(dir), x, y
+      );
     }
   }
 

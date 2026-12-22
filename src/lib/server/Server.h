@@ -553,7 +553,7 @@ private:
   static constexpr qint64 kMouseIdleMs = 50;
   static constexpr qint64 kReclaimPrimaryAfterSwitchMs = 600;
   static constexpr int32_t kReclaimPrimaryMinMotion = 12;
-  static constexpr qint64 kMeshBorderSwitchGraceMs = 200;
+  static constexpr qint64 kMeshBorderSwitchGraceMs = 400;
 
   std::unordered_set<KeyButton> m_meshSuppressedKeyButtons;
   std::unordered_set<ButtonID> m_meshSuppressedMouseButtons;

@@ -91,6 +91,20 @@ int64_t currentPasteboardChangeCount()
   return static_cast<int64_t>([[NSPasteboard generalPasteboard] changeCount]);
 }
 
+bool pointerEventLooksInjected(CGEventRef event)
+{
+  CGEventSourceRef source = CGEventCreateSourceFromEvent(event);
+  if (source != nullptr) {
+    const CGEventSourceStateID state = CGEventSourceGetSourceStateID(source);
+    CFRelease(source);
+    if (state == kCGEventSourceStateHIDSystemState) {
+      return false;
+    }
+  }
+  const int64_t sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
+  return sourcePid > 0 && sourcePid != getpid();
+}
+
 void postSyntheticCommandV()
 {
   const CGKeyCode key = static_cast<CGKeyCode>(kVKPasteV);
@@ -1132,8 +1146,7 @@ bool OSXComputer::onMouseMove(CGEventRef event)
     m_xCursor = (int32_t)mx;
     m_yCursor = (int32_t)my;
 
-    const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
-    const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
+    const bool fromInjected = pointerEventLooksInjected(event);
     sendEvent(
         EventTypes::PrimaryComputerMotionOnPrimary, MotionInfo::alloc(m_xCursor, m_yCursor, fromInjected)
     );
@@ -1146,8 +1159,7 @@ bool OSXComputer::onMouseMove(CGEventRef event)
     LOG_VERBOSE("mouse delta %+d,%+d", dx, dy);
 
     if (dx != 0 || dy != 0) {
-      const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
-      const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
+      const bool fromInjected = pointerEventLooksInjected(event);
       sendEvent(EventTypes::PrimaryComputerMotionOnSecondary, MotionInfo::alloc(dx, dy, fromInjected));
     }
   }
@@ -1295,10 +1307,15 @@ bool OSXComputer::onKey(CGEventRef event)
         fulfilled = adapter->fulfillPendingPasteForEventTap();
       });
       if (fulfilled) {
-        postSyntheticCommandV();
         m_suppressPasteKeyRelease = true;
         m_consumeFilePasteKeyEvent = true;
-        LOG_INFO("file promise: posted synthetic ⌘V after remote file fulfill");
+        // Post paste after the pasteboard write is visible; immediate ⌘V can race fulfill.
+        dispatch_after(
+            dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(80 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+              postSyntheticCommandV();
+              LOG_INFO("file promise: posted synthetic ⌘V after remote file fulfill");
+            }
+        );
         return true;
       }
     }
@@ -1838,8 +1855,7 @@ CGEventRef OSXComputer::handleCGInputEvent(CGEventTapProxy proxy, CGEventType ty
   case kCGEventLeftMouseDown:
   case kCGEventRightMouseDown:
   case kCGEventOtherMouseDown: {
-    const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
-    const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
+    const bool fromInjected = pointerEventLooksInjected(event);
     computer->onMouseButton(
         true, static_cast<uint16_t>(CGEventGetIntegerValueField(event, kCGMouseEventButtonNumber) + 1), fromInjected
     );
@@ -1848,8 +1864,7 @@ CGEventRef OSXComputer::handleCGInputEvent(CGEventTapProxy proxy, CGEventType ty
   case kCGEventLeftMouseUp:
   case kCGEventRightMouseUp:
   case kCGEventOtherMouseUp: {
-    const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
-    const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
+    const bool fromInjected = pointerEventLooksInjected(event);
     computer->onMouseButton(
         false, static_cast<uint16_t>(CGEventGetIntegerValueField(event, kCGMouseEventButtonNumber) + 1), fromInjected
     );
@@ -1864,8 +1879,7 @@ CGEventRef OSXComputer::handleCGInputEvent(CGEventTapProxy proxy, CGEventType ty
     computer->onMouseMove(event);
     break;
   case kCGEventScrollWheel: {
-    const auto sourcePid = CGEventGetIntegerValueField(event, kCGEventSourceUnixProcessID);
-    const bool fromInjected = sourcePid > 0 && sourcePid != getpid();
+    const bool fromInjected = pointerEventLooksInjected(event);
     computer->onMouseWheel(
         computer->mapScrollWheelToDeskflow(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis2)),
         computer->mapScrollWheelToDeskflow(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1)),

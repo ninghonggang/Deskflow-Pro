@@ -699,9 +699,9 @@ void MainWindow::connectSlots()
   // The transfers are shown in one window with progress bars instead of a tray
   // balloon per chunk: a 12 MB copy reports 192 chunks, and the queued
   // balloons kept reporting progress minutes after the transfer had finished.
-  connect(&m_coreProcess, &CoreProcess::clipboardPreparing, this, [this](const QString &) {
-    m_clipboardProgress->showPreparing();
-  });
+  // File clipboard: no UI on copy/metadata (clipboard_lazy_transfer.md §2). Progress
+  // starts on clipboardSending / clipboardReceiving when bytes actually move.
+  connect(&m_coreProcess, &CoreProcess::clipboardPreparing, this, [](const QString &) {});
   connect(&m_coreProcess, &CoreProcess::clipboardPreparingCancelled, this, [this] {
     m_clipboardProgress->cancelPreparing();
   });

@@ -314,7 +314,6 @@ std::string OSXClipboard::get(Format format) const
         return {};
       }
     }
-    ipcSendToClient(QStringLiteral("clipboardPreparing"));
     return deskflow::fileclip::pack(paths);
   }
 
