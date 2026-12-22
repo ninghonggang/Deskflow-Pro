@@ -282,6 +282,9 @@ private:
   bool m_ownClipboard;
   EventQueueTimer *m_clipboardTimer;
   deskflow::clipboard::OSXClipboardFileAdapter *m_fileClipAdapter = nullptr;
+  //! Swallow the initiating ⌘V (and matching key-up) after remote file fulfill; real paste uses synthetic ⌘V.
+  bool m_consumeFilePasteKeyEvent = false;
+  bool m_suppressPasteKeyRelease = false;
 
   EventQueueTimer *m_axTimer;
 

@@ -91,6 +91,28 @@ int64_t currentPasteboardChangeCount()
   return static_cast<int64_t>([[NSPasteboard generalPasteboard] changeCount]);
 }
 
+void postSyntheticCommandV()
+{
+  const CGKeyCode key = static_cast<CGKeyCode>(kVKPasteV);
+  CGEventRef down = CGEventCreateKeyboardEvent(nullptr, key, true);
+  CGEventRef up = CGEventCreateKeyboardEvent(nullptr, key, false);
+  if (down == nullptr || up == nullptr) {
+    if (down != nullptr) {
+      CFRelease(down);
+    }
+    if (up != nullptr) {
+      CFRelease(up);
+    }
+    return;
+  }
+  CGEventSetFlags(down, kCGEventFlagMaskCommand);
+  CGEventSetFlags(up, kCGEventFlagMaskCommand);
+  CGEventPost(kCGHIDEventTap, down);
+  CGEventPost(kCGHIDEventTap, up);
+  CFRelease(down);
+  CFRelease(up);
+}
+
 } // namespace
 
 //
@@ -1194,6 +1216,8 @@ bool OSXComputer::onKey(CGEventRef event)
   CGEventFlags macMask = CGEventGetFlags(event);
   LOG_VERBOSE("event: Key event kind: %d, keycode=%d", eventKind, virtualKey);
 
+  m_consumeFilePasteKeyEvent = false;
+
   // Special handling to track state of modifiers
   if (eventKind == kCGEventFlagsChanged) {
     // get old and new modifier state
@@ -1255,14 +1279,28 @@ bool OSXComputer::onKey(CGEventRef event)
   bool up = (eventKind == kCGEventKeyUp);
   bool isRepeat = (CGEventGetIntegerValueField(event, kCGKeyboardEventAutorepeat) == 1);
 
+  const bool cmdOrCtrl = (macMask & (kCGEventFlagMaskCommand | kCGEventFlagMaskControl)) != 0;
+  if (up && m_suppressPasteKeyRelease && cmdOrCtrl && virtualKey == kVKPasteV) {
+    m_suppressPasteKeyRelease = false;
+    m_consumeFilePasteKeyEvent = true;
+    return true;
+  }
+
   if (down && m_fileClipAdapter != nullptr && m_fileClipAdapter->hasPendingPasteOffer()) {
-    const bool cmdOrCtrl = (macMask & (kCGEventFlagMaskCommand | kCGEventFlagMaskControl)) != 0;
     if (cmdOrCtrl && virtualKey == kVKPasteV) {
       LOG_INFO("file promise: ⌘V with a pending remote file offer, fetching…");
       deskflow::clipboard::OSXClipboardFileAdapter *const adapter = m_fileClipAdapter;
+      __block bool fulfilled = false;
       dispatch_sync(dispatch_get_main_queue(), ^{
-        adapter->fulfillPendingPasteForEventTap();
+        fulfilled = adapter->fulfillPendingPasteForEventTap();
       });
+      if (fulfilled) {
+        postSyntheticCommandV();
+        m_suppressPasteKeyRelease = true;
+        m_consumeFilePasteKeyEvent = true;
+        LOG_INFO("file promise: posted synthetic ⌘V after remote file fulfill");
+        return true;
+      }
     }
   }
 
@@ -1839,6 +1877,10 @@ CGEventRef OSXComputer::handleCGInputEvent(CGEventTapProxy proxy, CGEventType ty
   case kCGEventKeyUp:
   case kCGEventFlagsChanged:
     computer->onKey(event);
+    if (computer->m_consumeFilePasteKeyEvent) {
+      computer->m_consumeFilePasteKeyEvent = false;
+      return nullptr;
+    }
     break;
   case kCGEventTapDisabledByTimeout:
     // Re-enable our event-tap if we still have accessibility permissions
