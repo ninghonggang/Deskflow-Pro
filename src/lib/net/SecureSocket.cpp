@@ -420,8 +420,10 @@ int SecureSocket::secureAccept(int socket)
 
   createSSL();
 
-  // set connection socket to SSL state
-  SSL_set_fd(m_ssl->m_ssl, socket);
+  // Bind fd once per handshake; repeating SSL_set_fd on WANT_ACCEPT retries resets TLS state.
+  if (m_tlsHandshakeRetry == 0) {
+    SSL_set_fd(m_ssl->m_ssl, socket);
+  }
 
   LOG_VERBOSE("accepting secure socket");
   int r = SSL_accept(m_ssl->m_ssl);
@@ -483,8 +485,9 @@ int SecureSocket::secureConnect(int socket)
 
   createSSL();
 
-  // attach the socket descriptor
-  SSL_set_fd(m_ssl->m_ssl, socket);
+  if (m_tlsHandshakeRetry == 0) {
+    SSL_set_fd(m_ssl->m_ssl, socket);
+  }
 
   LOG_VERBOSE("connecting secure socket");
 

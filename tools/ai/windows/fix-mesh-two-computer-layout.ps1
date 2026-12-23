@@ -57,7 +57,7 @@ coreMode=1
 groupKey=$groupKey
 
 [security]
-certificate=C:/ProgramData/Deskflow Pro/tls/deskflow.pem
+certificate=C:/ProgramData/Deskflow Pro/tls/deskflow-pro.pem
 checkPeerFingerprints=true
 keySize=2048
 tlsEnabled=true

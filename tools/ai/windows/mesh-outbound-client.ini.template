@@ -10,7 +10,7 @@ coreMode=1
 groupKey=_ai27ey-jf62Wjyn0ydBlll9xqELsZ1-GIP5tIcRHSQ
 
 [security]
-certificate=C:/ProgramData/Deskflow/tls/deskflow.pem
+certificate=C:/ProgramData/Deskflow Pro/tls/deskflow-pro.pem
 checkPeerFingerprints=true
 keySize=2048
 tlsEnabled=true

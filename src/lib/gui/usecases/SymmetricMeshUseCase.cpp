@@ -169,8 +169,15 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
   QSettings outbound(path, QSettings::IniFormat);
   outbound.clear();
   copySecurityAndIdentity(outbound, mainSettings);
-  // After TIS→Pro migration, main settings may still reference legacy certificate paths.
-  outbound.setValue(Settings::Security::Certificate, Settings::value(Settings::Security::Certificate).toString());
+  // After TIS→Pro migration, main settings may still reference legacy deskflow.pem.
+  QString certPath = Settings::value(Settings::Security::Certificate).toString();
+  const QString proSibling =
+      QFileInfo(certPath).absolutePath() + QStringLiteral("/deskflow-pro.pem");
+  if ((certPath.endsWith(QStringLiteral("/deskflow.pem")) || certPath.endsWith(QStringLiteral("\\deskflow.pem"))) &&
+      QFile::exists(proSibling)) {
+    certPath = proSibling;
+  }
+  outbound.setValue(Settings::Security::Certificate, certPath);
 
   outbound.setValue(Settings::Core::CoreMode, static_cast<int>(Settings::CoreMode::Client));
   outbound.setValue(Settings::Client::RemoteHost, peerHost);

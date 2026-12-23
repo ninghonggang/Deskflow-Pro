@@ -117,3 +117,7 @@ $meshLayoutFix = Join-Path $PSScriptRoot 'fix-mesh-two-computer-layout.ps1'
 if (Test-Path $meshLayoutFix) {
   & $meshLayoutFix | ForEach-Object { Write-Output $_ }
 }
+$meshCertFix = Join-Path $PSScriptRoot 'fix-mesh-cert-pro.ps1'
+if (Test-Path $meshCertFix) {
+  & $meshCertFix | ForEach-Object { Write-Output $_ }
+}
