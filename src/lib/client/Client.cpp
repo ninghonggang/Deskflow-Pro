@@ -807,6 +807,11 @@ void Client::handleClipboardGrabbed(const Event &event)
 
 void Client::handleHello()
 {
+  // ServerProxy registers its own StreamInputReady handler; ignore duplicate events after hello.
+  if (m_server != nullptr || m_stream == nullptr || !m_stream->isReady()) {
+    return;
+  }
+
   int16_t serverMajor;
   int16_t serverMinor;
 
@@ -815,7 +820,9 @@ void Client::handleHello()
   // we cannot re-use `readf` to check for various hello messages,
   // as `readf` eats bytes (advances the stream position reference).
   std::string protocolName;
-  ProtocolUtil::readf(m_stream, kMsgHello, &protocolName, &serverMajor, &serverMinor);
+  if (!ProtocolUtil::readf(m_stream, kMsgHello, &protocolName, &serverMajor, &serverMinor)) {
+    return;
+  }
 
   if (const auto proto = networkProtocolFromString(QString::fromStdString(protocolName));
       proto == NetworkProtocol::Unknown) {
@@ -864,6 +871,7 @@ void Client::handleHello()
   if (helloBackMinor >= 9) {
     deskflow::mesh::wire::sendScreenCatalogIfConfigured(m_stream);
   }
+  m_stream->flush();
 
   // now connected but waiting to complete handshake
   cleanupTimer();

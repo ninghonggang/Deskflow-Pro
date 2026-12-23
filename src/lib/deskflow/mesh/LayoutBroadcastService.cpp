@@ -28,7 +28,8 @@ bool LayoutBroadcastService::readRevision(
 {
   uint32_t revisionLow = 0;
   std::string json;
-  if (!ProtocolUtil::readf(stream, kMsgDLayoutRevision, &revisionLow, &json)) {
+  // Caller has already consumed the 4-byte message code.
+  if (!ProtocolUtil::readf(stream, kMsgDLayoutRevision + 4, &revisionLow, &json)) {
     return false;
   }
   revisionOut = revisionLow;

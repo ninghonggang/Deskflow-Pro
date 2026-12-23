@@ -101,7 +101,10 @@ void ServerProxy::handleData()
         break;
 
       case Unknown:
-        LOG_ERR("invalid message from server: %c%c%c%c", code[0], code[1], code[2], code[3]);
+        LOG_ERR(
+            "invalid message from server: %c%c%c%c (0x%02x%02x%02x%02x)", code[0], code[1], code[2], code[3], code[0],
+            code[1], code[2], code[3]
+        );
         // not possible to determine message boundaries
         // read the whole stream to discard unkonwn data
         while (m_stream->read(nullptr, 4))
@@ -243,6 +246,8 @@ ServerProxy::ConnectionResult ServerProxy::parseMessage(const uint8_t *code)
     QString json;
     if (deskflow::mesh::LayoutBroadcastService::readRevision(m_stream, revision, json)) {
       deskflow::mesh::wire::applyLayoutJsonIfConfigured(json, m_stream);
+    } else {
+      LOG_WARN("invalid DLRV payload from server (buffer=%u)", m_stream->getSize());
     }
   }
 

@@ -767,7 +767,9 @@ void MainWindow::connectSlots()
                       &deskflow::gui::usecases::MeshPeerRediscoveryUseCase::refreshFinished, this,
                       [this, conn](bool /*settingsChanged*/) {
                         QObject::disconnect(*conn);
-                        deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
+                        if (!m_meshOutbound.isRunning()) {
+                          deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
+                        }
                         deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(
                             m_coreProcess, m_meshOutbound, &m_meshPeerRediscovery);
                       });
