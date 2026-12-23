@@ -25,8 +25,10 @@ public:
 private:
   void applyMaxBlockCount();
   void flushPendingLines();
+  void refreshLogPreferences();
 
   QPlainTextEdit *m_textLog = nullptr;
   QTimer *m_flushTimer = nullptr;
   QStringList m_pendingLines;
+  int m_logMaxLines = 500;
 };

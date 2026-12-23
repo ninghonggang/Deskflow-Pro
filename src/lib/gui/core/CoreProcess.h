@@ -139,6 +139,7 @@ private:
   void setProcessState(ProcessState state);
   bool checkSecureSocket(const QString &line);
   void handleLogLines(const QString &text);
+  void refreshLogPreferences();
   QString correctedAddress(const QString &address) const;
   void setupDaemonLogTail(const QString &logPath);
   void checkExistingProcess(const std::function<void()> &onNotFound = {});
@@ -163,6 +164,7 @@ private:
   FileTail *m_daemonFileTail = nullptr;
   QProcess *m_process = nullptr;
   QString m_appPath;
+  bool m_showCoreDebug = false;
 };
 
 } // namespace deskflow::gui

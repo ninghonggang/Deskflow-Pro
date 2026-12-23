@@ -11,6 +11,7 @@
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 
 namespace deskflow::gui {
@@ -24,6 +25,17 @@ QString coreBinaryPath()
 
 MeshOutboundProcess::MeshOutboundProcess(QObject *parent) : QObject(parent)
 {
+  refreshLogPreferences();
+  connect(Settings::instance(), &Settings::settingsChanged, this, [this](const QString &key) {
+    if (key == Settings::Gui::LogShowCoreDebug) {
+      refreshLogPreferences();
+    }
+  });
+}
+
+void MeshOutboundProcess::refreshLogPreferences()
+{
+  m_showCoreDebug = Settings::value(Settings::Gui::LogShowCoreDebug).toBool();
 }
 
 bool MeshOutboundProcess::isRunning() const
@@ -49,7 +61,7 @@ void MeshOutboundProcess::attachProcess(QProcess *process)
   auto handleLine = [this, setPeerConnected](const QString &line) {
     const bool debugLine =
         line.contains(QStringLiteral("] DEBUG:")) || line.contains(QStringLiteral("] VERBOSE:"));
-    if (Settings::value(Settings::Gui::LogShowCoreDebug).toBool() || !debugLine) {
+    if (m_showCoreDebug || !debugLine) {
       Q_EMIT logLine(QStringLiteral("[mesh-out] ") + line);
     }
 
@@ -143,7 +155,9 @@ void MeshOutboundProcess::start(const QString &settingsFilePath)
   args << QStringLiteral("client") << QStringLiteral("--new-instance") << QStringLiteral("-s")
        << settingsFilePath;
 
-  qInfo("mesh outbound: starting %s", qPrintable(binary));
+  const QString logPath = QDir::home().filePath(QStringLiteral("mesh-outbound.log"));
+  process->setStandardOutputFile(logPath, QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text);
+  qInfo("mesh outbound: starting %s (log %s)", qPrintable(binary), qPrintable(logPath));
   process->start(binary, args);
 }
 

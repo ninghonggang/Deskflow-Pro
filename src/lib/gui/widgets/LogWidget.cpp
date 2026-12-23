@@ -28,9 +28,15 @@ int clampLogMaxLines(int requested)
 LogWidget::LogWidget(QWidget *parent) : QWidget{parent}, m_textLog{new QPlainTextEdit(this)}
 {
   m_textLog->setReadOnly(true);
-  applyMaxBlockCount();
-  m_textLog->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+  m_textLog->setLineWrapMode(QPlainTextEdit::NoWrap);
   m_textLog->setFont(fixedFont());
+
+  refreshLogPreferences();
+  connect(Settings::instance(), &Settings::settingsChanged, this, [this](const QString &key) {
+    if (key == Settings::Gui::LogMaxLines) {
+      refreshLogPreferences();
+    }
+  });
 
   m_flushTimer = new QTimer(this);
   m_flushTimer->setSingleShot(true);
@@ -46,10 +52,15 @@ LogWidget::LogWidget(QWidget *parent) : QWidget{parent}, m_textLog{new QPlainTex
   connect(deskflow::gui::Logger::instance(), &deskflow::gui::Logger::newLine, this, &LogWidget::appendLine);
 }
 
+void LogWidget::refreshLogPreferences()
+{
+  m_logMaxLines = clampLogMaxLines(Settings::value(Settings::Gui::LogMaxLines).toInt());
+  applyMaxBlockCount();
+}
+
 void LogWidget::applyMaxBlockCount()
 {
-  const int maxLines = clampLogMaxLines(Settings::value(Settings::Gui::LogMaxLines).toInt());
-  m_textLog->setMaximumBlockCount(maxLines);
+  m_textLog->setMaximumBlockCount(m_logMaxLines);
 }
 
 void LogWidget::appendLine(const QString &msg)
@@ -70,14 +81,24 @@ void LogWidget::flushPendingLines()
     return;
   }
 
-  applyMaxBlockCount();
+  constexpr int kMaxFlushLines = 80;
+  QStringList batch;
+  if (m_pendingLines.size() <= kMaxFlushLines) {
+    batch = std::move(m_pendingLines);
+    m_pendingLines.clear();
+  } else {
+    batch = m_pendingLines.mid(0, kMaxFlushLines);
+    m_pendingLines = m_pendingLines.mid(kMaxFlushLines);
+    if (!m_flushTimer->isActive()) {
+      m_flushTimer->start();
+    }
+  }
 
   const bool stickToEnd =
       m_textLog->verticalScrollBar()->value() >= m_textLog->verticalScrollBar()->maximum() - 4;
 
   m_textLog->setUpdatesEnabled(false);
-  m_textLog->appendPlainText(m_pendingLines.join(QLatin1Char('\n')));
-  m_pendingLines.clear();
+  m_textLog->appendPlainText(batch.join(QLatin1Char('\n')));
   m_textLog->setUpdatesEnabled(true);
 
   if (stickToEnd) {

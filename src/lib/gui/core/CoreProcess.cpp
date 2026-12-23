@@ -122,6 +122,18 @@ CoreProcess::CoreProcess(const ServerConfig &serverConfig)
       qDebug("retry cancelled, process state is not retry pending");
     }
   });
+
+  refreshLogPreferences();
+  connect(Settings::instance(), &Settings::settingsChanged, this, [this](const QString &key) {
+    if (key == Settings::Gui::LogShowCoreDebug) {
+      refreshLogPreferences();
+    }
+  });
+}
+
+void CoreProcess::refreshLogPreferences()
+{
+  m_showCoreDebug = Settings::value(Settings::Gui::LogShowCoreDebug).toBool();
 }
 
 void CoreProcess::onProcessReadyReadStandardOutput()
@@ -494,7 +506,7 @@ void CoreProcess::handleLogLines(const QString &text)
     }
 #endif
 
-    if (!Settings::value(Settings::Gui::LogShowCoreDebug).toBool() && isCoreDebugLogLine(line)) {
+    if (!m_showCoreDebug && isCoreDebugLogLine(line)) {
       continue;
     }
     Q_EMIT logLine(line);

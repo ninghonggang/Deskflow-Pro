@@ -32,9 +32,11 @@ Q_SIGNALS:
 
 private:
   void attachProcess(QProcess *process);
+  void refreshLogPreferences();
 
   QProcess *m_process = nullptr;
   bool m_peerConnected = false;
+  bool m_showCoreDebug = false;
 };
 
 } // namespace deskflow::gui
