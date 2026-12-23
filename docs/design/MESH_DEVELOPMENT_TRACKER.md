@@ -3,8 +3,22 @@
 > **维护规则**：每完成或开工一项，更新下表 **状态** 与 **更新日期**；真机验收通过标记 **verified**。  
 > **规格**：[`MESH_PRODUCT_SPEC.md`](./MESH_PRODUCT_SPEC.md) · **全局**：[`MESH_GLOBAL_PLAN.md`](./MESH_GLOBAL_PLAN.md) · **验收口径**：[`MESH_IMPLEMENTATION_TASKS.md`](./MESH_IMPLEMENTATION_TASKS.md) §关门定义  
 
-**当前阶段**：**Epic MB 端口化（一次到位）**；**M0-9 D-01/D-01b 代码 `done`**，**M0-8 / R1 / D01-* 真机 `verified` 待签收**  
-**最后更新**：2026-12-20（功能债队列见 `DEV_DEBT_QUEUE.md`）  
+**当前阶段**：**P0 双机连通 + 过屏（R1）** — 架构 Epic MB/MA 代码已收口，**现场未签收**；**ARCH 整改 Phase 0–4 未执行**（与连通并行排期见下）。  
+**最后更新**：2026-12-23（用户现场：入站未就绪 · 出站未启动 · 不能跨屏；清单见 `DEV_DEBT_QUEUE.md`）  
+
+---
+
+## 现场阻塞（2026-12-23）
+
+| 现象 | 可能根因（按优先级排） | 对应任务 |
+|------|------------------------|----------|
+| UI「入站未就绪」 | Server listen 但 **无稳定** `client "DESKTOP-…" has connected` | P0-CONN-1、R1-4；对照 B-01/B-03 |
+| UI「出站未启动」/ 底栏 disconnected | mesh-outbound **未由 GUI 拉起**、exit 15 重启循环、或 **孤儿 core** 与 `MeshOutboundProcess` 状态不同步 | P0-CONN-2 |
+| Win 仍显示 `.19`，本机 `.53` | 漫游 **未 verified**；对端 deploy/发现 hint  stale | P0-CONN-3、ROAM-2 |
+| 菜单栏无托盘图标 | Pro 主题 ID 与 qrc 路径不一致 → `No Icon set` | P0-GUI-1 `done` 待安装签收 |
+| 日志反复 `opening new socket` + TLS | 出站 **握手未完成**（B-03）或 Win 未 listen | P0-CONN-1 |
+
+**开发排期原则**：在 R1 **verified** 之前，不展开 Phase 1–4 大 refactor；仅允许 Phase 0 已收口项 + 连通止血。
 
 ---
 
@@ -28,13 +42,13 @@
 
 | # | 验收项 | 状态 | 备注 |
 |---|--------|------|------|
-| R1-1 | Mac/Win **同 git 前缀** 部署 | `partial` | 随提交 `pro-deploy`+`win-deploy`；签收以 fingerprint 为准 |
-| R1-2 | 每机 server + mesh-outbound 两 core | `todo` | |
-| R1-3 | 24800 Listen + 对端 ESTABLISHED | `todo` | |
-| R1-4 | 入站 `client "…" has connected` 稳定 | `todo` | B-02 代码已缓解，待 verified |
-| R1-5 | UI 入站·出站与底栏一致 | `partial` | 双徽章 done；R1 真机待核 |
-| R1-6 | 越界双向 + switch 日志 | `todo` | |
-| R1-7 | 文本剪贴板双向 | `todo` | M5 抽测随 R1 |
+| R1-1 | Mac/Win **同 git 前缀** 部署 | `blocked` | Mac 本地已装新 GUI（托盘修）；Win **待 push+win-deploy** 与指纹对齐 |
+| R1-2 | 每机 server + mesh-outbound 两 core | `partial` | Mac 常有 outbound 进程但 GUI 显示「未启动」；Win 待核 |
+| R1-3 | 24800 Listen + 对端 ESTABLISHED | `partial` | Mac listen OK；对端 ESTABLISHED **未稳定** |
+| R1-4 | 入站 `client "…" has connected` 稳定 | `blocked` | 当前 Mac 日志缺稳定 Win 入站；见 P0-CONN-1 |
+| R1-5 | UI 入站·出站与底栏一致 | `partial` | 与 R1-4/2 联动；出站 exit 15 循环 |
+| R1-6 | 越界双向 + switch 日志 | `blocked` | 依赖 R1-4 |
+| R1-7 | 文本剪贴板双向 | `blocked` | 依赖 R1-6 |
 
 ### G1 签收标准（D-01 · 每个 WP 回归必跑）
 
@@ -95,8 +109,65 @@
 | M0-5 | mesh-outbound 握手阶段日志 | `done` | `MeshOutboundProcess` | 2026-12-17 |
 | M0-6 | StatusBar ↔ Pro 双徽章一致 | `done` | `ConnectionDashboardUseCase`、`MainWindow` | 2026-12-17 |
 | M0-7 | 布局过渡验收写入手册 | `done` | `AI_HANDOVER.md` §5.4 | 2026-12-17 |
-| M0-8 | **R1 真机签字** | `todo` | 上表 R1-1~R1-7 + D01-1~D01-7 | — |
-| M0-9 | **D-01 同机双 core 输入仲裁** | `done` | D-01a IPC + D-01b `MeshInputOwnership`/键鼠滚轮门控；**D01-* verified 未签收** | 2026-12-18 |
+| M0-8 | **R1 真机签字** | `blocked` | 上表 R1-1~R1-7 + D01-1~D01-7；**2026-12-23 双端未连** | 2026-12-23 |
+| M0-9 | **D-01 同机双 core 输入仲裁** | `done` | D-01a IPC + D-01b；**D01-* verified 未签收（无 R1）** | 2026-12-18 |
+| M0-10 | ShareMouse 式对端漫游 | `partial` | `2301a8a`：`MeshPeerRediscoveryUseCase`、`SymmetricMeshUseCase`、MainWindow 维护；**90s 未 verified** | 2026-12-23 |
+| M0-11 | B-01~B-06 连通缺陷矩阵签收 | `todo` | `MESH_PRODUCT_SPEC.md` §2；逐项证据 | 2026-12-23 |
+| M0-12 | Win `fix-pro-desktop-mode.ps1` mesh/TLS 路径 | `partial` | 勿删 LocalAppData ini；`enableClipboard=false` outbound | 2026-12-23 |
+
+---
+
+## Epic P0-C — 连通止血（用户优先级 · 2026-12-23）
+
+| ID | 任务 | 状态 | 验收 | 更新 |
+|----|------|------|------|------|
+| P0-CONN-1 | **Win 入站**：Mac 日志稳定 `client "DESKTOP-0J9OKKC" has connected` ≥30s | `in_progress` | `~/deskflow.log` 时间窗 + Win 24800 listen | 2026-12-23 |
+| P0-CONN-2 | **Mac 出站**：GUI 显示「出站已连接」与进程一致；消除 exit 15 抖动 | `todo` | `/tmp/gui-launch.log` 无密集 exit 15；UI 徽章 | 2026-12-23 |
+| P0-CONN-3 | **双端同 SHA** commit → `win-deploy` → 指纹按钮一致 | `todo` | R1-1 | 2026-12-23 |
+| P0-CONN-4 | **布局 bootstrap**：组内 DESKTOP 在 `deskflow-pro-server.conf` 邻接可切换 | `todo` | 屏幕布局页 + sync 脚本必要时一次 | 2026-12-23 |
+| P0-CONN-5 | **TLS/Hello**：排除 B-03（握手超时、DINF 链路） | `todo` | 双方 core 日志握手阶段 | 2026-12-23 |
+| P0-GUI-1 | Mac 托盘图标（Pro qrc/捆绑回退） | `done` | 无 `No Icon set`；菜单栏可见 | 2026-12-23 |
+| P0-GUI-2 | 全屏/最大化阻止越界 **设置 UI 可见可改** | `todo` | `SwitchBlockFullscreen/Maximized` | — |
+
+---
+
+## Epic ROAM — 对端漫游（G2 · `MESH_PEER_ROAMING.md`）
+
+| ID | 任务 | 状态 | 验收 | 更新 |
+|----|------|------|------|------|
+| ROAM-1 | 生产路径：UDP 24801 + hint + 本机过滤 | `done` | 代码 `2301a8a` | 2026-12-23 |
+| ROAM-2 | **真机**：只改 Win IP，90s 内双向恢复 | `todo` | A 日志 B `has connected` + UI 出站已连接 | 2026-12-23 |
+| ROAM-3 | `resolve-win-host` / pairing 列表 stale IP 清理 | `todo` | UI 显示与本机 suggested IP 一致 | 2026-12-23 |
+
+---
+
+## Epic ARCH — 架构整改（`ARCH_RECTIFY_2026-12-22.md`）
+
+> **闸门**：R1 verified 前 **不做** Phase 1–4；Phase 0 可与 P0-C 交错。
+
+| Phase | 步骤 | 状态 | 备注 |
+|-------|------|------|------|
+| **0** | 0.1 P0-1 文件 promise 主线程 fetch | `done` | `OSXClipboardFileAdapter.mm` | 2026-12-23 |
+| **0** | 0.2 止血补丁 **按主题拆 commit**（排除 translations/dmg） | `todo` | 工作区仍脏 | — |
+| **0** | 0.3 全屏/最大化设置 UI | `todo` | 同 P0-GUI-2 | — |
+| **0** | 0.4 工具链：logs.sh / evidence / 版本 SHA / Win 脚本路径 | `partial` | `resolve-win-host` fallback `.20` | 2026-12-23 |
+| **0** | 0.5 双机 §5 基线取证归档 | `blocked` | 依赖 R1 | — |
+| **1** | 1.1–1.5 异步剪贴板端口 + 所有权状态机 + host 拆分 | `todo` | §3.1 | — |
+| **2** | 2.1–2.4 `InputOwnershipService` + **O-25 单进程** | `todo` | §3.2；2.3 需评估文档 | — |
+| **3** | 3.1–3.3 `SwitchPolicy` 注入 + arch-lint 6 条 | `todo` | §3.3–3.4 | — |
+| **4** | 4.x 清理 + 产品级验收 §5 | `todo` | 30min 稳定性等 | — |
+
+---
+
+## Epic G — USER_GOALS G1–G8 签收（总表）
+
+| 目标 | 状态 | 阻塞 |
+|------|------|------|
+| G1 对等键鼠过屏 | `blocked` | R1-6、D01-* |
+| G2 对称 mesh 连接 | `blocked` | R1-1~5、ROAM-2 |
+| G3 剪贴板（含文件延迟） | `partial` | Phase 0 P0-1 已修；R1-7 / Phase 1 |
+| G4 屏幕布局权威 | `done` 代码 | R1 真机布局一致待核 |
+| G5–G8 | `todo`/`partial` | 见 `USER_GOALS.md`；无签收证据 |
 
 ---
 
@@ -176,13 +247,20 @@
 
 ---
 
-## 执行顺序（快照）
+## 执行顺序（快照 · 2026-12-23）
 
 ```text
-[done] MA / M1 / M2 / M3–M7 代码 + 2026-12-20 功能债队列（`DEV_DEBT_QUEUE.md` 已清空）
-[next] R1 verified；Orchestrator 剩余 primary receive（可选深化，不挡 R1）
-[用户验收] M0-8 R1 verified（部署 + 双机，不在开发队列）
+S1  P0-CONN-3  双端同 SHA 部署（commit src + win-deploy，不含 translations）
+S2  P0-CONN-1  Win 入站 has connected 稳定（B-01/B-03/B-05）
+S3  P0-CONN-2  Mac 出站 exit 15 / UI「未启动」与 MeshOutboundProcess 对齐
+S4  P0-CONN-4  布局邻接确认 → R1-6 越界 + switch 日志
+S5  M0-8       R1-1~R1-7 + D01-1~7 取证（mesh-d01-evidence.sh）
+S6  ROAM-2     改 Win IP 90s 恢复
+S7  ARCH-0.2~0.4 拆 commit、设置 UI、工具链（不挡 S1–S5）
+S8  ARCH Phase 1–4  （仅 R1 verified 后启动）
 ```
+
+明细队列：**`DEV_DEBT_QUEUE.md`**（与上表 S1–S8 同步）。
 
 ---
 
@@ -194,6 +272,7 @@
 | 2026-12-17 | M1-4/5；M2-1/2/3/5 |
 | 2026-12-17 | M2-4/6/7；M1-6；M3–M7 收口；R1 待 verified |
 | 2026-12-18 | WP-0：done 定义收紧；M3-1/3-3、M4-1/2、M5、MB-CL1 → partial/todo |
+| 2026-12-23 | 增补 P0-C / ROAM / ARCH / G 签收；R1→blocked；M0-10~12；执行顺序 S1–S8 |
 
 ---
 

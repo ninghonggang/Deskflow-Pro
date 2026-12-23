@@ -51,7 +51,7 @@ flowchart LR
   M2 --> M4[M4 状态/Panic]
 ```
 
-**当前**：MA 已完成 → **完成 M0（R1 verified）** → **M1 → M2**。
+**当前（2026-12-23）**：代码 Epic MA/M1/M2 已收口 → **P0 双机连通（`DEV_DEBT_QUEUE.md` S1–S6）** → **R1 verified** → ROAM-2 → ARCH Phase 0 收尾 → Phase 1+。
 
 ---
 

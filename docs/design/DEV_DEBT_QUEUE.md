@@ -1,38 +1,71 @@
-# 功能开发债队列（不含真机签收 / R1 测试）
+# 功能开发债队列（开发排期 · 非 R1 签收）
 
-> **维护**：完成一项即从本表删行或标 `done` 并写落点。  
-> **索引**：`MESH_DEVELOPMENT_TRACKER.md` · `ARCH_STATUS.md`
+> **维护**：完成一项标 `done` 并写落点；与 **`MESH_DEVELOPMENT_TRACKER.md`** 双向同步。  
+> **真机签收**：R1 / D01 只记在 TRACKER Release 表，不入本队列「完成」。
 
-**最后更新**：2026-12-20
-
----
-
-## 执行顺序
-
-_当前队列为空；新债项自上而下追加。_
+**最后更新**：2026-12-23
 
 ---
 
-## 本回合已完成（2026-12-20）
+## 执行顺序（当前 P0：双端连上 + 能跨屏）
 
-| ID | 摘要 |
-|----|------|
-| WP-1B | lazy 全链注入：`ClipboardLazyFileScope` 无 Orchestrator 回退；`Computer` + 平台 `lazyFileClipboardReadPolicy` |
-| WP-4b-slot | `ServerClipboardSlotStore` 持有槽位实体；`ServerClipboardHost` 经 `asMutableView` 暴露 |
-| WP-4b-1 | `onClipboardContentChanged` 迁入 Orchestrator |
-| M3-INSW | mesh-outbound IPC + GUI 中继 + Server 本地无目标时 `meshRelayInputSwitchHint` |
-| M4-panic-cfg | `Settings::Pairing::MeshPanic*` + `Server` 启动 `configure()` |
-| D-04-linux | X11 `_NET_WM_STATE` 探测（无 X11 仍用桩） |
-| D-11-disk | `Sink::open` 磁盘空间预检 + 64MiB 余量 |
-| D-01-clip | outbound `sendClipboard` / grab 在 `EnableClipboard=false` 早退 |
-| MB-CL-img | 已与 `defaultNonFileClipboardSync` 同路径（Image 委托 Text） |
-| WP-4b-2 | `onPeerDisconnected` 迁入 Orchestrator |
-| WP-6-doc | `MESH_PRODUCT_SPEC` §5.2.4 已实现补强 |
+| 序 | ID | 任务 | 状态 | 说明 |
+|----|-----|------|------|------|
+| **S1** | P0-CONN-3 | `src/` 变更提交 + **win-deploy**；Mac/Win 指纹一致 | `todo` | 不含 `translations/*.ts`；Agent 自跑 deploy |
+| **S2** | P0-CONN-1 | Win **入站**稳定：`client "DESKTOP-0J9OKKC" has connected` | `in_progress` | B-01/B-03/B-05；查 Win 24800、TLS、Hello |
+| **S3** | P0-CONN-2 | Mac **出站**：修 exit **15** 重启风暴；UI 勿长期「出站未启动」 | `todo` | `MeshOutboundProcess`、对称 mesh 启动条件、`/tmp/gui-launch.log` |
+| **S4** | P0-CONN-5 | 握手/TLS 链路验收（排除 `opening new socket` 无 connected） | `todo` | 对齐 `FingerprintDatabase`、groupKey |
+| **S5** | P0-CONN-4 | 布局邻接：`deskflow-pro-server.conf` / 布局页 DESKTOP 在 Mac 右侧（或用户边） | `todo` | B-06；必要时一次 `sync-mesh-layout.sh` |
+| **S6** | — | **R1-6** 越界双向 + `switch` 日志 | `blocked` | 依赖 S2–S5 |
+| **S7** | ROAM-2 | 只改 Win IP，**90s** 内双向恢复（`MESH_PEER_ROAMING.md`） | `todo` | 代码已有 `2301a8a` |
+| **S8** | ROAM-3 | UI/pairing **stale IP**（如 `.19` vs 本机 `.53`）刷新逻辑 | `todo` | 发现 + `applyPeerEndpoint` |
+| **S9** | P0-GUI-2 | 全屏/最大化阻止越界 **设置页**可见 | `todo` | ARCH-0.3 |
+| **S10** | M0-11 | B-01~B-06 矩阵逐项附日志证据 | `todo` | `MESH_PRODUCT_SPEC.md` §2 |
+
+---
+
+## 架构整改（R1 verified 前仅 Phase 0）
+
+| 序 | ID | 任务 | 状态 |
+|----|-----|------|------|
+| A1 | ARCH-0.2 | 止血补丁按主题拆 commit + `.gitignore`（dmg、`.workbuddy-ai/`） | `todo` |
+| A2 | ARCH-0.4 | `logs.sh` Win 路径、`mesh-d01-evidence.sh`、构建 SHA 入启动日志 | `partial` |
+| A3 | ARCH-0.5 | 双机 §5 基线取证归档 | `blocked` |
+| — | ARCH-1~4 | Phase 1–4 全表 | `todo`（**闸门**：R1 后） |
+
+---
+
+## 近期已完成（不入上表）
+
+| ID | 摘要 | 日期 |
+|----|------|------|
+| P0-GUI-1 | Mac 托盘：`MainWindow::setTrayIcon` Pro 资源回退 + `Deskflow.icns` | 2026-12-23 |
+| ARCH-0.1 | macOS 文件 promise 主线程 fetch（P0-1） | 2026-12-23 |
+| M0-10 代码 | ShareMouse 式漫游 hint/重发现（`2301a8a`） | 2026-12-23 |
+| WP-4b / M3-INSW / D-01-clip 等 | 见 2026-12-20 历史表 | 2026-12-20 |
 
 ---
 
 ## 明确不在此队列
 
-- R1 / D01 **verified**、部署签收  
-- `translations`、`ShareMouse` `.dmg`、`.workbuddy-ai/`  
-- 线协议变更、QML、24800 端口  
+- 用户 **R1 / D01 verified** 签字（TRACKER Release 表）
+- `translations/*.ts`、ShareMouse `.dmg`、`.workbuddy-ai/` 入库
+- QML、第二端口 6555、覆盖 Deskflow-TIS
+- Phase 1–4 大 refactor（除非 R1 已 verified）
+
+---
+
+## 2026-12-20 历史（队列曾清空）
+
+<details>
+<summary>展开</summary>
+
+| ID | 摘要 |
+|----|------|
+| WP-1B | lazy 全链注入 |
+| WP-4b-slot / WP-4b-1 / WP-4b-2 | Orchestrator + slot store |
+| M3-INSW | mesh-outbound IPC + switch hint |
+| M4-panic-cfg | Mesh panic 设置 |
+| D-04-linux / D-11-disk / D-01-clip / MB-CL-img / WP-6-doc | 见 TRACKER |
+
+</details>

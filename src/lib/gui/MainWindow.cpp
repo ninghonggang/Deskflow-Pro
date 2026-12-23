@@ -56,6 +56,8 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
+#include <QCoreApplication>
+#include <QDir>
 #include <QFile>
 #include <QFileDialog>
 #include <QTimer>
@@ -1315,13 +1317,30 @@ void MainWindow::saveSettings() const
 void MainWindow::setTrayIcon()
 {
   static const auto fallbackPath = QStringLiteral(":/icons/%1-%2/apps/64/%3");
+  static const auto legacyIconPackId = QStringLiteral("deskflow");
+
+  const auto trayResourceIcon = [&](QString resourceName) -> QIcon {
+    if (resourceName.startsWith(QStringLiteral("org.deskflow.pro")))
+      resourceName.replace(QStringLiteral("org.deskflow.pro"), QStringLiteral("org.deskflow.deskflow"));
+
+    QIcon icon(fallbackPath.arg(kAppId, iconMode(), resourceName));
+    if (icon.isNull())
+      icon = QIcon(fallbackPath.arg(legacyIconPackId, iconMode(), resourceName));
+    if (icon.isNull() && deskflow::platform::isMac()) {
+      const QString bundleIcon =
+          QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("../Resources/Deskflow.icns"));
+      if (QFile::exists(bundleIcon))
+        icon = QIcon(bundleIcon);
+    }
+    return icon;
+  };
 
   QString themeIcon = kRevFqdnName;
   if (!Settings::value(Settings::Gui::SymbolicTrayIcon).toBool()) {
-    if (deskflow::platform::isMac())
-      m_trayIcon->setIcon(QIcon::fromTheme(themeIcon));
-    else
-      m_trayIcon->setIcon(QIcon(fallbackPath.arg(kAppId, QStringLiteral("dark"), themeIcon)));
+    QIcon icon = deskflow::platform::isMac() ? QIcon::fromTheme(themeIcon) : QIcon{};
+    if (icon.isNull())
+      icon = trayResourceIcon(themeIcon);
+    m_trayIcon->setIcon(icon);
     return;
   }
 
@@ -1334,12 +1353,24 @@ void MainWindow::setTrayIcon()
     );
     const QString theme = settings.value(QStringLiteral("SystemUsesLightTheme"), 1).toBool() ? QStringLiteral("light")
                                                                                              : QStringLiteral("dark");
-    m_trayIcon->setIcon(QIcon(fallbackPath.arg(kAppId, theme, themeIcon)));
+    QIcon icon(fallbackPath.arg(kAppId, theme, themeIcon));
+    if (icon.isNull())
+      icon = trayResourceIcon(themeIcon);
+    m_trayIcon->setIcon(icon);
     return;
   }
 
-  auto icon = QIcon::fromTheme(themeIcon, QIcon(fallbackPath.arg(kAppId, iconMode(), themeIcon)));
-  icon.setIsMask(true);
+  const QString bundleIcnsPath =
+      QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("../Resources/Deskflow.icns"));
+  const QIcon bundleIcnsIcon = QFile::exists(bundleIcnsPath) ? QIcon(bundleIcnsPath) : QIcon{};
+
+  auto icon = QIcon::fromTheme(themeIcon, trayResourceIcon(themeIcon));
+  if (icon.isNull())
+    icon = trayResourceIcon(themeIcon);
+  const bool usingBundleColorIcon =
+      deskflow::platform::isMac() && !bundleIcnsIcon.isNull() && icon.cacheKey() == bundleIcnsIcon.cacheKey();
+  if (!usingBundleColorIcon)
+    icon.setIsMask(true);
   m_trayIcon->setIcon(icon);
 }
 
