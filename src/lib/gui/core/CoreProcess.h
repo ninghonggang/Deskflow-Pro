@@ -64,10 +64,9 @@ public:
   {
     return m_secureSocketVersion;
   }
-  bool isStarted() const
-  {
-    return m_processState == ProcessState::Started;
-  }
+  bool isStarted() const;
+  /** Desktop QProcess spawned and still alive (not merely in Starting / IPC probe). */
+  bool isDesktopCoreProcessAlive() const;
   ProcessState processState() const
   {
     return m_processState;

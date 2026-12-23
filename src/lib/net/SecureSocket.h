@@ -98,6 +98,8 @@ private:
   bool m_fatal = false;
   SecurityLevel m_securityLevel = SecurityLevel::Encrypted;
 
+  int m_tlsHandshakeRetry = 0;
+
   bool m_writeRetry = false;
   int m_writeRetrySize = 0;
   int m_writeStaticBufferSize = 0;

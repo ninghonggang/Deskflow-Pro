@@ -8,6 +8,7 @@
 #include "SecureSocket.h"
 #include "SecureUtils.h"
 
+#include "arch/Arch.h"
 #include "arch/ArchException.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
@@ -33,6 +34,8 @@
 static const std::size_t s_maxInputBufferSize = 1024 * 1024;
 
 static const float s_retryDelay = 0.01f;
+/** Bound WANT_READ/WANT_ACCEPT spins so a stuck peer cannot hold the multiplexer or FD table hostage. */
+static constexpr int kMaxTlsHandshakeRetries = 96;
 
 struct Ssl
 {
@@ -423,23 +426,29 @@ int SecureSocket::secureAccept(int socket)
   LOG_VERBOSE("accepting secure socket");
   int r = SSL_accept(m_ssl->m_ssl);
 
-  static int retry;
+  checkResult(r, m_tlsHandshakeRetry);
 
-  checkResult(r, retry);
+  if (m_tlsHandshakeRetry > kMaxTlsHandshakeRetries) {
+    LOG_ERR("tls accept exceeded retry limit (%d), closing peer", kMaxTlsHandshakeRetries);
+    m_tlsHandshakeRetry = 0;
+    disconnect();
+    return -1;
+  }
 
   if (isFatal()) {
     // Never block here; this thread services every connected socket.
     // Historically a 1s sleep let any failed handshake DoS all clients.
     LOG_ERR("failed to accept secure socket");
     m_secureReady = false;
-    retry = 0;
+    m_tlsHandshakeRetry = 0;
     return -1; // Fail
   }
 
   // If not fatal and no retry, state is good
-  if (retry == 0) {
+  if (m_tlsHandshakeRetry == 0) {
     if (m_securityLevel == SecurityLevel::PeerAuth && !verifyCertFingerprint(Settings::tlsTrustedClientsDb())) {
-      retry = 0;
+      LOG_ERR("failed to verify client certificate fingerprint");
+      m_tlsHandshakeRetry = 0;
       disconnect();
       return -1; // Fail
     }
@@ -451,7 +460,7 @@ int SecureSocket::secureAccept(int socket)
   }
 
   // If not fatal and retry is set, not ready, and return retry
-  if (retry > 0) {
+  if (m_tlsHandshakeRetry > 0) {
     LOG_VERBOSE("retry accepting secure socket");
     m_secureReady = false;
     return 0;
@@ -481,24 +490,29 @@ int SecureSocket::secureConnect(int socket)
 
   int r = SSL_connect(m_ssl->m_ssl);
 
-  static int retry;
+  checkResult(r, m_tlsHandshakeRetry);
 
-  checkResult(r, retry);
+  if (m_tlsHandshakeRetry > kMaxTlsHandshakeRetries) {
+    LOG_ERR("tls connect exceeded retry limit (%d)", kMaxTlsHandshakeRetries);
+    m_tlsHandshakeRetry = 0;
+    disconnect();
+    return -1;
+  }
 
   if (isFatal()) {
     LOG_ERR("failed to connect secure socket");
-    retry = 0;
+    m_tlsHandshakeRetry = 0;
     return -1;
   }
 
   // If we should retry, not ready and return 0
-  if (retry > 0) {
+  if (m_tlsHandshakeRetry > 0) {
     LOG_VERBOSE("retry connect secure socket");
     m_secureReady = false;
     return 0;
   }
 
-  retry = 0;
+  m_tlsHandshakeRetry = 0;
   // No error, set ready, process and return ok
   m_secureReady = true;
   if (verifyCertFingerprint(Settings::tlsTrustedServersDb())) {
@@ -574,6 +588,9 @@ void SecureSocket::checkResult(int status, int &retry)
     break;
 
   case SSL_ERROR_WANT_ACCEPT:
+    // Without poll hints the accept job re-runs as readable-only and spins on SSL_accept().
+    setReadable(true);
+    setWritable(true);
     retry++;
     LOG_VERBOSE("want to accept, error=%d, attempt=%d", errorCode, retry);
     break;
@@ -695,9 +712,10 @@ ISocketMultiplexerJob *SecureSocket::serviceAccept(ISocketMultiplexerJob *const,
     return newJob();
   }
 
-  // Retry case. Ensure we poll for what we need.
-  if (!isReadable() && !isWritable()) {
-    setReadable(true);
+  // Yield occasionally so a stuck handshake cannot spin at 100% CPU.
+  static thread_local unsigned acceptYield;
+  if (++acceptYield % 32u == 0u) {
+    Arch::sleep(s_retryDelay);
   }
 
   return new TSocketMultiplexerMethodJob<SecureSocket>(

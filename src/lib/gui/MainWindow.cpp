@@ -33,6 +33,7 @@
 #include "gui/config/Computer.h"
 
 #include <QFrame>
+#include <QProcess>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include "dialogs/SettingsDialog.h"
@@ -645,7 +646,7 @@ void MainWindow::connectSlots()
     });
   });
   auto *meshOutboundMaintain = new QTimer(this);
-  meshOutboundMaintain->setInterval(30000);
+  meshOutboundMaintain->setInterval(10000);
   connect(meshOutboundMaintain, &QTimer::timeout, this, [this] {
     if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() && m_coreProcess.isStarted()) {
       if (deskflow::gui::usecases::MeshPeerRediscoveryUseCase::refreshPeerHostFromDiscovery()) {
@@ -665,6 +666,32 @@ void MainWindow::connectSlots()
     }
   });
   meshOutboundMaintain->start();
+  auto *meshTcpEstablishedProbe = new QTimer(this);
+  meshTcpEstablishedProbe->setInterval(5000);
+  connect(meshTcpEstablishedProbe, &QTimer::timeout, this, [this] {
+    if (!deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() || !m_meshOutbound.isRunning() ||
+        m_meshOutbound.isPeerConnected()) {
+      return;
+    }
+    const QString peerHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+    if (peerHost.isEmpty()) {
+      return;
+    }
+    auto *lsof = new QProcess(this);
+    lsof->setProgram(QStringLiteral("/usr/sbin/lsof"));
+    lsof->setArguments({QStringLiteral("-nP"), QStringLiteral("-iTCP:24800"),
+                        QStringLiteral("-sTCP:ESTABLISHED")});
+    connect(lsof, &QProcess::finished, this, [this, lsof, peerHost](int, QProcess::ExitStatus) {
+      const QString peers = QString::fromUtf8(lsof->readAllStandardOutput());
+      if (peers.contains(QStringLiteral("->") + peerHost + QStringLiteral(":24800"))) {
+        m_meshOutbound.notePeerLinkEstablished();
+        m_coreProcess.syncMeshOutboundPeerState(true);
+      }
+      lsof->deleteLater();
+    });
+    lsof->start();
+  });
+  meshTcpEstablishedProbe->start();
   connect(&m_coreProcess, &CoreProcess::coreIpcConnected, this, [this] {
     m_coreProcess.syncMeshOutboundPeerState(m_meshOutbound.isPeerConnected());
   });
@@ -969,6 +996,7 @@ void MainWindow::coreProcessError(CoreProcess::Error error)
 
 void MainWindow::startCore()
 {
+  deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
   deskflow::gui::usecases::SymmetricMeshUseCase::prepareSymmetricStart(m_coreProcess, m_serverConfig);
   if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
     QSignalBlocker serverBlocker(ui->rbModeServer);
@@ -1257,6 +1285,7 @@ void MainWindow::open()
   if (Settings::value(Settings::Gui::AutoStartCore).toBool()) {
     startCore();
   }
+
 }
 
 void MainWindow::createMenuBar()
@@ -1604,13 +1633,26 @@ void MainWindow::coreProcessStateChanged(ProcessState state)
     qDebug() << "recording that core has started";
     Settings::setValue(Settings::Gui::AutoStartCore, true);
     if (m_coreProcess.mode() == CoreMode::Server &&
+        !deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() &&
         !Settings::value(Settings::Gui::ShownServerFirstStartMessage).toBool()) {
       qDebug() << "starting core server for first time";
-      messages::showFirstServerStartMessage(this);
+      Settings::setValue(Settings::Gui::ShownServerFirstStartMessage, true);
+      // Do not block the event loop — mesh outbound + core IPC must run immediately.
+      QTimer::singleShot(0, this, [this] { messages::showFirstServerStartMessage(this); });
+    } else if (m_coreProcess.mode() == CoreMode::Server &&
+               deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() &&
+               !Settings::value(Settings::Gui::ShownServerFirstStartMessage).toBool()) {
       Settings::setValue(Settings::Gui::ShownServerFirstStartMessage, true);
     }
     if (m_coreProcess.mode() == CoreMode::Server) {
-      deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
+      QTimer::singleShot(0, this, [this] {
+        deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
+        refreshProConnectionUi();
+      });
+      QTimer::singleShot(2500, this, [this] {
+        deskflow::gui::usecases::SymmetricMeshUseCase::ensureOutboundRunning(m_coreProcess, m_meshOutbound);
+        refreshProConnectionUi();
+      });
     }
   }
 

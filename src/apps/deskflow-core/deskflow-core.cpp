@@ -22,6 +22,8 @@
 #include "arch/win32/ArchMiscWindows.h"
 #endif
 
+#include <cstdio>
+
 #include <QApplication>
 #include <QFileInfo>
 #include <QSharedMemory>
@@ -101,6 +103,12 @@ int main(int argc, char **argv)
   }
 
   parser.parse();
+
+  // Mesh-outbound child logs through QProcess pipes; block buffering delays peer detection.
+  if (!parser.singleInstanceOnly()) {
+    setvbuf(stderr, nullptr, _IONBF, 0);
+    setvbuf(stdout, nullptr, _IONBF, 0);
+  }
 
   // Primary server/client instance: one deskflow-core per machine via shared memory.
   // Mesh outbound uses `client --new-instance` and must not touch this segment (attach/detach

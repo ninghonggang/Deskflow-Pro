@@ -21,6 +21,8 @@ public:
   [[nodiscard]] bool isPeerConnected() const;
   void start(const QString &settingsFilePath);
   void stop();
+  // Fallback when child logs go to a file: probe ESTABLISHED to peer :24800 (symmetric mesh).
+  void notePeerLinkEstablished();
 
 Q_SIGNALS:
   void logLine(const QString &line);

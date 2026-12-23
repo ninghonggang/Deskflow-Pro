@@ -232,7 +232,13 @@ void CoreProcess::onProcessFinished(int exitCode, QProcess::ExitStatus)
   }
 
   if (exitCode == s_exitDuplicate) {
-    // Do not emit Stopped here — MainWindow stops mesh outbound on Stopped.
+    // Child exited because another deskflow-core already holds the instance lock.
+    // The running core is healthy; do not leave the GUI stuck in Starting (mesh/UI lag).
+    qInfo("desktop core reported duplicate instance; adopting existing core");
+    if (m_processState != ProcessState::Started) {
+      setProcessState(ProcessState::Started);
+    }
+    connectToCoreIpc();
     checkExistingProcess();
     return;
   }
@@ -286,14 +292,69 @@ void CoreProcess::startForegroundProcess(const QStringList &args)
   });
 #endif
 
+  connect(
+      m_process, &QProcess::started, this,
+      [this] {
+        if (m_processState != ProcessState::Started) {
+          qInfo("desktop core process started (QProcess::started)");
+          setProcessState(ProcessState::Started);
+        }
+        connectToCoreIpc();
+      },
+      Qt::SingleShotConnection
+  );
+  connect(
+      m_process, &QProcess::stateChanged, this,
+      [this](QProcess::ProcessState qState) {
+        if (qState == QProcess::Running && m_processState == ProcessState::Starting) {
+          qInfo("desktop core process running (QProcess::stateChanged)");
+          setProcessState(ProcessState::Started);
+          connectToCoreIpc();
+        }
+      }
+  );
+  connect(
+      m_process, &QProcess::errorOccurred, this,
+      [this](QProcess::ProcessError err) {
+        if (m_processState != Starting) {
+          return;
+        }
+        if (err == QProcess::FailedToStart) {
+          setProcessState(Stopped);
+          Q_EMIT error(Error::StartFailed);
+        }
+      },
+      Qt::SingleShotConnection
+  );
+
   m_process->start(m_appPath, args);
 
-  if (m_process->waitForStarted()) {
-    setProcessState(Started);
-  } else {
-    setProcessState(Stopped);
-    Q_EMIT error(Error::StartFailed);
-  }
+  // Never block the Qt GUI thread on waitForStarted — mesh outbound and IPC
+  // hooks are queued behind the event loop.
+  const auto markStartedIfAlive = [this] {
+    if (!m_process || m_processState == ProcessState::Stopped || m_processState == ProcessState::Stopping) {
+      return;
+    }
+    if (m_process->state() == QProcess::NotRunning && m_process->processId() <= 0) {
+      return;
+    }
+  QTimer::singleShot(0, this, [this] {
+      if (!m_process || m_processState == ProcessState::Stopped || m_processState == ProcessState::Stopping) {
+        return;
+      }
+      if (m_processState != ProcessState::Started) {
+        qInfo("desktop core marked started (alive probe)");
+        setProcessState(ProcessState::Started);
+      }
+      if (!m_coreIpcClient || !m_coreIpcClient->isConnected()) {
+        connectToCoreIpc();
+      }
+    });
+  };
+  QTimer::singleShot(0, this, markStartedIfAlive);
+  QTimer::singleShot(400, this, markStartedIfAlive);
+  QTimer::singleShot(1500, this, markStartedIfAlive);
+  QTimer::singleShot(4000, this, markStartedIfAlive);
 }
 
 void CoreProcess::startProcessFromDaemon()
@@ -634,6 +695,25 @@ QPair<bool, QString> CoreProcess::persistServerConfig() const
   m_serverConfig.save(configFile);
   configFile.close();
   return {Settings::isServerConfigFileReadable(), configFile.fileName()};
+}
+
+bool CoreProcess::isDesktopCoreProcessAlive() const
+{
+  return m_process &&
+         (m_process->state() != QProcess::NotRunning || m_process->processId() > 0);
+}
+
+bool CoreProcess::isStarted() const
+{
+  if (m_processState == ProcessState::Started) {
+    return true;
+  }
+  // Desktop core may run while QProcess state machine lags (no waitForStarted on GUI thread).
+  if (isDesktopCoreProcessAlive() &&
+      (m_processState == ProcessState::Starting || m_processState == ProcessState::RetryPending)) {
+    return true;
+  }
+  return false;
 }
 
 void CoreProcess::setConnectionState(ConnectionState state)

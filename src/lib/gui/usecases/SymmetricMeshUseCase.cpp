@@ -25,6 +25,7 @@ namespace deskflow::gui::usecases {
 
 namespace {
 
+
 QString s_lastOutboundSettingsPath;
 QString s_lastOutboundPeerHost;
 
@@ -152,6 +153,8 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
   outbound.setValue(Settings::Client::AutoServerDiscovery, false);
   // D-01: mesh-outbound must not grab/sync local clipboard (primary server owns it).
   outbound.setValue(Settings::Server::EnableClipboard, false);
+  // Child core is started with QProcess; file logging hides the lines MeshOutboundProcess parses.
+  outbound.setValue(Settings::Log::ToFile, false);
   outbound.sync();
   syncMeshOutboundTlsFiles(path);
 
@@ -180,14 +183,21 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
     return;
   }
 
-  if (primaryCore.mode() != Settings::CoreMode::Server || !primaryCore.isStarted()) {
+  if (primaryCore.mode() != Settings::CoreMode::Server || !primaryCore.isStarted() ||
+      !primaryCore.isDesktopCoreProcessAlive()) {
     return;
   }
 
-  MeshPeerRediscoveryUseCase::refreshPeerHostFromDiscovery();
+  const auto lastPeerHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+  if (lastPeerHost.isEmpty()) {
+    MeshPeerRediscoveryUseCase::refreshPeerHostFromDiscovery();
+  }
 
   const auto plan = currentPlan();
   if (!plan.listenOnDefaultPort || plan.outboundLinks.isEmpty()) {
+    qInfo(
+        "mesh outbound: not starting (listen=%d outboundLinks=%d)",
+        plan.listenOnDefaultPort ? 1 : 0, static_cast<int>(plan.outboundLinks.size()));
     return;
   }
 
@@ -220,7 +230,8 @@ void SymmetricMeshUseCase::invalidateOutboundLaunchCache()
 
 void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore, MeshOutboundProcess &outbound)
 {
-  if (!isEnabled() || primaryCore.mode() != Settings::CoreMode::Server || !primaryCore.isStarted()) {
+  if (!isEnabled() || primaryCore.mode() != Settings::CoreMode::Server || !primaryCore.isStarted() ||
+      !primaryCore.isDesktopCoreProcessAlive()) {
     return;
   }
   const auto plan = currentPlan();
@@ -231,6 +242,7 @@ void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore, MeshO
     return;
   }
   invalidateOutboundLaunchCache();
+  qInfo("mesh outbound: ensure running (core state=%d)", static_cast<int>(primaryCore.processState()));
   startOutboundIfNeeded(primaryCore, outbound);
 }
 

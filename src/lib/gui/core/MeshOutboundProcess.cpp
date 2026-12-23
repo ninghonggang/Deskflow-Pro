@@ -133,6 +133,7 @@ void MeshOutboundProcess::start(const QString &settingsFilePath)
 
   auto *process = new QProcess(this);
   m_process = process;
+  process->setProcessChannelMode(QProcess::MergedChannels);
   attachProcess(process);
 
   QStringList args;
@@ -141,6 +142,15 @@ void MeshOutboundProcess::start(const QString &settingsFilePath)
 
   qInfo("mesh outbound: starting %s", qPrintable(binary));
   process->start(binary, args);
+}
+
+void MeshOutboundProcess::notePeerLinkEstablished()
+{
+  if (m_peerConnected) {
+    return;
+  }
+  m_peerConnected = true;
+  Q_EMIT peerConnectionChanged(true);
 }
 
 void MeshOutboundProcess::stop()
