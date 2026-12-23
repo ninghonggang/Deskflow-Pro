@@ -1436,6 +1436,9 @@ void MainWindow::setTrayIcon()
 
 void MainWindow::handleLogLine(const QString &line)
 {
+  if (!m_logDock->isVisible() && !m_logDock->toggleViewAction()->isChecked()) {
+    return;
+  }
   m_logDock->appendLine(line);
 }
 

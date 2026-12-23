@@ -6,11 +6,12 @@
 
 #pragma once
 
-#include <QObject>
+#include <QStringList>
+
 #include <QWidget>
 
 class QPlainTextEdit;
-class QTemporaryFile;
+class QTimer;
 
 class LogWidget : public QWidget
 {
@@ -22,5 +23,10 @@ public:
   void findPrevious(const QString &text);
 
 private:
+  void applyMaxBlockCount();
+  void flushPendingLines();
+
   QPlainTextEdit *m_textLog = nullptr;
+  QTimer *m_flushTimer = nullptr;
+  QStringList m_pendingLines;
 };

@@ -81,6 +81,10 @@ public:
     inline static const auto CloseReminder = QStringLiteral("gui/closeReminder");
     inline static const auto CloseToTray = QStringLiteral("gui/closeToTray");
     inline static const auto LogExpanded = QStringLiteral("gui/logExpanded");
+    /** Max lines kept in the main-window log view (older lines dropped). */
+    inline static const auto LogMaxLines = QStringLiteral("gui/logMaxLines");
+    /** When true, forward core/mesh-outbound DEBUG lines into the main log view. */
+    inline static const auto LogShowCoreDebug = QStringLiteral("gui/logShowCoreDebug");
     inline static const auto SymbolicTrayIcon = QStringLiteral("gui/symbolicTrayIcon");
     inline static const auto WindowGeometry = QStringLiteral("gui/windowGeometry");
     inline static const auto ShownFirstConnectedMessage = QStringLiteral("gui/shownFirstConnectedMessage");
@@ -343,6 +347,8 @@ private:
     , Gui::CloseReminder
     , Gui::CloseToTray
     , Gui::LogExpanded
+    , Gui::LogMaxLines
+    , Gui::LogShowCoreDebug
     , Gui::SymbolicTrayIcon
     , Gui::ShownFirstConnectedMessage
     , Gui::ShownServerFirstStartMessage
@@ -421,6 +427,8 @@ private:
     , Gui::CloseToTray
     , Gui::CloseReminder
     , Gui::LogExpanded
+    , Gui::LogMaxLines
+    , Gui::LogShowCoreDebug
     , Gui::SymbolicTrayIcon
     , Security::TlsEnabled
     , Security::CheckPeers

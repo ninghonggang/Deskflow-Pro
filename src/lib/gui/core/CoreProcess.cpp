@@ -454,6 +454,15 @@ void CoreProcess::stopProcessFromDaemon()
   }
 }
 
+namespace {
+
+bool isCoreDebugLogLine(const QString &line)
+{
+  return line.contains(QStringLiteral("] DEBUG:")) || line.contains(QStringLiteral("] VERBOSE:"));
+}
+
+} // namespace
+
 void CoreProcess::handleLogLines(const QString &text)
 {
   const auto lines = text.split(kLineSplitRegex);
@@ -485,6 +494,9 @@ void CoreProcess::handleLogLines(const QString &text)
     }
 #endif
 
+    if (!Settings::value(Settings::Gui::LogShowCoreDebug).toBool() && isCoreDebugLogLine(line)) {
+      continue;
+    }
     Q_EMIT logLine(line);
   }
 }

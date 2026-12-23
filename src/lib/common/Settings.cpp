@@ -460,6 +460,12 @@ QVariant Settings::defaultValue(const QString &key)
   if (key == Server::ExternalConfigFile)
     return QStringLiteral("%1/%2-server.conf").arg(Settings::settingsPath(), kAppId);
 
+  if (key == Gui::LogMaxLines)
+    return 500;
+
+  if (key == Gui::LogShowCoreDebug)
+    return false;
+
   if (key == Core::Port)
     return 24800;
 

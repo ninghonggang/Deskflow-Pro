@@ -47,8 +47,11 @@ void MeshOutboundProcess::attachProcess(QProcess *process)
   };
 
   auto handleLine = [this, setPeerConnected](const QString &line) {
-    const auto prefix = QStringLiteral("[mesh-out] ");
-    Q_EMIT logLine(prefix + line);
+    const bool debugLine =
+        line.contains(QStringLiteral("] DEBUG:")) || line.contains(QStringLiteral("] VERBOSE:"));
+    if (Settings::value(Settings::Gui::LogShowCoreDebug).toBool() || !debugLine) {
+      Q_EMIT logLine(QStringLiteral("[mesh-out] ") + line);
+    }
 
     if (line.contains(QStringLiteral("connecting to server"), Qt::CaseInsensitive)) {
       qInfo("mesh outbound: dialing peer (handshake starting)");
