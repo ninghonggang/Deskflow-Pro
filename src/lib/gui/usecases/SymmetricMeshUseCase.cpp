@@ -13,13 +13,18 @@
 #include "core/MeshOutboundProcess.h"
 #include "ports/ITopologyPort.h"
 #include "common/adapters/SettingsLayoutStore.h"
+#include "common/adapters/PeerReachabilityProbe.h"
+#include "common/adapters/QtLocalAddressProbe.h"
 #include "deskflow/MeshRuntimeAccess.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSettings>
 #include <QStandardPaths>
+
+#include <atomic>
 
 namespace deskflow::gui::usecases {
 
@@ -28,6 +33,27 @@ namespace {
 
 QString s_lastOutboundSettingsPath;
 QString s_lastOutboundPeerHost;
+std::atomic<bool> s_outboundProbeActive{false};
+
+deskflow::common::adapters::PeerReachabilityOptions meshProbeOptions(const QString &host)
+{
+  deskflow::common::adapters::PeerReachabilityOptions opts;
+  opts.host = host;
+  const auto port = Settings::value(Settings::Core::Port).toUInt();
+  opts.port = port > 0 ? static_cast<quint16>(port) : 24800;
+  opts.tryPing = Settings::value(Settings::Pairing::MeshProbeUsePing).toBool();
+  return opts;
+}
+
+void launchOutboundProcess(deskflow::gui::MeshOutboundProcess &outbound, const QString &path, const QString &host)
+{
+  s_lastOutboundSettingsPath = path;
+  s_lastOutboundPeerHost = host;
+  if (outbound.isRunning()) {
+    outbound.stop();
+  }
+  outbound.start(path);
+}
 
 QString meshOutboundSettingsPath()
 {
@@ -209,12 +235,38 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
   if (outbound.isRunning() && path == s_lastOutboundSettingsPath && host == s_lastOutboundPeerHost) {
     return;
   }
-  s_lastOutboundSettingsPath = path;
-  s_lastOutboundPeerHost = host;
-  if (outbound.isRunning()) {
-    outbound.stop();
+
+  if (deskflow::common::adapters::QtLocalAddressProbe{}.isLocalHost(host)) {
+    launchOutboundProcess(outbound, path, host);
+    return;
   }
-  outbound.start(path);
+
+  if (s_outboundProbeActive.exchange(true)) {
+    qDebug("mesh outbound: reachability probe already in flight");
+    return;
+  }
+
+  const auto probeOpts = meshProbeOptions(host);
+  qInfo(
+      "mesh outbound: probing peer %s:%u (optional ping=%d)", qPrintable(host), probeOpts.port,
+      probeOpts.tryPing ? 1 : 0
+  );
+
+  QObject *context = QCoreApplication::instance();
+  deskflow::common::adapters::PeerReachabilityProbe::probeAsync(
+      probeOpts, context,
+      [&outbound, path, host](const deskflow::common::adapters::PeerReachabilityResult &result) {
+        s_outboundProbeActive = false;
+        if (!result.reachable) {
+          qWarning(
+              "mesh outbound: peer not reachable (ping tried=%d ok=%d tcp=%d), skipping TLS dial",
+              result.pingAttempted ? 1 : 0, result.pingOk ? 1 : 0, result.tcpOk ? 1 : 0
+          );
+          return;
+        }
+        launchOutboundProcess(outbound, path, host);
+      }
+  );
 }
 
 void SymmetricMeshUseCase::stopOutbound(deskflow::gui::MeshOutboundProcess &outbound)

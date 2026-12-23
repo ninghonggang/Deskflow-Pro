@@ -122,6 +122,8 @@ public:
     inline static const auto MeshPanicKeyId = QStringLiteral("pairing/meshPanicKeyId");
     inline static const auto MeshPanicPressCount = QStringLiteral("pairing/meshPanicPressCount");
     inline static const auto MeshPanicWindowMs = QStringLiteral("pairing/meshPanicWindowMs");
+    /** Optional ICMP ping before TCP :port probe (off by default; many firewalls block ping). */
+    inline static const auto MeshProbeUsePing = QStringLiteral("pairing/meshProbeUsePing");
   };
   struct Server
   {
@@ -364,6 +366,7 @@ private:
     , Pairing::MeshPanicKeyId
     , Pairing::MeshPanicPressCount
     , Pairing::MeshPanicWindowMs
+    , Pairing::MeshProbeUsePing
     , Server::ClipboardSizeLimit
     , Server::DefaultLockToComputerState
     , Server::DisableLockToComputer

@@ -37,6 +37,8 @@ add_library(common STATIC
   adapters/MeshLayoutNotifyAdapter.h
   adapters/QtLocalAddressProbe.cpp
   adapters/QtLocalAddressProbe.h
+  adapters/PeerReachabilityProbe.cpp
+  adapters/PeerReachabilityProbe.h
   adapters/SettingsLayoutStore.cpp
   adapters/SettingsLayoutStore.h
   adapters/SettingsMeshGroupSource.cpp

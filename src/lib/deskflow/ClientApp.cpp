@@ -18,6 +18,7 @@
 #include "deskflow/Computer.h"
 #include "deskflow/DisplayException.h"
 #include "common/adapters/QtLocalAddressProbe.h"
+#include "common/adapters/PeerReachabilityProbe.h"
 #include "deskflow/ServerDiscovery.h"
 #include "deskflow/mesh/MeshInfrastructureBootstrap.h"
 #include "deskflow/mesh/MeshScreenCatalogHandshake.h"
@@ -32,7 +33,10 @@
 #include "platform/MSWindowsComputer.h"
 #endif
 
+#include <QCoreApplication>
 #include <QFileInfo> // Must include before XWindowsComputer to avoid conflicts with xlib.h
+
+#include <algorithm>
 
 #if WINAPI_XWINDOWS
 #include "platform/XWindowsComputer.h"
@@ -223,8 +227,32 @@ void ClientApp::handleClientRestart(const Event &, EventQueueTimer *timer)
   getEvents()->deleteTimer(timer);
   getEvents()->removeHandler(EventTypes::Timer, timer);
 
-  // reconnect
-  startClient();
+  const QString host = Settings::value(Settings::Client::RemoteHost).toString().trimmed();
+  if (host.isEmpty() || deskflow::common::adapters::QtLocalAddressProbe{}.isLocalHost(host)) {
+    startClient();
+    return;
+  }
+
+  deskflow::common::adapters::PeerReachabilityOptions opts;
+  opts.host = host;
+  const auto port = Settings::value(Settings::Core::Port).toUInt();
+  opts.port = port > 0 ? static_cast<quint16>(port) : 24800;
+  opts.tryPing = Settings::value(Settings::Pairing::MeshProbeUsePing).toBool();
+
+  QObject *context = QCoreApplication::instance();
+  deskflow::common::adapters::PeerReachabilityProbe::probeAsync(
+      opts, context, [this](const deskflow::common::adapters::PeerReachabilityResult &result) {
+        if (!result.reachable) {
+          LOG_WARN(
+              "peer not reachable before client dial (ping tried=%d ok=%d tcp=%d), backing off",
+              result.pingAttempted ? 1 : 0, result.pingOk ? 1 : 0, result.tcpOk ? 1 : 0
+          );
+          scheduleClientRestart(std::max(15.0, retryTime()));
+          return;
+        }
+        startClient();
+      }
+  );
 }
 
 void ClientApp::scheduleClientRestart(double retryTime)
