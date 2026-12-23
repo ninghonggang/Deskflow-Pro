@@ -10,6 +10,7 @@
 #include "net/SecurityLevel.h"
 #include "net/TCPSocket.h"
 
+#include <chrono>
 #include <memory>
 #include <mutex>
 
@@ -78,6 +79,8 @@ private:
   bool showCertificate() const;
   void checkResult(int n, int &retry);
   bool hasPendingSecureData();
+  bool tlsHandshakeTimedOut() const;
+  void resetTlsHandshakeState();
   void disconnect();
   bool verifyCertFingerprint(const QString &FingerprintDatabasePath) const;
 
@@ -99,6 +102,8 @@ private:
   SecurityLevel m_securityLevel = SecurityLevel::Encrypted;
 
   int m_tlsHandshakeRetry = 0;
+  std::chrono::steady_clock::time_point m_tlsHandshakeStartedAt{};
+  bool m_tlsPeerClosedEarly = false;
 
   bool m_writeRetry = false;
   int m_writeRetrySize = 0;

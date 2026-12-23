@@ -288,14 +288,15 @@ void TCPSocket::init()
     // mouse motion messages are much less useful if they're delayed.
     ARCH->setNoDelayOnSocket(m_socket, true);
   } catch (const ArchNetworkException &e) {
-    LOG_WARN("cannot disable Nagle algorithm: %s", e.what());
+    // Some platforms/filters reject setsockopt on accepted sockets; connection still works.
+    LOG_DEBUG("cannot disable Nagle algorithm: %s", e.what());
   }
 
   try {
     // turn on keep-alive to avoid dead connections from lingering indefinitely
     ARCH->setKeepAliveOnSocket(m_socket, true);
   } catch (const ArchNetworkException &e) {
-    LOG_WARN("cannot enable keep-alive: %s", e.what());
+    LOG_DEBUG("cannot enable keep-alive: %s", e.what());
   }
 }
 

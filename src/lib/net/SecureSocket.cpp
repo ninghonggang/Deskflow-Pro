@@ -21,6 +21,7 @@
 #include "net/TSocketMultiplexerMethodJob.h"
 #include <net/SslLogger.h>
 
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
@@ -34,8 +35,7 @@
 static const std::size_t s_maxInputBufferSize = 1024 * 1024;
 
 static const float s_retryDelay = 0.01f;
-/** Bound WANT_READ/WANT_ACCEPT spins so a stuck peer cannot hold the multiplexer or FD table hostage. */
-static constexpr int kMaxTlsHandshakeRetries = 96;
+static constexpr std::chrono::seconds kTlsHandshakeTimeout{15};
 
 struct Ssl
 {
@@ -108,15 +108,31 @@ ISocketMultiplexerJob *SecureSocket::newJob()
 void SecureSocket::secureConnect()
 {
   setJob(new TSocketMultiplexerMethodJob<SecureSocket>(
-      this, &SecureSocket::serviceConnect, getSocket(), isReadable(), isWritable()
+      this, &SecureSocket::serviceConnect, getSocket(), false, true
   ));
 }
 
 void SecureSocket::secureAccept()
 {
+  // Wait for peer ClientHello; do not poll writable (TCP connect is already established).
   setJob(new TSocketMultiplexerMethodJob<SecureSocket>(
-      this, &SecureSocket::serviceAccept, getSocket(), isReadable(), isWritable()
+      this, &SecureSocket::serviceAccept, getSocket(), true, false
   ));
+}
+
+bool SecureSocket::tlsHandshakeTimedOut() const
+{
+  if (m_tlsHandshakeStartedAt == std::chrono::steady_clock::time_point{}) {
+    return false;
+  }
+  return std::chrono::steady_clock::now() - m_tlsHandshakeStartedAt > kTlsHandshakeTimeout;
+}
+
+void SecureSocket::resetTlsHandshakeState()
+{
+  m_tlsHandshakeRetry = 0;
+  m_tlsHandshakeStartedAt = {};
+  m_tlsPeerClosedEarly = false;
 }
 
 TCPSocket::JobResult SecureSocket::doRead()
@@ -398,6 +414,7 @@ void SecureSocket::freeSSL()
   std::scoped_lock ssl_lock{ssl_mutex_};
 
   isFatal(true);
+  resetTlsHandshakeState();
   if (m_ssl) {
     if (m_ssl->m_ssl != nullptr) {
       SSL_set_quiet_shutdown(m_ssl->m_ssl, 1);
@@ -420,9 +437,14 @@ int SecureSocket::secureAccept(int socket)
 
   createSSL();
 
-  // Bind fd once per handshake; repeating SSL_set_fd on WANT_ACCEPT retries resets TLS state.
   if (m_tlsHandshakeRetry == 0) {
+    m_tlsHandshakeStartedAt = std::chrono::steady_clock::now();
     SSL_set_fd(m_ssl->m_ssl, socket);
+  } else if (tlsHandshakeTimedOut()) {
+    LOG_ERR("tls accept handshake timed out");
+    resetTlsHandshakeState();
+    disconnect();
+    return -1;
   }
 
   LOG_VERBOSE("accepting secure socket");
@@ -430,19 +452,15 @@ int SecureSocket::secureAccept(int socket)
 
   checkResult(r, m_tlsHandshakeRetry);
 
-  if (m_tlsHandshakeRetry > kMaxTlsHandshakeRetries) {
-    LOG_ERR("tls accept exceeded retry limit (%d), closing peer", kMaxTlsHandshakeRetries);
-    m_tlsHandshakeRetry = 0;
-    disconnect();
-    return -1;
-  }
-
   if (isFatal()) {
-    // Never block here; this thread services every connected socket.
-    // Historically a 1s sleep let any failed handshake DoS all clients.
-    LOG_ERR("failed to accept secure socket");
+  // Never block here; this thread services every connected socket.
+    if (m_tlsPeerClosedEarly) {
+      LOG_DEBUG("peer closed before tls accept completed");
+    } else {
+      LOG_ERR("failed to accept secure socket");
+    }
     m_secureReady = false;
-    m_tlsHandshakeRetry = 0;
+    resetTlsHandshakeState();
     return -1; // Fail
   }
 
@@ -450,11 +468,12 @@ int SecureSocket::secureAccept(int socket)
   if (m_tlsHandshakeRetry == 0) {
     if (m_securityLevel == SecurityLevel::PeerAuth && !verifyCertFingerprint(Settings::tlsTrustedClientsDb())) {
       LOG_ERR("failed to verify client certificate fingerprint");
-      m_tlsHandshakeRetry = 0;
+      resetTlsHandshakeState();
       disconnect();
       return -1; // Fail
     }
     m_secureReady = true;
+    resetTlsHandshakeState();
     LOG_INFO("accepted secure socket");
     SslLogger::logSecureCipherInfo(m_ssl->m_ssl);
     SslLogger::logSecureConnectInfo(m_ssl->m_ssl);
@@ -486,7 +505,13 @@ int SecureSocket::secureConnect(int socket)
   createSSL();
 
   if (m_tlsHandshakeRetry == 0) {
+    m_tlsHandshakeStartedAt = std::chrono::steady_clock::now();
     SSL_set_fd(m_ssl->m_ssl, socket);
+  } else if (tlsHandshakeTimedOut()) {
+    LOG_ERR("tls connect handshake timed out");
+    resetTlsHandshakeState();
+    disconnect();
+    return -1;
   }
 
   LOG_VERBOSE("connecting secure socket");
@@ -495,16 +520,9 @@ int SecureSocket::secureConnect(int socket)
 
   checkResult(r, m_tlsHandshakeRetry);
 
-  if (m_tlsHandshakeRetry > kMaxTlsHandshakeRetries) {
-    LOG_ERR("tls connect exceeded retry limit (%d)", kMaxTlsHandshakeRetries);
-    m_tlsHandshakeRetry = 0;
-    disconnect();
-    return -1;
-  }
-
   if (isFatal()) {
     LOG_ERR("failed to connect secure socket");
-    m_tlsHandshakeRetry = 0;
+    resetTlsHandshakeState();
     return -1;
   }
 
@@ -515,7 +533,7 @@ int SecureSocket::secureConnect(int socket)
     return 0;
   }
 
-  m_tlsHandshakeRetry = 0;
+  resetTlsHandshakeState();
   // No error, set ready, process and return ok
   m_secureReady = true;
   if (verifyCertFingerprint(Settings::tlsTrustedServersDb())) {
@@ -567,6 +585,7 @@ void SecureSocket::checkResult(int status, int &retry)
 
   case SSL_ERROR_ZERO_RETURN:
     // connection closed
+    m_tlsPeerClosedEarly = true;
     isFatal(true);
     LOG_DEBUG("tls connection closed");
     break;
@@ -586,14 +605,13 @@ void SecureSocket::checkResult(int status, int &retry)
     break;
 
   case SSL_ERROR_WANT_CONNECT:
+    setWritable(true);
     retry++;
     LOG_VERBOSE("want to connect, error=%d, attempt=%d", errorCode, retry);
     break;
 
   case SSL_ERROR_WANT_ACCEPT:
-    // Without poll hints the accept job re-runs as readable-only and spins on SSL_accept().
     setReadable(true);
-    setWritable(true);
     retry++;
     LOG_VERBOSE("want to accept, error=%d, attempt=%d", errorCode, retry);
     break;
@@ -674,12 +692,6 @@ ISocketMultiplexerJob *SecureSocket::serviceConnect(ISocketMultiplexerJob *const
     setWritable(true);
     sendEvent(EventTypes::DataSocketSecureConnected);
     return newJob();
-  }
-
-  // Retry case. Ensure we poll for what we need.
-  // If checkResult didn't set anything, default to what we were doing.
-  if (!isReadable() && !isWritable()) {
-    setWritable(true);
   }
 
   return new TSocketMultiplexerMethodJob<SecureSocket>(
