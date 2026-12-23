@@ -5,6 +5,7 @@
 
 #include "usecases/SymmetricMeshUseCase.h"
 
+#include "usecases/MeshPeerRediscoveryUseCase.h"
 #include "common/Settings.h"
 #include "config/ServerConfig.h"
 #include "usecases/LayoutSyncUseCase.h"
@@ -108,7 +109,10 @@ void SymmetricMeshUseCase::prepareSymmetricStart(deskflow::gui::CoreProcess &cor
   }
 
   applyPrimaryServerMode(coreProcess);
-  Settings::setValue(Settings::Client::AutoServerDiscovery, false);
+  const bool discoverPeer =
+      Settings::value(Settings::Security::TlsEnabled).toBool() &&
+      Settings::value(Settings::Security::CheckPeers).toBool();
+  Settings::setValue(Settings::Client::AutoServerDiscovery, discoverPeer);
 
   const auto peerScreen = peerScreenFromSettings();
   const bool hasAuthorityLayout = deskflow::common::adapters::SettingsLayoutStore().currentLayout().has_value();
@@ -182,6 +186,8 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
     return;
   }
 
+  MeshPeerRediscoveryUseCase::refreshPeerHostFromDiscovery();
+
   const auto plan = currentPlan();
   if (!plan.listenOnDefaultPort || plan.outboundLinks.isEmpty()) {
     return;
@@ -190,7 +196,8 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
   const auto &link = plan.outboundLinks.first();
   const auto path = writeOutboundClientSettings(link.peer.host);
   const QString &host = link.peer.host;
-  if (outbound.isRunning() && path == s_lastOutboundSettingsPath && host == s_lastOutboundPeerHost) {
+  if (outbound.isRunning() && outbound.isPeerConnected() && path == s_lastOutboundSettingsPath &&
+      host == s_lastOutboundPeerHost) {
     return;
   }
   s_lastOutboundSettingsPath = path;

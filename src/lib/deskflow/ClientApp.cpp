@@ -57,9 +57,12 @@ namespace {
 QList<QHostAddress> discoveryHints()
 {
   QList<QHostAddress> hints;
-  const auto entries = Settings::value(Settings::Client::RemoteHost).toString().split(',', Qt::SkipEmptyParts);
-  for (const auto &entry : entries) {
-    const auto host = entry.trimmed();
+  QStringList hostCandidates;
+  hostCandidates << Settings::value(Settings::Pairing::LastPeerHost).toString();
+  hostCandidates << Settings::value(Settings::Client::RemoteHost).toString().split(',', Qt::SkipEmptyParts);
+  hostCandidates << Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
+  for (QString host : hostCandidates) {
+    host = host.trimmed();
     if (host.isEmpty()) {
       continue;
     }

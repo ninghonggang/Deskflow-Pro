@@ -10,6 +10,9 @@
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 #include "deskflow/MeshRuntimeAccess.h"
 
+#include <QHostInfo>
+#include <QSet>
+
 namespace deskflow::gui::usecases {
 
 namespace {
@@ -18,6 +21,34 @@ bool discoveryAllowed()
 {
   return Settings::value(Settings::Security::TlsEnabled).toBool() &&
          Settings::value(Settings::Security::CheckPeers).toBool();
+}
+
+QList<QHostAddress> peerDiscoveryHintAddresses()
+{
+  QSet<QHostAddress> uniq;
+  const auto addHost = [&](const QString &host) {
+    const QString trimmed = host.trimmed();
+    if (trimmed.isEmpty()) {
+      return;
+    }
+    for (const QString &part : trimmed.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+      const QString h = part.trimmed();
+      if (h.isEmpty()) {
+        continue;
+      }
+      for (const QHostAddress &addr : QHostInfo::fromName(h).addresses()) {
+        if (addr.protocol() == QAbstractSocket::IPv4Protocol) {
+          uniq.insert(addr);
+        }
+      }
+    }
+  };
+  addHost(Settings::value(Settings::Pairing::LastPeerHost).toString());
+  addHost(Settings::value(Settings::Client::RemoteHost).toString());
+  for (const QString &recent : Settings::value(Settings::Client::RecentRemoteHosts).toStringList()) {
+    addHost(recent);
+  }
+  return uniq.values();
 }
 
 QString expectedPeerScreenName()
@@ -44,7 +75,14 @@ QString MeshPeerRediscoveryUseCase::probePeerHostViaDiscovery()
   if (localName.isEmpty()) {
     return {};
   }
-  const auto result = deskflow::discovery::findServer(localName, 1200);
+  deskflow::discovery::Result result;
+  const auto hints = peerDiscoveryHintAddresses();
+  if (!hints.isEmpty()) {
+    result = deskflow::discovery::findServer(localName, 2500, deskflow::discovery::kDiscoveryPort, hints);
+  }
+  if (result.status != deskflow::discovery::Result::Status::Found) {
+    result = deskflow::discovery::findServer(localName, 2500);
+  }
   if (result.status != deskflow::discovery::Result::Status::Found) {
     return {};
   }
