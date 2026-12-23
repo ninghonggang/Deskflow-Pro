@@ -66,13 +66,8 @@ QVariant ComputerSetupModel::data(const QModelIndex &index, int role) const
     return tip;
   }
 
-  case Qt::DisplayRole: {
-    QString label = computer(index).name();
-    if (const QString sub = m_cellSubtitles.value(label); !sub.isEmpty()) {
-      label += QLatin1Char('\n') + sub;
-    }
-    return label;
-  }
+  case Qt::DisplayRole:
+    return computer(index).name();
 
   case Qt::ForegroundRole:
     return QColor(QStringLiteral("#0F172A"));

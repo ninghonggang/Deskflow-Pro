@@ -83,3 +83,4 @@
 | 2026-12-18 | M4 恐慌键/主机状态、D-02 发现组密钥 proof、`HSTA` 协议 |
 | 2026-12-19 | 全屏/最大化：`ForegroundWindowSwitchProbe`（Mac/Win）；client 消费 `HSTA` |
 | 2026-12-20 | WP-4b 内容变更、INSW 中继 IPC、恐慌键 Settings、D-11 磁盘预检、X11 前台探测 |
+| 2026-12-22 | 整改总纲 `ARCH_RECTIFY_2026-12-22.md` + Cursor 提示词：止血补丁收口 → 剪贴板异步端口/所有权状态机/host 瘦身 → 输入所有权单一状态机/O-25 单进程双角色 → 策略注入与端口完整性 → 清理与产品验收（目标：无 `partial`） |

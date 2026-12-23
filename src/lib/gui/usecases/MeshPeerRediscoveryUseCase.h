@@ -18,6 +18,8 @@ public:
    * @return true if host changed and settings were saved.
    */
   static bool applyPeerEndpoint(const QString &screenName, const QString &host, quint16 port);
+  /** Active UDP probe + persist when paired peer screen is known. */
+  static bool refreshPeerHostFromDiscovery();
   [[nodiscard]] static bool isExpectedPeerScreen(const QString &screenName);
 };
 

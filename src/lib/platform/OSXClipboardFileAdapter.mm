@@ -151,43 +151,51 @@ bool OSXClipboardFileAdapter::hasPendingPasteOffer() const
   return m_promiseContext != nullptr && m_promiseContext->fetch != nullptr;
 }
 
-bool OSXClipboardFileAdapter::fulfillPendingPasteForEventTap()
+void OSXClipboardFileAdapter::beginFulfillPendingPasteForEventTap(std::function<void(bool ok)> done)
 {
   if (m_promiseContext == nullptr || !m_promiseContext->fetch) {
-    return false;
+    done(false);
+    return;
   }
   const size_t itemCount = std::max<size_t>(m_promiseContext->itemNames.size(), 1);
-
-  NSMutableArray<NSURL *> *urls = [NSMutableArray array];
-  for (size_t i = 0; i < itemCount; ++i) {
-    const auto paths = m_promiseContext->fetch(static_cast<int>(i));
-    if (paths.empty()) {
-      LOG_WARN("file promise: paste fetch returned no paths (item %zu)", i);
-      return false;
-    }
-    for (const auto &path : paths) {
-      NSString *nsPath = [NSString stringWithUTF8String:path.c_str()];
-      if (nsPath == nil) {
-        continue;
+  auto fetch = m_promiseContext->fetch;
+  // Must run on main queue: fetch() drives file transfer via the Qt event loop on the main thread.
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSMutableArray<NSURL *> *urls = [NSMutableArray array];
+    bool pathsOk = true;
+    for (size_t i = 0; i < itemCount; ++i) {
+      const auto paths = fetch(static_cast<int>(i));
+      if (paths.empty()) {
+        LOG_WARN("file promise: paste fetch returned no paths (item %zu)", i);
+        pathsOk = false;
+        break;
       }
-      NSURL *url = [NSURL fileURLWithPath:nsPath];
-      if (url != nil) {
-        [urls addObject:url];
+      for (const auto &path : paths) {
+        NSString *nsPath = [NSString stringWithUTF8String:path.c_str()];
+        if (nsPath == nil) {
+          continue;
+        }
+        NSURL *url = [NSURL fileURLWithPath:nsPath];
+        if (url != nil) {
+          [urls addObject:url];
+        }
       }
     }
-  }
-  if (urls.count == 0) {
-    return false;
-  }
-  NSPasteboard *pb = [NSPasteboard generalPasteboard];
-  [pb clearContents];
-  const BOOL ok = [pb writeObjects:urls];
-  markOwnPasteboardWriteCompleted();
-  LOG_INFO(
-      "file promise: fulfilled paste with %lu file URL(s) ok=%d", static_cast<unsigned long>(urls.count), ok ? 1 : 0
-  );
-  m_promiseContext.reset();
-  return ok;
+    const bool hasUrls = pathsOk && urls.count > 0;
+    if (!hasUrls) {
+      done(false);
+      return;
+    }
+    NSPasteboard *pb = [NSPasteboard generalPasteboard];
+    [pb clearContents];
+    const BOOL ok = [pb writeObjects:urls];
+    markOwnPasteboardWriteCompleted();
+    LOG_INFO(
+        "file promise: fulfilled paste with %lu file URL(s) ok=%d", static_cast<unsigned long>(urls.count), ok ? 1 : 0
+    );
+    m_promiseContext.reset();
+    done(ok);
+  });
 }
 
 std::unique_ptr<IClipboardFilePort> createOSXClipboardFilePort(IPlatformComputer *computer)

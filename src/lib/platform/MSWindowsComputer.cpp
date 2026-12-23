@@ -1694,6 +1694,10 @@ void MSWindowsComputer::onClipboardChange()
 
 void MSWindowsComputer::startClipboardRead()
 {
+  if (m_filePromiseActive) {
+    LOG_DEBUG("file clip: skipping background read while lazy file promise is active");
+    return;
+  }
   if (m_clipboardReader.joinable()) {
     LOG_DEBUG("clipboard changed while reading, reading again when done");
     return;
@@ -1792,12 +1796,21 @@ void MSWindowsComputer::onClipboardRead()
     m_readingPaths.clear();
     ipcSendToClient(QStringLiteral("clipboardPreparingCancelled"));
     startClipboardRead();
+  } else if (m_filePromiseActive) {
+    LOG_DEBUG("discarding clipboard read, lazy file promise is active");
+    ipcSendToClient(QStringLiteral("clipboardPreparingCancelled"));
   } else {
-    m_clipboardSnapshot = std::move(m_readingClipboard);
-    m_snapshotSequenceNumber = m_readingSequenceNumber;
-    m_clipboardFilePaths = std::move(m_readingPaths);
-    m_readingPaths.clear();
-    sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
+    const auto snapshotBytes = m_readingClipboard ? IClipboard::marshall(m_readingClipboard.get()).size() : 0;
+    if (snapshotBytes <= 4 && m_readingPaths.empty()) {
+      LOG_DEBUG("discarding empty clipboard read (no eager formats or file paths)");
+      ipcSendToClient(QStringLiteral("clipboardPreparingCancelled"));
+    } else {
+      m_clipboardSnapshot = std::move(m_readingClipboard);
+      m_snapshotSequenceNumber = m_readingSequenceNumber;
+      m_clipboardFilePaths = std::move(m_readingPaths);
+      m_readingPaths.clear();
+      sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
+    }
   }
 }
 

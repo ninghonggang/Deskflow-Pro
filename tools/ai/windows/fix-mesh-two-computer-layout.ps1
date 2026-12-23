@@ -31,10 +31,9 @@ foreach ($t in $targets) {
   Write-Output "wrote $t"
 }
 # Mesh outbound to Mac ( symmetric dial )
-$meshDir = Join-Path $env:LOCALAPPDATA 'Deskflow Pro\Deskflow Pro'
-if (-not (Test-Path $meshDir)) {
-  $meshDir = Join-Path $env:LOCALAPPDATA 'Deskflow\Deskflow'
-}
+# No spaces: deskflow-core -s must not use "Deskflow Pro" paths when started from scripts.
+$meshIni = Join-Path $env:USERPROFILE 'mesh-outbound-client.ini'
+$meshDir = Join-Path $env:USERPROFILE 'tls'
 New-Item -ItemType Directory -Force -Path $meshDir | Out-Null
 $mainConf = Join-Path $env:APPDATA 'Deskflow Pro\Deskflow Pro.conf'
 if (-not (Test-Path $mainConf)) {
@@ -45,7 +44,6 @@ if (Test-Path $mainConf) {
   $raw = Get-Content $mainConf -Raw -Encoding UTF8
   if ($raw -match 'groupKey=([^\r\n]+)') { $groupKey = $Matches[1].Trim() }
 }
-$meshIni = Join-Path $meshDir 'mesh-outbound-client.ini'
 $meshBody = @"
 [client]
 autoServerDiscovery=false
@@ -59,18 +57,33 @@ coreMode=1
 groupKey=$groupKey
 
 [security]
-certificate=C:/ProgramData/Deskflow Pro/tls/deskflow-pro.pem
+certificate=C:/ProgramData/Deskflow Pro/tls/deskflow.pem
 checkPeerFingerprints=true
 keySize=2048
 tlsEnabled=true
 
 [server]
-enableClipboard=true
+enableClipboard=false
+
+[log]
+level=Info
 "@
 Set-Content -Path $meshIni -Value $meshBody -Encoding UTF8
+$macServerFp = 'v2:sha256:057dd339bb3ca1e47f7db94c45a1894e77c1838be44b5f1ce0b04393c51bd41c'
+$guiMeshDir = Join-Path $env:LOCALAPPDATA 'Deskflow Pro\Deskflow Pro'
+if (-not (Test-Path $guiMeshDir)) {
+  $guiMeshDir = Join-Path $env:LOCALAPPDATA 'Deskflow\Deskflow'
+}
+New-Item -ItemType Directory -Force -Path $guiMeshDir | Out-Null
+Copy-Item -Path $meshIni -Destination (Join-Path $guiMeshDir 'mesh-outbound-client.ini') -Force
+$guiTls = Join-Path $guiMeshDir 'tls'
+New-Item -ItemType Directory -Force -Path $guiTls | Out-Null
+Set-Content -Path (Join-Path $guiTls 'trusted-servers') -Value $macServerFp -Encoding UTF8
+if (Test-Path (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients')) {
+  Copy-Item (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients') (Join-Path $guiTls 'trusted-clients') -Force
+}
 $meshTls = Join-Path $meshDir 'tls'
 New-Item -ItemType Directory -Force -Path $meshTls | Out-Null
-$macServerFp = 'v2:sha256:057dd339bb3ca1e47f7db94c45a1894e77c1838be44b5f1ce0b04393c51bd41c'
 Set-Content -Path (Join-Path $meshTls 'trusted-servers') -Value $macServerFp -Encoding UTF8
 if (Test-Path (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients')) {
   Copy-Item (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients') (Join-Path $meshTls 'trusted-clients') -Force

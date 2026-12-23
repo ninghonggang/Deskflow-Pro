@@ -8,6 +8,7 @@
 
 #include "deskflow/clipboard/IClipboardHost.h"
 
+#include <chrono>
 #include <climits>
 
 namespace deskflow::clipboard {
@@ -95,6 +96,8 @@ private:
   std::vector<std::string> m_dummyNames;
   BaseClientProxy *m_dummySentTo = nullptr;
   uint32_t m_dummySentSeq = 0;
+  std::chrono::steady_clock::time_point m_dummyOfferSentAt{};
+  bool m_dummyOfferSentAtSet = false;
   std::mutex m_mutex;
 };
 

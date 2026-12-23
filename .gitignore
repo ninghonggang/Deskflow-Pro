@@ -54,3 +54,5 @@ CMakeFiles/*
 # Ai helperfilers
 **/[cC]laude.[mM][dD]
 **/CLAUDE.[mM][dD]
+.workbuddy-ai/
+tools/research/**/*.dmg

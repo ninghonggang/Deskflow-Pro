@@ -141,6 +141,10 @@ public:
     inline static const auto RelativeMouseMoves = QStringLiteral("server/relativeMouseMoves");
     inline static const auto SwitchDelay = QStringLiteral("server/switchDelay");
     inline static const auto SwitchDoubleTap = QStringLiteral("server/switchDoubleTap");
+    /** Default true: block border cross while a true-fullscreen app is foreground on primary. */
+    inline static const auto SwitchBlockFullscreen = QStringLiteral("server/switchBlockFullscreen");
+    /** Default false: allow border cross for macOS zoom / Win maximized-style windows. */
+    inline static const auto SwitchBlockMaximized = QStringLiteral("server/switchBlockMaximized");
     inline static const auto Win32KeepForeground = QStringLiteral("server/win32KeepForeground");
     inline static const auto XdpClipboardRetried = QStringLiteral("server/xdpClipboardRetried");
     inline static const auto XdpRestoreToken = QStringLiteral("server/xdpRestoreToken");
@@ -405,6 +409,7 @@ private:
     , Server::ExternalConfig
     , Server::RelativeMouseMoves
     , Server::XdpClipboardRetried
+    , Server::SwitchBlockMaximized
   };
 
   // When checking the default values this list contains the ones that default to true.
@@ -417,6 +422,7 @@ private:
     , Security::TlsEnabled
     , Security::CheckPeers
     , Server::EnableClipboard
+    , Server::SwitchBlockFullscreen
     , Server::Win32KeepForeground
   };
 

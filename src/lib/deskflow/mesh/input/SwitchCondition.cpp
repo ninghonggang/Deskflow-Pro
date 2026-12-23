@@ -22,7 +22,7 @@ bool LockToComputerSwitchCondition::preventsSwitch(const SwitchEvaluationContext
 
 bool FullScreenSwitchCondition::preventsSwitch(const SwitchEvaluationContext &ctx) const
 {
-  if (ctx.explicitSwitch) {
+  if (ctx.explicitSwitch || !ctx.preventSwitchWhenFullScreen) {
     return false;
   }
   return ctx.activeAppFullScreen;
@@ -30,7 +30,7 @@ bool FullScreenSwitchCondition::preventsSwitch(const SwitchEvaluationContext &ct
 
 bool MaximizedSwitchCondition::preventsSwitch(const SwitchEvaluationContext &ctx) const
 {
-  if (ctx.explicitSwitch) {
+  if (ctx.explicitSwitch || !ctx.preventSwitchWhenMaximized) {
     return false;
   }
   return ctx.activeAppMaximized;

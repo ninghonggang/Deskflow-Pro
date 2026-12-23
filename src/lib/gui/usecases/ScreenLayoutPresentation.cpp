@@ -59,7 +59,7 @@ void ScreenLayoutPresentation::apply(QDialog &dialog)
 
   if (auto *grid = dialog.findChild<ComputerSetupView *>(QStringLiteral("computerSetupView"))) {
     grid->setObjectName(QStringLiteral("computerSetupView"));
-    grid->setMinimumHeight(320);
+    grid->setMinimumHeight(280);
     grid->setStyleSheet(QStringLiteral(
         "QTableView { background-color: #F8FAFC; color: #0F172A; gridline-color: #94A3B8; "
         "alternate-background-color: #F1F5F9; selection-background-color: #DBEAFE; "

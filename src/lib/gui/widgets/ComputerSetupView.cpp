@@ -29,7 +29,7 @@ ComputerSetupView::ComputerSetupView(QWidget *parent) : QTableView(parent)
   setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 
-  setIconSize(QSize(96, 96));
+  setIconSize(QSize(56, 56));
   horizontalHeader()->hide();
   verticalHeader()->hide();
 
@@ -63,11 +63,28 @@ void ComputerSetupView::showComputerConfig(int col, int row)
 
 void ComputerSetupView::setTableSize()
 {
-  for (int i = 0; i < model()->columnCount(); i++)
-    setColumnWidth(i, width() / model()->columnCount());
+  if (model() == nullptr) {
+    return;
+  }
+  const int cols = qMax(1, model()->columnCount());
+  const int rows = qMax(1, model()->rowCount());
+  const int minRowPx = iconSize().height() + 36;
 
-  for (int i = 0; i < model()->rowCount(); i++)
-    setRowHeight(i, height() / model()->rowCount());
+  for (int i = 0; i < cols; i++) {
+    setColumnWidth(i, width() / cols);
+  }
+
+  int rowPx = height() / rows;
+  if (rowPx * rows < minRowPx * rows) {
+    setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    rowPx = minRowPx;
+  } else {
+    setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    rowPx = qMax(rowPx, minRowPx);
+  }
+  for (int i = 0; i < rows; i++) {
+    setRowHeight(i, rowPx);
+  }
 }
 
 void ComputerSetupView::resizeEvent(QResizeEvent *event)
@@ -164,10 +181,10 @@ void ComputerSetupView::initViewItemOption(QStyleOptionViewItem *option) const
 
   option->palette.setColor(QPalette::Text, QColor(QStringLiteral("#0F172A")));
   option->palette.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#0F172A")));
-  option->decorationSize = QSize(96, 96);
+  option->decorationSize = iconSize();
   option->showDecorationSelected = true;
   option->decorationPosition = QStyleOptionViewItem::Top;
-  option->decorationAlignment = Qt::AlignHCenter | Qt::AlignVCenter;
-  option->displayAlignment = Qt::AlignTop | Qt::AlignHCenter;
+  option->decorationAlignment = Qt::AlignHCenter | Qt::AlignTop;
+  option->displayAlignment = Qt::AlignHCenter | Qt::AlignBottom;
   option->textElideMode = Qt::ElideMiddle;
 }

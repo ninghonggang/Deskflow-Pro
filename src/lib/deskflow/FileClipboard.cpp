@@ -414,6 +414,17 @@ void Receiver::abort()
   m_failed = true;
 }
 
+void Receiver::releaseKeptStaging()
+{
+  // Sink::keep() was already called in onFinish(); do not discard on teardown.
+  m_sink.reset();
+  m_staged.clear();
+  m_done = false;
+  m_failed = false;
+  m_id = 0;
+  m_seq = 0;
+}
+
 void Receiver::reset()
 {
   if (m_sink && !m_done) {

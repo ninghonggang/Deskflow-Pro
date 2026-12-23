@@ -279,6 +279,11 @@ bool Computer::fileClipPortSupportsPromise() const
   return deskflow::clipboard::hasAll(localFileCapabilities(), deskflow::clipboard::kPlatformFilePromise);
 }
 
+bool Computer::fileClipboardPromiseActive() const
+{
+  return m_computer->fileClipboardPromiseActive();
+}
+
 void Computer::screensaver(bool) const
 {
   // do nothing

@@ -32,7 +32,7 @@ else
     fi
   fi
   if [ -z "$HOST" ]; then
-    HOST="192.168.0.19"
+    HOST="192.168.0.20"
     SRC="fallback default (set DESKFLOW_WIN_HOST or establish :24800 mesh)"
   fi
 fi

@@ -237,6 +237,8 @@ public:
 
   //! Removes the staging folder and changes nothing else.
   void abort();
+  //! Detach after successful receive; kept staging files stay on disk for paste.
+  void releaseKeptStaging();
   //! Drops all state after an abort (sink is destroyed).
   void reset();
 

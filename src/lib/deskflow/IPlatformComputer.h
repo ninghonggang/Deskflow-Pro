@@ -166,6 +166,12 @@ public:
   {
   }
 
+  //! True while a lazy CF_HDROP / file promise is installed (remote or local offer).
+  virtual bool fileClipboardPromiseActive() const
+  {
+    return false;
+  }
+
   //@}
   //! @name accessors
   //@{

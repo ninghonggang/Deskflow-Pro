@@ -119,6 +119,9 @@ public:
   bool fileClipPortSupportsRead() const;
   bool fileClipPortSupportsPromise() const;
 
+  //! Lazy file promise installed locally (do not report a server grab).
+  bool fileClipboardPromiseActive() const;
+
   //! Activate/deactivate computer saver
   /*!
   Forcibly activates the computer saver if \c activate is true otherwise

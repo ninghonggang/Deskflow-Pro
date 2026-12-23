@@ -12,10 +12,10 @@ $raw = $raw -replace 'autoServerDiscovery=true', 'autoServerDiscovery=false'
 Set-Content -Path $conf -Value $raw -Encoding UTF8
 $computerName = $env:COMPUTERNAME
 if ($raw -match '(?m)^computerName=([^\r\n]+)') { $computerName = $Matches[1].Trim() }
-# Qt AppConfigLocation on Windows: %LOCALAPPDATA%\Deskflow\Deskflow\ (GUI mesh-outbound uses this path)
-$meshDir = Join-Path $env:LOCALAPPDATA 'Deskflow\Deskflow'
+# Symmetric mesh outbound: same path as win-mesh-outbound-core.ps1 (%USERPROFILE%)
+$meshIni = Join-Path $env:USERPROFILE 'mesh-outbound-client.ini'
+$meshDir = Join-Path $env:USERPROFILE 'tls'
 New-Item -ItemType Directory -Force -Path $meshDir | Out-Null
-$meshIni = Join-Path $meshDir 'mesh-outbound-client.ini'
 $groupKey = $null
 if ($raw -match 'groupKey=([^\r\n]+)') { $groupKey = $Matches[1].Trim() }
 $peerHost = '192.168.0.53'
@@ -36,15 +36,35 @@ coreMode=1
 groupKey=$groupKey
 
 [security]
-certificate=C:/ProgramData/Deskflow/tls/deskflow.pem
+certificate=C:/ProgramData/Deskflow Pro/tls/deskflow.pem
 checkPeerFingerprints=true
 keySize=2048
 tlsEnabled=true
 
 [server]
-enableClipboard=true
+enableClipboard=false
+
+[log]
+level=Info
 "@
 Set-Content -Path $meshIni -Value $meshBody -Encoding UTF8
+$macServerFp = 'v2:sha256:057dd339bb3ca1e47f7db94c45a1894e77c1838be44b5f1ce0b04393c51bd41c'
+$guiMeshDir = Join-Path $env:LOCALAPPDATA 'Deskflow Pro\Deskflow Pro'
+if (-not (Test-Path $guiMeshDir)) {
+  $guiMeshDir = Join-Path $env:LOCALAPPDATA 'Deskflow\Deskflow'
+}
+New-Item -ItemType Directory -Force -Path $guiMeshDir | Out-Null
+Copy-Item -Path $meshIni -Destination (Join-Path $guiMeshDir 'mesh-outbound-client.ini') -Force
+$guiTls = Join-Path $guiMeshDir 'tls'
+New-Item -ItemType Directory -Force -Path $guiTls | Out-Null
+Set-Content -Path (Join-Path $guiTls 'trusted-servers') -Value $macServerFp -Encoding UTF8
+if (Test-Path (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients')) {
+  Copy-Item (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients') (Join-Path $guiTls 'trusted-clients') -Force
+}
+Set-Content -Path (Join-Path $meshDir 'trusted-servers') -Value $macServerFp -Encoding UTF8
+if (Test-Path (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients')) {
+  Copy-Item (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients') (Join-Path $meshDir 'trusted-clients') -Force
+}
 $layoutSrc = Join-Path $PSScriptRoot 'deskflow-server.conf'
 if (Test-Path $layoutSrc) {
   $roamingServerConf = Join-Path $env:APPDATA 'Deskflow\deskflow-server.conf'
@@ -63,18 +83,21 @@ if (Test-Path $layoutSrc) {
     Copy-Item (Join-Path $legacyTls '*') $proTls -Force -ErrorAction SilentlyContinue
   }
 }
-$meshTls = Join-Path $meshDir 'tls'
-# Legacy Roaming copy (older scripts); GUI reads Local only.
-$legacyMeshIni = Join-Path $env:APPDATA 'Deskflow\mesh-outbound-client.ini'
-if (Test-Path $legacyMeshIni) {
-  Remove-Item $legacyMeshIni -Force -ErrorAction SilentlyContinue
+$meshTls = $meshDir
+# Legacy mesh ini locations (clean up; do not delete LocalAppData GUI mesh copy above).
+foreach ($legacyMeshIni in @(
+  (Join-Path $env:APPDATA 'Deskflow\mesh-outbound-client.ini')
+)) {
+  if (Test-Path $legacyMeshIni) {
+    Remove-Item $legacyMeshIni -Force -ErrorAction SilentlyContinue
+  }
 }
 New-Item -ItemType Directory -Force -Path $meshTls | Out-Null
 $winServerFp = 'v2:sha256:51078a04fbf344cb89c0831b2f17af4dbadb783b901ad665c92bb7f8a08f84c8'
 $macServerFp = 'v2:sha256:057dd339bb3ca1e47f7db94c45a1894e77c1838be44b5f1ce0b04393c51bd41c'
 Set-Content -Path (Join-Path $meshTls 'trusted-servers') -Value $macServerFp -Encoding UTF8
-if (Test-Path (Join-Path $env:PROGRAMDATA 'Deskflow\tls\trusted-clients')) {
-  Copy-Item (Join-Path $env:PROGRAMDATA 'Deskflow\tls\trusted-clients') (Join-Path $meshTls 'trusted-clients') -Force
+if (Test-Path (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients')) {
+  Copy-Item (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients') (Join-Path $meshTls 'trusted-clients') -Force
 }
 Write-Output "OK processMode=1 startCoreWithGui=true meshOutbound=$peerHost"
 
@@ -89,4 +112,8 @@ Get-Process -Name deskflow, deskflow-core -ErrorAction SilentlyContinue | ForEac
 }
 Get-NetTCPConnection -LocalPort 24800 -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
   Write-Output ("LISTEN 24800 pid=" + $_.OwningProcess)
+}
+$meshLayoutFix = Join-Path $PSScriptRoot 'fix-mesh-two-computer-layout.ps1'
+if (Test-Path $meshLayoutFix) {
+  & $meshLayoutFix | ForEach-Object { Write-Output $_ }
 }

@@ -28,6 +28,7 @@ void clearFileOfferFields(ServerClipboardSlot &slot)
   slot.fileOfferItemNames.clear();
   slot.fileOfferSentTo = nullptr;
   slot.fileOfferSentSeq = 0;
+  slot.fileOfferSentAtSet = false;
 }
 
 } // namespace
@@ -178,10 +179,15 @@ bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
       clipboardMarshalledWithoutFiles(slot.clipboardData)) {
     clearFileOfferFields(slot);
   }
-  if (slot.fileOfferActive && (slot.fileOfferDescriptor.empty() || slot.fileOfferPaths.empty())) {
+  if (slot.fileOfferActive && slot.fileOfferDescriptor.empty()) {
+    LOG_DEBUG("file clip: clearing invalid file offer on clipboard %d (missing descriptor)", static_cast<int>(id));
+    clearFileOfferFields(slot);
+    return false;
+  }
+  const std::string primaryName = m_host.primaryClientName();
+  if (slot.fileOfferActive && slot.clipboardOwner == primaryName && slot.fileOfferPaths.empty()) {
     LOG_DEBUG(
-        "file clip: clearing invalid file offer on clipboard %d (missing descriptor or paths)",
-        static_cast<int>(id)
+        "file clip: clearing invalid primary file offer on clipboard %d (missing paths)", static_cast<int>(id)
     );
     clearFileOfferFields(slot);
     return false;
@@ -190,7 +196,6 @@ bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
     return false;
   }
 
-  const std::string primaryName = m_host.primaryClientName();
   const bool ownerIsPrimary = slot.clipboardOwner == primaryName;
   BaseClientProxy *active = m_host.activeClient();
   BaseClientProxy *primary = m_host.primaryClientProxy();
@@ -204,6 +209,8 @@ bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
         m_host.peerSendFileClipboardOffer(active, id, slot.clipboardSeqNum, slot.fileOfferDescriptor);
         slot.fileOfferSentTo = active;
         slot.fileOfferSentSeq = slot.clipboardSeqNum;
+        slot.fileOfferSentAt = std::chrono::steady_clock::now();
+        slot.fileOfferSentAtSet = true;
       }
     } else if (m_host.primaryGetClipboard(id, &slot.clipboard)) {
       slot.clipboardData = slot.clipboard.marshall();
@@ -219,6 +226,8 @@ bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
       m_host.peerSendFileClipboardOffer(active, id, slot.clipboardSeqNum, slot.fileOfferDescriptor);
       slot.fileOfferSentTo = active;
       slot.fileOfferSentSeq = slot.clipboardSeqNum;
+      slot.fileOfferSentAt = std::chrono::steady_clock::now();
+      slot.fileOfferSentAtSet = true;
     }
   }
   return true;

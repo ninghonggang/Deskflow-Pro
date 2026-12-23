@@ -17,6 +17,7 @@
 #include "common/Settings.h"
 #include "deskflow/Computer.h"
 #include "deskflow/DisplayException.h"
+#include "common/adapters/QtLocalAddressProbe.h"
 #include "deskflow/ServerDiscovery.h"
 #include "deskflow/mesh/MeshInfrastructureBootstrap.h"
 #include "deskflow/mesh/MeshScreenCatalogHandshake.h"
@@ -387,12 +388,27 @@ bool ClientApp::startClient()
           return true;
         }
       } else {
-        m_serverAddresses.clear();
-        m_serverAddresses.append(NetworkAddress(result.address.toString().toStdString(), result.port));
-        m_currentServerIndex = 0;
-        m_lastServerAddressIndex = 0;
-        LOG_INFO("discovered server at %s:%u", qPrintable(result.address.toString()), result.port);
-        ipcSendToClient("serverDiscovery", QStringLiteral("found:%1").arg(result.address.toString()));
+        const QString discoveredHost = result.address.toString();
+        static const deskflow::common::adapters::QtLocalAddressProbe kLocalProbe;
+        if (kLocalProbe.isLocalHost(discoveredHost)) {
+          LOG_WARN("discovered server at local address %s; ignoring", qPrintable(discoveredHost));
+          if (!m_serverAddresses.empty()) {
+            LOG_INFO("falling back to configured server address(es)");
+            m_currentServerIndex = 0;
+            m_lastServerAddressIndex = 0;
+          } else {
+            scheduleClientRestart(std::max(3.0, retryTime()));
+            ++m_retryCount;
+            return true;
+          }
+        } else {
+          m_serverAddresses.clear();
+          m_serverAddresses.append(NetworkAddress(discoveredHost.toStdString(), result.port));
+          m_currentServerIndex = 0;
+          m_lastServerAddressIndex = 0;
+          LOG_INFO("discovered server at %s:%u", qPrintable(discoveredHost), result.port);
+          ipcSendToClient("serverDiscovery", QStringLiteral("found:%1").arg(discoveredHost));
+        }
       }
     }
 

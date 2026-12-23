@@ -20,6 +20,10 @@ struct SwitchEvaluationContext
   bool explicitSwitch = false;
   bool activeAppFullScreen = false;
   bool activeAppMaximized = false;
+  /** When true, block leaving the screen while the foreground app is fullscreen. */
+  bool preventSwitchWhenFullScreen = true;
+  /** When true, block leaving while the foreground window fills the visible frame (zoom). */
+  bool preventSwitchWhenMaximized = false;
 };
 
 class SwitchCondition

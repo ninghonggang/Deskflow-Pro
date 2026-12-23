@@ -184,10 +184,15 @@ void ServerClipboardHost::setPrimaryReceiver(std::unique_ptr<deskflow::fileclip:
 
 void ServerClipboardHost::abortAndClearPrimaryReceiver()
 {
-  if (m_server.m_primaryReceiver) {
-    m_server.m_primaryReceiver->abort();
-    m_server.m_primaryReceiver.reset();
+  if (!m_server.m_primaryReceiver) {
+    return;
   }
+  if (m_server.m_primaryReceiver->done()) {
+    m_server.m_primaryReceiver->releaseKeptStaging();
+  } else {
+    m_server.m_primaryReceiver->abort();
+  }
+  m_server.m_primaryReceiver.reset();
 }
 
 ClipboardID ServerClipboardHost::primaryReceiveClipboardId() const

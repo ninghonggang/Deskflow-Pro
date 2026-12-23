@@ -1,0 +1,23 @@
+---
+description: Deskflow-Pro 交付纪律 — Agent 能做的不要转给用户
+alwaysApply: true
+---
+
+# Agent 交付（用户约定）
+
+## 自主完成（不要推给用户）
+
+- **双端部署**：改动 `src/` 影响运行时后，Agent **自行** Mac 构建/安装/起 Pro、**自行** `win-deploy`（或 `pro-deploy`），不得说「请你运行某某脚本」。
+- **Win 主机**：优先 `DESKFLOW_WIN_HOST` / `resolve-win-host.sh`；DHCP 变更后 Agent 自行探测或更新配置并重部署。
+- **连通与验收**：Agent 自行查 Mac `~/deskflow.log`、远程 Win 日志，核对 `has connected` / mesh 出站；仅当缺 TCC、物理操作、账号密码不可代劳时才请用户动手。
+- **Git**：为让 CI 与 Win 包一致，部署前 **自行 commit**（不含 `translations/*.ts`、`*.dmg`、`.workbuddy-ai/`），push 后再 `win-deploy`；用户未要求时勿 force push / amend。
+
+## 对用户怎么说
+
+- 汇报 **结果**（版本指纹、是否连上、日志时间窗），不罗列运维命令让用户复制。
+- 做不到的事（如无 Win 网络、gh 未登录、CI 失败）**尽早说明**，不要假装已验收。
+
+## 交叉引用
+
+- 运维细节：`.cursor/skills/deskflow-cursor-ops/SKILL.md`
+- 产品闸门：`docs/design/USER_GOALS.md`

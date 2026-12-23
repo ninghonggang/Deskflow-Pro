@@ -29,9 +29,14 @@ QString s_lastOutboundPeerHost;
 
 QString meshOutboundSettingsPath()
 {
+#if defined(Q_OS_WIN)
+  // AppConfigLocation contains spaces ("Deskflow Pro"); script/argv launches truncate -s on Windows.
+  return QDir::homePath() + QStringLiteral("/mesh-outbound-client.ini");
+#else
   const auto dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
   QDir().mkpath(dir);
   return dir + QStringLiteral("/mesh-outbound-client.ini");
+#endif
 }
 
 void syncMeshOutboundTlsFiles(const QString &outboundSettingsPath)
@@ -138,12 +143,29 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
 
   outbound.setValue(Settings::Core::CoreMode, static_cast<int>(Settings::CoreMode::Client));
   outbound.setValue(Settings::Client::RemoteHost, peerHost);
-  // Always dial the planned peer host; LAN discovery can match this machine's own :24800 listener.
-  outbound.setValue(Settings::Client::AutoServerDiscovery, false);
+  const bool discoverPeer =
+      Settings::value(Settings::Security::TlsEnabled).toBool() &&
+      Settings::value(Settings::Security::CheckPeers).toBool();
+  // Discover peer server on LAN (group key + TLS); local addresses are rejected in ClientApp / rediscovery.
+  outbound.setValue(Settings::Client::AutoServerDiscovery, discoverPeer);
   // D-01: mesh-outbound must not grab/sync local clipboard (primary server owns it).
   outbound.setValue(Settings::Server::EnableClipboard, false);
   outbound.sync();
   syncMeshOutboundTlsFiles(path);
+
+#if defined(Q_OS_WIN)
+  // Older GUI builds launched mesh-outbound from LocalAppData (spaces in path). Keep a mirror until
+  // every node runs the homePath()-based launcher.
+  const QString legacyGuiDir =
+      QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+  if (!legacyGuiDir.isEmpty() && legacyGuiDir != QFileInfo(path).absolutePath()) {
+    QDir().mkpath(legacyGuiDir);
+    const auto legacyIni = legacyGuiDir + QStringLiteral("/mesh-outbound-client.ini");
+    QFile::remove(legacyIni);
+    QFile::copy(path, legacyIni);
+    syncMeshOutboundTlsFiles(legacyIni);
+  }
+#endif
 
   return path;
 }

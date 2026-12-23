@@ -5,8 +5,8 @@
 #include "usecases/MeshPeerRediscoveryUseCase.h"
 
 #include "common/Settings.h"
-#include "deskflow/ServerDiscovery.h"
 #include "common/adapters/QtLocalAddressProbe.h"
+#include "deskflow/ServerDiscovery.h"
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 #include "deskflow/MeshRuntimeAccess.h"
 
@@ -48,7 +48,25 @@ QString MeshPeerRediscoveryUseCase::probePeerHostViaDiscovery()
   if (result.status != deskflow::discovery::Result::Status::Found) {
     return {};
   }
-  return result.address.toString();
+  const QString host = result.address.toString();
+  static const deskflow::common::adapters::QtLocalAddressProbe kLocalProbe;
+  if (kLocalProbe.isLocalHost(host)) {
+    return {};
+  }
+  return host;
+}
+
+bool MeshPeerRediscoveryUseCase::refreshPeerHostFromDiscovery()
+{
+  const QString host = probePeerHostViaDiscovery();
+  if (host.isEmpty()) {
+    return false;
+  }
+  const QString screen = expectedPeerScreenName();
+  if (screen.isEmpty()) {
+    return false;
+  }
+  return applyPeerEndpoint(screen, host, static_cast<quint16>(Settings::value(Settings::Core::Port).toUInt()));
 }
 
 bool MeshPeerRediscoveryUseCase::isExpectedPeerScreen(const QString &screenName)
@@ -79,6 +97,13 @@ bool MeshPeerRediscoveryUseCase::applyPeerEndpoint(const QString &screenName, co
   }
   Settings::setValue(Settings::Pairing::LastPeerHost, trimmedHost);
   Settings::setValue(Settings::Client::RemoteHost, trimmedHost);
+  QStringList recent = Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
+  recent.removeAll(trimmedHost);
+  recent.prepend(trimmedHost);
+  while (recent.size() > 8) {
+    recent.removeLast();
+  }
+  Settings::setValue(Settings::Client::RecentRemoteHosts, recent);
   Settings::save(false);
   qInfo("mesh peer endpoint updated: %s @ %s (was %s)", qPrintable(screenName), qPrintable(trimmedHost),
         qPrintable(prior.isEmpty() ? QStringLiteral("—") : prior));

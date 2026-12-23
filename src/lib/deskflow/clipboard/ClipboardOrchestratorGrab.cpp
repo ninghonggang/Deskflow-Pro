@@ -9,6 +9,8 @@
 #include "base/Log.h"
 #include "deskflow/Clipboard.h"
 
+#include <chrono>
+
 #include <QString>
 
 namespace deskflow::clipboard {
@@ -23,8 +25,20 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
   }
 
   ServerClipboardSlot slot = m_host.clipboardSlot(id);
+  BaseClientProxy *const primary = m_host.primaryClientProxy();
+  const std::string primaryName = m_host.primaryClientName();
+  constexpr auto kOfferEchoIgnoreWindow = std::chrono::seconds(2);
+  if (grabber != primary && slot.clipboardOwner == primaryName && slot.fileOfferActive &&
+      slot.fileOfferSentTo == grabber && slot.fileOfferSentAtSet &&
+      std::chrono::steady_clock::now() - slot.fileOfferSentAt < kOfferEchoIgnoreWindow) {
+    LOG_DEBUG(
+        "ignored computer \"%s\" echo grab of clipboard %d shortly after primary file offer",
+        m_host.clientName(grabber).c_str(), static_cast<int>(id)
+    );
+    return false;
+  }
   const bool wasOwner = slot.clipboardOwner == m_host.clientName(grabber);
-  if (grabber != m_host.primaryClientProxy() && wasOwner && seqNum < slot.clipboardSeqNum) {
+  if (grabber != primary && wasOwner && seqNum < slot.clipboardSeqNum) {
     LOG_DEBUG(
         "ignored computer \"%s\" grab of clipboard %d", m_host.clientName(grabber).c_str(), static_cast<int>(id)
     );
@@ -55,6 +69,7 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
     slot.fileOfferItemNames.clear();
     slot.fileOfferSentTo = nullptr;
     slot.fileOfferSentSeq = 0;
+    slot.fileOfferSentAtSet = false;
     if (m_host.primaryReceiver() != nullptr && m_host.primaryReceiveClipboardId() == id) {
       m_host.notifyClipboardFailed(previousOwner, "receiving", "superseded");
     }

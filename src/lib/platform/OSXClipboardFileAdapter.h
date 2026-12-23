@@ -48,7 +48,7 @@ public:
   //! Called from clipboard poll before ClipboardGrabbed. Returns false to stop processing this poll.
   bool advancePollPhase(int64_t changeCount);
 
-  bool fulfillPendingPasteForEventTap();
+  void beginFulfillPendingPasteForEventTap(std::function<void(bool ok)> done);
 
   bool hasPendingPasteOffer() const;
 

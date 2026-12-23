@@ -947,6 +947,11 @@ void OSXComputer::clearFilePromise()
   }
 }
 
+bool OSXComputer::fileClipboardPromiseActive() const
+{
+  return m_fileClipAdapter != nullptr && m_fileClipAdapter->hasPendingPasteOffer();
+}
+
 void OSXComputer::startClipboardPoll()
 {
   if (m_clipboardTimer != nullptr) {
@@ -1302,22 +1307,24 @@ bool OSXComputer::onKey(CGEventRef event)
     if (cmdOrCtrl && virtualKey == kVKPasteV) {
       LOG_INFO("file promise: ⌘V with a pending remote file offer, fetching…");
       deskflow::clipboard::OSXClipboardFileAdapter *const adapter = m_fileClipAdapter;
-      __block bool fulfilled = false;
-      dispatch_sync(dispatch_get_main_queue(), ^{
-        fulfilled = adapter->fulfillPendingPasteForEventTap();
-      });
-      if (fulfilled) {
-        m_suppressPasteKeyRelease = true;
-        m_consumeFilePasteKeyEvent = true;
-        // Post paste after the pasteboard write is visible; immediate ⌘V can race fulfill.
+      m_suppressPasteKeyRelease = true;
+      m_consumeFilePasteKeyEvent = true;
+      OSXComputer *const self = this;
+      adapter->beginFulfillPendingPasteForEventTap([self, adapter](bool ok) {
+        if (!ok) {
+          self->m_suppressPasteKeyRelease = false;
+          self->m_consumeFilePasteKeyEvent = false;
+          LOG_WARN("file promise: remote file paste fetch failed");
+          return;
+        }
         dispatch_after(
             dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(80 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
               postSyntheticCommandV();
               LOG_INFO("file promise: posted synthetic ⌘V after remote file fulfill");
             }
         );
-        return true;
-      }
+      });
+      return true;
     }
   }
 

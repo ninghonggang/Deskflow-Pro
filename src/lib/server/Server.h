@@ -17,6 +17,7 @@
 #include "deskflow/clipboard/ClipboardOrchestrator.h"
 #include "deskflow/clipboard/IClipboardHost.h"
 #include "deskflow/clipboard/ServerClipboardSlotStore.h"
+#include "deskflow/input/ForegroundWindowSwitchProbe.h"
 #include "deskflow/clipboard/CapabilityRegistry.h"
 #include "deskflow/KeyTypes.h"
 #include "deskflow/MouseTypes.h"
@@ -297,6 +298,8 @@ private:
   // implement them.  returns true iff a switch is permitted.
   bool isSwitchOkay(BaseClientProxy *dst, Direction, int32_t x, int32_t y, int32_t xActive, int32_t yActive);
 
+  void refreshCachedPrimaryForeground();
+
   // update switch state due to a mouse move at \p x, \p y that
   // doesn't switch computers.
   void noSwitch(int32_t x, int32_t y);
@@ -486,6 +489,10 @@ private:
   std::map<BaseClientProxy *, std::unique_ptr<deskflow::fileclip::Sender>> m_fileSenders;
   //! Periodic check for a stalled incoming transfer on the primary.
   EventQueueTimer *m_receiveWatchdogTimer = nullptr;
+  deskflow::input::ForegroundWindowState m_cachedPrimaryForeground{};
+  std::chrono::steady_clock::time_point m_cachedPrimaryForegroundAt{};
+  std::string m_lastBorderBlockDetail;
+
   //! Cancel requests seen so far (the GUI's Cancel bumps it in fileclip).
   uint64_t m_lastTransferCancelSerial = 0;
 

@@ -86,6 +86,14 @@ create_test(
 )
 
 create_test(
+  NAME MacWindowBoundsTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE MacWindowBoundsTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME InputSwitchHintCodecTests
   DEPENDS app
   LIBS arch base io ${extra_libs}

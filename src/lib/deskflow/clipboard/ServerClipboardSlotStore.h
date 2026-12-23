@@ -10,6 +10,7 @@
 #include "deskflow/clipboard/IClipboardHost.h"
 #include "deskflow/FileDrag.h"
 
+#include <chrono>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,8 @@ struct ClipboardFileOffer {
   deskflow::filedrag::Manifest m_manifest;
   std::vector<std::string> m_paths;
   std::vector<std::string> m_itemNames;
+  std::chrono::steady_clock::time_point m_offerSentAt{};
+  bool m_offerSentAtSet = false;
 };
 
 //! One server clipboard slot (eager cache + file-offer sidecar).

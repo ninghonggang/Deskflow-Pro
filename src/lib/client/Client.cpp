@@ -792,6 +792,12 @@ void Client::handleClipboardGrabbed(const Event &event)
       // Step ①: file copy stays local until leave() (step ② grab + COFR).
       return;
     }
+    if (m_computer->fileClipboardPromiseActive()) {
+      // Installing the server's lazy offer owns the clipboard locally; reporting a
+      // grab would steal primary ownership on the server and invalidate seq.
+      LOG_DEBUG("file clip: deferred server grab while lazy file promise is active");
+      return;
+    }
   }
 
   m_server->onGrabClipboard(info->m_id);

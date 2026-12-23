@@ -26,6 +26,7 @@ void clearFileOfferFields(ServerClipboardSlot &slot)
   slot.fileOfferItemNames.clear();
   slot.fileOfferSentTo = nullptr;
   slot.fileOfferSentSeq = 0;
+  slot.fileOfferSentAtSet = false;
 }
 
 } // namespace
@@ -65,13 +66,11 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
       const std::string probeData = probe.marshall();
       if (!clipboardMarshalledWithoutFiles(probeData)) {
         LOG_DEBUG(
-            "computer \"%s\" clipboard %d has files but path read failed", m_host.clientName(sender).c_str(),
-            static_cast<int>(id)
+            "computer \"%s\" clipboard %d has files but path read failed (may be delayed rendering); will resync",
+            m_host.clientName(sender).c_str(), static_cast<int>(id)
         );
-        ServerClipboardSlot slot = m_host.clipboardSlot(id);
-        if (slot.fileOfferActive) {
-          clearFileOfferFields(slot);
-        }
+        m_host.scheduleSyncWhenMouseIdle();
+        return true;
       }
     }
   }
@@ -107,6 +106,7 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
   }
 
   LOG_INFO("computer \"%s\" updated clipboard %d", slot.clipboardOwner.c_str(), static_cast<int>(id));
+  Clipboard::copy(&slot.clipboard, &clipboard);
   slot.clipboardData = data;
   slot.fileOfferActive = false;
   slot.fileOfferDescriptor.clear();

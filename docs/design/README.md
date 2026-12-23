@@ -23,7 +23,9 @@
 | [prototypes/index.html](./prototypes/index.html) | **效果图导航**（主窗口 / 屏幕布局 / 视觉对比） | 草案 v0 |
 | [ui/PAIRING_AND_SECURITY.md](./ui/PAIRING_AND_SECURITY.md) | MWB/配对白话说明 | 说明 |
 | [../architecture/ARCH_REVIEW_2026-12-18.md](../architecture/ARCH_REVIEW_2026-12-18.md) | 架构审查：根因 / 整改 WP / 设计复核（对照 ShareMouse 事实） | 2026-12-18 |
-| [../dev/CURSOR_HANDOVER_ARCH_FIX.md](../dev/CURSOR_HANDOVER_ARCH_FIX.md) | Cursor 交接执行单（WP-0..WP-6） | 2026-12-18 |
+| [../dev/CURSOR_HANDOVER_ARCH_FIX.md](../dev/CURSOR_HANDOVER_ARCH_FIX.md) | Cursor 交接执行单（WP-0..WP-6） | 2026-12-18（已被 2026-12-22 整改取代） |
+| [../architecture/ARCH_RECTIFY_2026-12-22.md](../architecture/ARCH_RECTIFY_2026-12-22.md) | 架构整改总纲：问题分析 / 目标架构（无中间态）/ Phase 0–4 / 产品级验收闸门 | **2026-12-22 · 执行中** |
+| [../dev/CURSOR_PROMPT_ARCH_RECTIFY_2026-12-22.md](../dev/CURSOR_PROMPT_ARCH_RECTIFY_2026-12-22.md) | Cursor 整改提示词（可直接粘贴） | 2026-12-22 |
 
 ## 行为真源（非 redesign）
 

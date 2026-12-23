@@ -33,7 +33,10 @@
 #include "deskflow/mesh/MeshHostStateRegistry.h"
 #include "deskflow/mesh/NullHostStateProvider.h"
 #include "deskflow/mesh/PanicKeyHandler.h"
+#include "deskflow/mesh/input/SwitchCondition.h"
 #include "deskflow/mesh/input/SwitchConditionRegistry.h"
+
+#include <cstring>
 #include "net/TCPSocket.h"
 #include "server/ClientListener.h"
 #include "server/ClientProxy.h"
@@ -479,6 +482,7 @@ int32_t Server::getJumpZoneSize(const BaseClientProxy *client) const
 void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool forScreensaver)
 {
   assert(dst != nullptr);
+  m_lastBorderBlockDetail.clear();
 
   int32_t dx;
   int32_t dy;
@@ -849,6 +853,21 @@ void Server::avoidJumpZone(const BaseClientProxy *dst, Direction dir, int32_t &x
   }
 }
 
+void Server::refreshCachedPrimaryForeground()
+{
+  using clock = std::chrono::steady_clock;
+  const auto now = clock::now();
+  if (m_active != m_primaryClient) {
+    m_cachedPrimaryForeground = {};
+    return;
+  }
+  if (now - m_cachedPrimaryForegroundAt < std::chrono::milliseconds(150)) {
+    return;
+  }
+  deskflow::input::probeLocalForegroundForSwitch(m_cachedPrimaryForeground);
+  m_cachedPrimaryForegroundAt = now;
+}
+
 bool Server::isSwitchOkay(
     BaseClientProxy *newComputer, Direction dir, int32_t x, int32_t y, int32_t xActive, int32_t yActive
 )
@@ -899,11 +918,12 @@ bool Server::isSwitchOkay(
 
   deskflow::mesh::input::SwitchEvaluationContext switchCtx;
   switchCtx.lockedToComputer = isLockedToComputer();
+  switchCtx.preventSwitchWhenFullScreen = Settings::value(Settings::Server::SwitchBlockFullscreen).toBool();
+  switchCtx.preventSwitchWhenMaximized = Settings::value(Settings::Server::SwitchBlockMaximized).toBool();
+  refreshCachedPrimaryForeground();
   if (m_active == m_primaryClient) {
-    deskflow::input::ForegroundWindowState fg;
-    deskflow::input::probeLocalForegroundForSwitch(fg);
-    switchCtx.activeAppFullScreen = fg.fullScreen;
-    switchCtx.activeAppMaximized = fg.maximized;
+    switchCtx.activeAppFullScreen = m_cachedPrimaryForeground.fullScreen;
+    switchCtx.activeAppMaximized = m_cachedPrimaryForeground.maximized;
   }
   const Config::ScreenOptions *options = m_config->getOptions(getName(m_active));
   if (options == nullptr || !options->contains(kOptionComputerSwitchCorners)) {
@@ -1901,7 +1921,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
     m_yDelta = y - m_y;
     m_x = x;
     m_y = y;
-    LOG_INFO("mesh D-01b: injected motion on primary — update position only at %d,%d (no border switch)", x, y);
+    LOG_VERBOSE("mesh D-01b: injected motion on primary — update position only at %d,%d (no border switch)", x, y);
     noSwitch(x, y);
     return false;
   case PrimaryMotionAction::LocalBorderSwitch:
@@ -1997,10 +2017,46 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
       return true;
     }
     if (newComputer != nullptr) {
-      LOG_INFO(
-          "border cross to \"%s\" on %s blocked at %d,%d (two-tap/wait/corner/lock)",
-          getName(newComputer).c_str(), Config::dirName(dir), x, y
-      );
+      const char *detail = "unknown";
+      if (m_switchTwoTapDelay > 0.0 && (isSwitchTwoTapStarted() || dir != m_switchDir)) {
+        detail = "two-tap";
+      } else if (m_switchWaitDelay > 0.0 && isSwitchWaitStarted()) {
+        detail = "edge-wait";
+      } else {
+        if (m_active == m_primaryClient) {
+          if (m_cachedPrimaryForeground.fullScreen) {
+            detail = "fullscreen";
+          } else if (m_cachedPrimaryForeground.maximized) {
+            detail = "maximized";
+          }
+        }
+        if (std::strcmp(detail, "unknown") == 0) {
+          const Config::ScreenOptions *options = m_config->getOptions(getName(m_active));
+          if (options == nullptr || !options->contains(kOptionComputerSwitchCorners)) {
+            options = m_config->getOptions("");
+          }
+          if (options != nullptr && options->contains(kOptionComputerSwitchCorners)) {
+            deskflow::mesh::input::SwitchEvaluationContext cornerCtx;
+            cornerCtx.cornerMask = static_cast<uint32_t>(options->find(kOptionComputerSwitchCorners)->second);
+            const auto sizeIt = options->find(kOptionComputerSwitchCornerSize);
+            cornerCtx.cornerSize = sizeIt != options->end() ? sizeIt->second : 0;
+            cornerCtx.activeCornerBits = getCorner(m_active, xc, yc, cornerCtx.cornerSize);
+            if (deskflow::mesh::input::CornerSwitchCondition{}.preventsSwitch(cornerCtx)) {
+              detail = "corner";
+            }
+          }
+        }
+        if (std::strcmp(detail, "unknown") == 0 && isLockedToComputer()) {
+          detail = "screen-lock";
+        }
+      }
+      if (detail != m_lastBorderBlockDetail) {
+        LOG_VERBOSE(
+            "border cross to \"%s\" on %s blocked at %d,%d (%s)", getName(newComputer).c_str(), Config::dirName(dir), x,
+            y, detail
+        );
+        m_lastBorderBlockDetail = detail;
+      }
     }
   }
 
