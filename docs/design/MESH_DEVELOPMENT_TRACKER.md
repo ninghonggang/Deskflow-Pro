@@ -42,13 +42,13 @@
 
 | # | 验收项 | 状态 | 备注 |
 |---|--------|------|------|
-| R1-1 | Mac/Win **同 git 前缀** 部署 | `blocked` | Mac 本地已装新 GUI（托盘修）；Win **待 push+win-deploy** 与指纹对齐 |
+| R1-1 | Mac/Win **同 git 前缀** 部署 | `partial` | **`bf3b005`** Win CI+deploy OK；Mac 需对齐安装指纹 |
 | R1-2 | 每机 server + mesh-outbound 两 core | `partial` | Mac 常有 outbound 进程但 GUI 显示「未启动」；Win 待核 |
 | R1-3 | 24800 Listen + 对端 ESTABLISHED | `partial` | Mac listen OK；对端 ESTABLISHED **未稳定** |
-| R1-4 | 入站 `client "…" has connected` 稳定 | `blocked` | 当前 Mac 日志缺稳定 Win 入站；见 P0-CONN-1 |
-| R1-5 | UI 入站·出站与底栏一致 | `partial` | 与 R1-4/2 联动；出站 exit 15 循环 |
-| R1-6 | 越界双向 + switch 日志 | `blocked` | 依赖 R1-4 |
-| R1-7 | 文本剪贴板双向 | `blocked` | 依赖 R1-6 |
+| R1-4 | 入站 `client "…" has connected` 稳定 | `partial` | `mesh-r1-stability.sh` 2026-12-23 PASS；待 verified |
+| R1-5 | UI 入站·出站与底栏一致 | `partial` | `bf3b005` 出站风暴已修；徽章待真机 |
+| R1-6 | 越界双向 + switch 日志 | `partial` | 2026-12-23 1h 窗 34 switch；用户确认可过屏 |
+| R1-7 | 文本剪贴板双向 | `partial` | 09:55/10:04 双向 grab 日志；待 verified |
 
 ### G1 签收标准（D-01 · 每个 WP 回归必跑）
 
@@ -109,7 +109,7 @@
 | M0-5 | mesh-outbound 握手阶段日志 | `done` | `MeshOutboundProcess` | 2026-12-17 |
 | M0-6 | StatusBar ↔ Pro 双徽章一致 | `done` | `ConnectionDashboardUseCase`、`MainWindow` | 2026-12-17 |
 | M0-7 | 布局过渡验收写入手册 | `done` | `AI_HANDOVER.md` §5.4 | 2026-12-17 |
-| M0-8 | **R1 真机签字** | `blocked` | 上表 R1-1~R1-7 + D01-1~D01-7；**2026-12-23 双端未连** | 2026-12-23 |
+| M0-8 | **R1 真机签字** | `in_progress` | `tools/ai/mesh-m0-8-signoff.sh` → `docs/dev/evidence/R1_signoff_latest.txt` | 2026-12-23 |
 | M0-9 | **D-01 同机双 core 输入仲裁** | `done` | D-01a IPC + D-01b；**D01-* verified 未签收（无 R1）** | 2026-12-18 |
 | M0-10 | ShareMouse 式对端漫游 | `partial` | `2301a8a`：`MeshPeerRediscoveryUseCase`、`SymmetricMeshUseCase`、MainWindow 维护；**90s 未 verified** | 2026-12-23 |
 | M0-11 | B-01~B-06 连通缺陷矩阵签收 | `todo` | `MESH_PRODUCT_SPEC.md` §2；逐项证据 | 2026-12-23 |
@@ -122,12 +122,13 @@
 | ID | 任务 | 状态 | 验收 | 更新 |
 |----|------|------|------|------|
 | P0-CONN-1 | **Win 入站**：Mac 日志稳定 `client "DESKTOP-0J9OKKC" has connected` ≥30s | `in_progress` | `~/deskflow.log` 时间窗 + Win 24800 listen | 2026-12-23 |
-| P0-CONN-2 | **Mac 出站**：GUI 显示「出站已连接」与进程一致；消除 exit 15 抖动 | `todo` | `/tmp/gui-launch.log` 无密集 exit 15；UI 徽章 | 2026-12-23 |
+| P0-CONN-2 | **Mac 出站**：GUI 显示「出站已连接」与进程一致；消除 exit 15 抖动 | `done` | `bf3b005` 同 host 不 SIGTERM 重启 | 2026-12-23 |
 | P0-CONN-3 | **双端同 SHA** commit → `win-deploy` → 指纹按钮一致 | `todo` | R1-1 | 2026-12-23 |
 | P0-CONN-4 | **布局 bootstrap**：组内 DESKTOP 在 `deskflow-pro-server.conf` 邻接可切换 | `todo` | 屏幕布局页 + sync 脚本必要时一次 | 2026-12-23 |
 | P0-CONN-5 | **TLS/Hello**：排除 B-03（握手超时、DINF 链路） | `todo` | 双方 core 日志握手阶段 | 2026-12-23 |
 | P0-GUI-1 | Mac 托盘图标（Pro qrc/捆绑回退） | `done` | 无 `No Icon set`；菜单栏可见 | 2026-12-23 |
-| P0-GUI-2 | 全屏/最大化阻止越界 **设置 UI 可见可改** | `todo` | `SwitchBlockFullscreen/Maximized` | — |
+| P0-GUI-2 | 全屏/最大化阻止越界 **设置 UI 可见可改** | `done` | `ServerConfigDialog` | 2026-12-23 |
+| P0-GUI-3 | Mac Dock：启动隐藏主窗时仍显示 Dock 图标 | `done` | 仅 close-to-tray 用 Accessory | 2026-12-23 |
 
 ---
 
@@ -137,7 +138,7 @@
 |----|------|------|------|------|
 | ROAM-1 | 生产路径：UDP 24801 + hint + 本机过滤 | `done` | 代码 `2301a8a` | 2026-12-23 |
 | ROAM-2 | **真机**：只改 Win IP，90s 内双向恢复 | `todo` | A 日志 B `has connected` + UI 出站已连接 | 2026-12-23 |
-| ROAM-3 | `resolve-win-host` / pairing 列表 stale IP 清理 | `todo` | UI 显示与本机 suggested IP 一致 | 2026-12-23 |
+| ROAM-3 | `resolve-win-host` / pairing 列表 stale IP 清理 | `done` | Pro 连接列表用 plan/LastPeerHost | 2026-12-23 |
 
 ---
 

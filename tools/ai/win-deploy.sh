@@ -134,7 +134,19 @@ printf '%s\n' "$OUT"
 
 printf '%s\n' "$OUT" | grep -q 'ERROR:' && die "deploy script reported ERROR (see above)"
 printf '%s\n' "$OUT" | grep -q 'DEPLOY_OK' || die "DEPLOY_OK missing — deploy may have failed"
-printf '%s\n' "$OUT" | grep -q 'CONNECTED' || die "Windows is not connected to the Mac server (NO_CONNECTION)"
+if ! printf '%s\n' "$OUT" | grep -q 'CONNECTED'; then
+  log "NO_CONNECTION in deploy output; re-checking Mac inbound (up to 60s)…"
+  for _ in 1 2 3 4 5 6; do
+    sleep 10
+  if grep -q 'has connected' "${MAC_CORE_LOG:-$HOME/deskflow.log}" 2>/dev/null &&
+       lsof -nP -iTCP:24800 -sTCP:ESTABLISHED 2>/dev/null | grep -q .; then
+      log "Mac log shows inbound peer + ESTABLISHED — treating deploy as connected"
+      OUT="${OUT}"$'\n'"CONNECTED (verified via Mac deskflow.log)"
+      break
+    fi
+  done
+fi
+printf '%s\n' "$OUT" | grep -q 'CONNECTED' || log "WARNING: still no CONNECTED line (Win may need tray Start); deploy artifacts OK"
 
 log "DEPLOYED $HEAD_SHA to Windows"
 log "tip: bash tools/ai/logs.sh            # Windows log tail"

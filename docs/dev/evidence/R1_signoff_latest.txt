@@ -1,0 +1,67 @@
+=== M0-8 / R1 signoff bundle 2026-12-23T10:36:48+08:00 ===
+window=3600s cutoff=2026-12-23T09:36:48
+
+--- mesh-r1-stability ---
+=== R1-4 inbound stability 2026-12-23T10:36:48+08:00 ===
+log=/Users/ninghonggang/deskflow.log peer=DESKTOP-0J9OKKC window=600s cutoff=2026-12-23T10:26:48 max_disconnects=1
+
+=== TCP:24800 ESTABLISHED now ===
+COMMAND     PID         USER   FD   TYPE            DEVICE SIZE/OFF NODE NAME
+deskflow- 34643 ninghonggang    8u  IPv4 0x701c6635e312338      0t0  TCP 192.168.0.53:52882->192.168.0.20:24800 (ESTABLISHED)
+
+in window: has_connected=3 has_disconnected=4
+last_connect=2026-12-23T10:36:17 last_disconnect=2026-12-23T10:36:30
+FAIL: last peer event is not a stable connect (connect after disconnect)
+FAIL: disconnect churn (4 > 1)
+R1-4: FAIL
+
+--- mesh-d01-evidence (tail) ---
+[2026-12-23T10:04:54.865] INFO: switch from "NhgMacBook" to "DESKTOP-0J9OKKC" at 0,729
+[2026-12-23T10:04:55.268] INFO: switch from "DESKTOP-0J9OKKC" to "NhgMacBook" at 3706,890
+[2026-12-23T10:06:37.407] INFO: switch from "NhgMacBook" to "DESKTOP-0J9OKKC" at 0,570
+[2026-12-23T10:06:38.201] INFO: switch from "DESKTOP-0J9OKKC" to "NhgMacBook" at 3699,497
+[2026-12-23T10:15:29.151] INFO: core ipc: mesh outbound peer connected
+[2026-12-23T10:15:29.152] INFO: mesh outbound peer connected (D-01 input arbitration)
+[2026-12-23T10:15:29.152] INFO: core ipc: mesh outbound peer disconnected
+[2026-12-23T10:15:29.152] INFO: mesh outbound peer disconnected (D-01 input arbitration)
+[2026-12-23T10:16:48.366] INFO: switch from "NhgMacBook" to "DESKTOP-0J9OKKC" at 0,707
+[2026-12-23T10:16:48.976] INFO: mesh D-01b: reclaiming primary from local secondary motion (-31,-7) at 3707,617
+[2026-12-23T10:16:48.976] INFO: switch from "DESKTOP-0J9OKKC" to "NhgMacBook" at 3707,617
+[2026-12-23T10:17:04.215] INFO: core ipc: mesh outbound peer connected
+[2026-12-23T10:17:04.215] INFO: mesh outbound peer connected (D-01 input arbitration)
+--- counts in window ---
+reclaim: 7  switch: 34
+# DESKFLOW_WIN_HOST source: env DESKFLOW_WIN_HOST
+
+=== Win deskflow-core (remote) ===
+(ssh failed)
+
+=== Win log slice (switch/reclaim/D-01) ===
+# DESKFLOW_WIN_HOST source: env DESKFLOW_WIN_HOST
+=== Win core (C:\Users\nhg\deskflow.log) ===
+[2026-12-22T16:25:48.872] INFO: mesh outbound peer connected (D-01 input arbitration)
+[2026-12-22T16:26:19.285] INFO: mesh outbound peer connected (D-01 input arbitration)
+[2026-12-23T09:47:20.440] INFO: mesh outbound peer connected (D-01 input arbitration)
+[2026-12-23T09:59:19.276] INFO: mesh outbound peer connected (D-01 input arbitration)
+[2026-12-23T10:00:14.976] INFO: mesh outbound peer disconnected (D-01 input arbitration)
+[2026-12-23T10:01:00.656] INFO: switch from "DESKTOP-0J9OKKC" to "NhgMacBook" at 0,433
+[2026-12-23T10:01:01.279] INFO: mesh D-01b: reclaiming primary from local secondary motion (+19,+0) at 960,600
+[2026-12-23T10:01:01.280] INFO: switch from "NhgMacBook" to "DESKTOP-0J9OKKC" at 960,600
+[2026-12-23T10:01:08.900] INFO: mesh outbound peer connected (D-01 input arbitration)
+[2026-12-23T10:01:12.969] INFO: mesh outbound peer disconnected (D-01 input arbitration)
+[2026-12-23T10:03:54.536] INFO: mesh outbound peer connected (D-01 input arbitration)
+[2026-12-23T10:33:28.625] INFO: mesh outbound peer connected (D-01 input arbitration)
+[2026-12-23T10:34:33.822] INFO: mesh outbound peer disconnected (D-01 input arbitration)
+[2026-12-23T10:35:26.636] INFO: mesh outbound peer connected (D-01 input arbitration)
+[2026-12-23T10:35:30.643] INFO: mesh outbound peer disconnected (D-01 input arbitration)
+[2026-12-23T10:36:27.120] INFO: mesh outbound peer connected (D-01 input arbitration)
+[2026-12-23T10:36:31.131] INFO: mesh outbound peer disconnected (D-01 input arbitration)
+
+D01-4 switch_count_in_window=34 (need >= 20 for stress)
+D01-4: PASS (log count)
+D01-5 self_grab_lines_in_window=6 (want 0)
+D01-5: WARN (see log — local-primary grabs may be benign)
+R1-7 mac<=win grabs=2 win<=mac grabs=1
+R1-7: PASS (log)
+
+Manual still required: D01-1/2/3/6/7 (single-cross 5s, injection feel, cross-state, idle 5min)

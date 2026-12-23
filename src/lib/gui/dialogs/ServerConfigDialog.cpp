@@ -92,6 +92,8 @@ void ServerConfigDialog::save()
   Settings::setValue(Settings::Server::SwitchDoubleTap, m_switchDoubleTap);
   Settings::setValue(Settings::Server::RelativeMouseMoves, m_relativeMouseMoves);
   Settings::setValue(Settings::Server::Win32KeepForeground, m_win32keepForeground);
+  Settings::setValue(Settings::Server::SwitchBlockFullscreen, m_switchBlockFullscreen);
+  Settings::setValue(Settings::Server::SwitchBlockMaximized, m_switchBlockMaximized);
   Settings::setValue(Settings::Server::ExternalConfig, ui->groupExternalConfig->isChecked());
   Settings::setValue(Settings::Server::ExternalConfigFile, ui->lineConfigFile->text());
 
@@ -282,6 +284,22 @@ void ServerConfigDialog::toggleRelativeMouseMoves(bool enabled)
   setButtonBoxEnabledButtons();
 }
 
+void ServerConfigDialog::toggleSwitchBlockFullscreen(bool enabled)
+{
+  if (m_switchBlockFullscreen == enabled)
+    return;
+  m_switchBlockFullscreen = enabled;
+  setButtonBoxEnabledButtons();
+}
+
+void ServerConfigDialog::toggleSwitchBlockMaximized(bool enabled)
+{
+  if (m_switchBlockMaximized == enabled)
+    return;
+  m_switchBlockMaximized = enabled;
+  setButtonBoxEnabledButtons();
+}
+
 void ServerConfigDialog::toggleProtocol()
 {
   m_protocol = ui->rbProtocolBarrier->isChecked() ? NetworkProtocol::Barrier : NetworkProtocol::Synergy;
@@ -402,6 +420,8 @@ void ServerConfigDialog::loadFromConfig()
   m_disableLockToComputer = Settings::value(Settings::Server::DisableLockToComputer).toBool();
   m_enableClipboard = Settings::value(Settings::Server::EnableClipboard).toBool();
   m_clipboardSize = Settings::value(Settings::Server::ClipboardSizeLimit).toUInt();
+  m_switchBlockFullscreen = Settings::value(Settings::Server::SwitchBlockFullscreen).toBool();
+  m_switchBlockMaximized = Settings::value(Settings::Server::SwitchBlockMaximized).toBool();
 
   ui->lineConfigFile->setText(serverConfig().configFile());
   ui->groupExternalConfig->setChecked(serverConfig().useExternalConfig());
@@ -463,6 +483,8 @@ void ServerConfigDialog::refreshControls()
   ui->cbEnableClipboard->setChecked(m_enableClipboard);
   ui->sbClipboardSizeLimit->setEnabled(m_enableClipboard);
   ui->sbClipboardSizeLimit->setValue(m_clipboardSize);
+  ui->cbSwitchBlockFullscreen->setChecked(m_switchBlockFullscreen);
+  ui->cbSwitchBlockMaximized->setChecked(m_switchBlockMaximized);
 }
 
 void ServerConfigDialog::initConnections() const
@@ -503,6 +525,8 @@ void ServerConfigDialog::initConnections() const
   );
 
   connect(ui->cbRelativeMouseMoves, &QCheckBox::toggled, this, &ServerConfigDialog::toggleRelativeMouseMoves);
+  connect(ui->cbSwitchBlockFullscreen, &QCheckBox::toggled, this, &ServerConfigDialog::toggleSwitchBlockFullscreen);
+  connect(ui->cbSwitchBlockMaximized, &QCheckBox::toggled, this, &ServerConfigDialog::toggleSwitchBlockMaximized);
   connect(ui->cbEnableClipboard, &QCheckBox::toggled, this, &ServerConfigDialog::toggleClipboard);
   connect(ui->btnBrowseConfigFile, &QPushButton::clicked, this, &ServerConfigDialog::browseConfigFile);
   connect(ui->groupExternalConfig, &QGroupBox::toggled, this, &ServerConfigDialog::toggleExternalConfig);
@@ -537,6 +561,8 @@ void ServerConfigDialog::updateControls() const
   ui->cbSwitchDelay->setEnabled(writable);
   ui->cbWin32KeepForeground->setEnabled(writable);
   ui->cbSwitchDoubleTap->setEnabled(writable);
+  ui->cbSwitchBlockFullscreen->setEnabled(writable);
+  ui->cbSwitchBlockMaximized->setEnabled(writable);
   ui->sbSwitchDoubleTap->setEnabled(writable && ui->cbSwitchDoubleTap->isChecked());
   ui->sbSwitchDelay->setEnabled(writable && ui->cbSwitchDelay->isChecked());
   ui->groupExternalConfig->setEnabled(writable);
@@ -558,6 +584,8 @@ void ServerConfigDialog::restoreFromDefaults()
   m_disableLockToComputer = Settings::defaultValue(Settings::Server::DisableLockToComputer).toBool();
   m_enableClipboard = Settings::defaultValue(Settings::Server::EnableClipboard).toBool();
   m_clipboardSize = Settings::defaultValue(Settings::Server::ClipboardSizeLimit).toUInt();
+  m_switchBlockFullscreen = Settings::defaultValue(Settings::Server::SwitchBlockFullscreen).toBool();
+  m_switchBlockMaximized = Settings::defaultValue(Settings::Server::SwitchBlockMaximized).toBool();
 
   ui->groupExternalConfig->setChecked(Settings::defaultValue(Settings::Server::ExternalConfig).toBool());
   ui->lineConfigFile->setText(Settings::defaultValue(Settings::Server::ExternalConfigFile).toString());
@@ -621,7 +649,9 @@ bool ServerConfigDialog::isGeneralConfigModified() const
          m_relativeMouseMoves != Settings::value(Settings::Server::RelativeMouseMoves).toBool() ||
          m_win32keepForeground != Settings::value(Settings::Server::Win32KeepForeground).toBool() ||
          m_disableLockToComputer != Settings::value(Settings::Server::DisableLockToComputer).toBool() ||
-         m_defaultLockToComputerState != Settings::value(Settings::Server::DefaultLockToComputerState).toBool();
+         m_defaultLockToComputerState != Settings::value(Settings::Server::DefaultLockToComputerState).toBool() ||
+         m_switchBlockFullscreen != Settings::value(Settings::Server::SwitchBlockFullscreen).toBool() ||
+         m_switchBlockMaximized != Settings::value(Settings::Server::SwitchBlockMaximized).toBool();
 }
 
 bool ServerConfigDialog::isGeneralConfigDefault() const
@@ -640,7 +670,9 @@ bool ServerConfigDialog::isGeneralConfigDefault() const
          m_relativeMouseMoves == Settings::defaultValue(Settings::Server::RelativeMouseMoves).toBool() &&
          m_win32keepForeground == Settings::defaultValue(Settings::Server::Win32KeepForeground).toBool() &&
          m_disableLockToComputer == Settings::defaultValue(Settings::Server::DisableLockToComputer).toBool() &&
-         m_defaultLockToComputerState == Settings::defaultValue(Settings::Server::DefaultLockToComputerState).toBool();
+         m_defaultLockToComputerState == Settings::defaultValue(Settings::Server::DefaultLockToComputerState).toBool() &&
+         m_switchBlockFullscreen == Settings::defaultValue(Settings::Server::SwitchBlockFullscreen).toBool() &&
+         m_switchBlockMaximized == Settings::defaultValue(Settings::Server::SwitchBlockMaximized).toBool();
 }
 
 void ServerConfigDialog::setButtonBoxEnabledButtons() const

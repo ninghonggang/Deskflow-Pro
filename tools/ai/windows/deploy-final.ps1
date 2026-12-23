@@ -75,15 +75,22 @@ try {
       W 'deskflow GUI Start-Process (Deskflow Pro) — tray/taskbar'
     }
     W "deskflowgui started (core via GUI AutoStart)"
-    Start-Sleep -Seconds 25
 
     Get-Process -Name deskflow,deskflow-core -ErrorAction SilentlyContinue | ForEach-Object {
       W ($_.Name + " PID=" + $_.Id + " Session=" + $_.SessionId)
     }
-    $conn = Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -eq 24800 }
-    if ($conn) {
-      foreach ($c in $conn) { W ("CONNECTED local=" + $c.LocalAddress + ':' + $c.LocalPort + " remote=" + $c.RemoteAddress + ':' + $c.RemotePort) }
-    } else { W "NO_CONNECTION" }
+    $deadline = (Get-Date).AddSeconds(90)
+    $connected = $false
+    while ((Get-Date) -lt $deadline) {
+      $conn = Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -eq 24800 }
+      if ($conn) {
+        foreach ($c in $conn) { W ("CONNECTED local=" + $c.LocalAddress + ':' + $c.LocalPort + " remote=" + $c.RemoteAddress + ':' + $c.RemotePort) }
+        $connected = $true
+        break
+      }
+      Start-Sleep -Seconds 5
+    }
+    if (-not $connected) { W "NO_CONNECTION" }
     $shortcutScript = Join-Path $env:USERPROFILE 'win-desktop-shortcut.ps1'
     if (Test-Path $shortcutScript) {
       & powershell -NoProfile -ExecutionPolicy Bypass -File $shortcutScript 2>$null

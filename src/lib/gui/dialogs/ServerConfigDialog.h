@@ -71,6 +71,8 @@ protected:
   void setHeartbeat(int rate);
 
   void toggleRelativeMouseMoves(bool enabled);
+  void toggleSwitchBlockFullscreen(bool enabled);
+  void toggleSwitchBlockMaximized(bool enabled);
   void toggleProtocol();
 
   void toggleExternalConfig(bool enable = false);
@@ -117,6 +119,8 @@ private:
   bool m_win32keepForeground;
   bool m_disableLockToComputer;
   bool m_defaultLockToComputerState;
+  bool m_switchBlockFullscreen = true;
+  bool m_switchBlockMaximized = false;
   QString m_originalServerConfigUsesExternalFile;
   ServerConfig m_serverConfig;
   ComputerSetupModel m_computerSetupModel;

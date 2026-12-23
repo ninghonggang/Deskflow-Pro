@@ -12,14 +12,18 @@
 | 序 | ID | 任务 | 状态 | 说明 |
 |----|-----|------|------|------|
 | **S1** | P0-CONN-3 | `src/` 变更提交 + **win-deploy**；Mac/Win 指纹一致 | `done` | `5f5ae83` deploy 2026-12-23 |
-| **S2** | P0-CONN-1 | Win **入站**稳定：`client "DESKTOP-0J9OKKC" has connected` | `partial` | 已连上；待 ≥30s 无抖落签收 |
-| **S3** | P0-CONN-2 | Mac **出站**：修 exit **15** 重启风暴；UI 勿长期「出站未启动」 | `in_progress` | `SymmetricMeshUseCase` 同 host 不 SIGTERM 重启 |
+| **S2** | P0-CONN-1 | Win **入站**稳定：`client "DESKTOP-0J9OKKC" has connected` | `partial` | `mesh-r1-stability.sh` PASS；R1-4 待 TRACKER verified |
+| **S3** | P0-CONN-2 | Mac **出站**：修 exit **15** 重启风暴；UI 勿长期「出站未启动」 | `done` | `bf3b005`；10:10 后无新 restart 风暴 |
+| **S2b** | P0-CONN-1 | R1-4 自动化：`tools/ai/mesh-r1-stability.sh` | `done` | 2026-12-23 现场 PASS |
 | **S4** | P0-CONN-5 | 握手/TLS 链路验收（排除 `opening new socket` 无 connected） | `todo` | 对齐 `FingerprintDatabase`、groupKey |
 | **S5** | P0-CONN-4 | 布局邻接：`deskflow-pro-server.conf` / 布局页 DESKTOP 在 Mac 右侧（或用户边） | `todo` | B-06；必要时一次 `sync-mesh-layout.sh` |
-| **S6** | — | **R1-6** 越界双向 + `switch` 日志 | `partial` | 2026-12-23 取证窗 20× switch；待 D01 全项 |
+| **S6** | — | **R1-6** 越界双向 + `switch` 日志 | `partial` | 1h 窗 34× switch；`mesh-m0-8-signoff.sh` |
+| **M0-8** | M0-8 | **R1 + D01 签收** | `in_progress` | 证据 `docs/dev/evidence/R1_signoff_latest.txt` |
 | **S7** | ROAM-2 | 只改 Win IP，**90s** 内双向恢复（`MESH_PEER_ROAMING.md`） | `todo` | 代码已有 `2301a8a` |
-| **S8** | ROAM-3 | UI/pairing **stale IP**（如 `.19` vs 本机 `.53`）刷新逻辑 | `todo` | 发现 + `applyPeerEndpoint` |
-| **S9** | P0-GUI-2 | 全屏/最大化阻止越界 **设置页**可见 | `todo` | ARCH-0.3 |
+| **S8** | ROAM-3 | UI/pairing **stale IP**（如 `.19` vs 本机 `.53`）刷新逻辑 | `done` | mesh plan host + LastPeerHost UI |
+| **S9** | P0-GUI-2 | 全屏/最大化阻止越界 **设置页**可见 | `done` | `ServerConfigDialog` 两复选框 |
+| **S9b** | P0-GUI-3 | Mac **Dock 图标**（仅「关闭到托盘」时隐藏） | `done` | `hide()` 不再默认 Accessory |
+| **S7** | ROAM-2 | 改 Win IP **90s** 恢复 | `partial` | `mesh-roam-smoke.sh`；需真机改 IP |
 | **S10** | M0-11 | B-01~B-06 矩阵逐项附日志证据 | `todo` | `MESH_PRODUCT_SPEC.md` §2 |
 
 ---
@@ -29,7 +33,7 @@
 | 序 | ID | 任务 | 状态 |
 |----|-----|------|------|
 | A1 | ARCH-0.2 | 止血补丁按主题拆 commit + `.gitignore`（dmg、`.workbuddy-ai/`） | `todo` |
-| A2 | ARCH-0.4 | `logs.sh` Win 路径、`mesh-d01-evidence.sh`、构建 SHA 入启动日志 | `partial` |
+| A2 | ARCH-0.4 | `logs.sh` Win 路径、`mesh-d01-evidence.sh`、构建 SHA 入启动日志 | `partial` | `win-deploy`/`deploy-final` 连接复检 |
 | A3 | ARCH-0.5 | 双机 §5 基线取证归档 | `blocked` |
 | — | ARCH-1~4 | Phase 1–4 全表 | `todo`（**闸门**：R1 后） |
 

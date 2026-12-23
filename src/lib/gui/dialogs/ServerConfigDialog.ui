@@ -556,6 +556,20 @@
            </layout>
           </item>
           <item>
+           <widget class="QCheckBox" name="cbSwitchBlockFullscreen">
+            <property name="text">
+             <string>Block screen switch when a display is fullscreen</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="cbSwitchBlockMaximized">
+            <property name="text">
+             <string>Block screen switch when a window is maximized</string>
+            </property>
+           </widget>
+          </item>
+          <item>
            <layout class="QHBoxLayout" name="_6">
             <item>
              <widget class="QCheckBox" name="cbSwitchDoubleTap">

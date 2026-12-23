@@ -477,13 +477,21 @@ QList<deskflow::gui::usecases::ProPeerRow> MainWindow::buildProPeerRows() const
 {
   QList<deskflow::gui::usecases::ProPeerRow> rows;
   const auto proto = Settings::value(Settings::Server::Protocol).toString();
-  const auto defaultHost = [&]() {
+
+  const auto hostForPeer = [&](const QString &screenName) -> QString {
+    if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
+      for (const auto &link : deskflow::gui::usecases::SymmetricMeshUseCase::currentPlan().outboundLinks) {
+        if (link.peer.screenName.compare(screenName, Qt::CaseInsensitive) == 0 && !link.peer.host.isEmpty()) {
+          return link.peer.host.trimmed();
+        }
+      }
+    }
     const auto lastHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
     if (!lastHost.isEmpty()) {
       return lastHost;
     }
     return Settings::value(Settings::Client::RemoteHost).toString().trimmed();
-  }();
+  };
 
   const QStringList peers =
       !m_groupPeerNames.isEmpty() ? m_groupPeerNames : collectTopologyPeerNames(ui->lblComputerName->text());
@@ -492,8 +500,9 @@ QList<deskflow::gui::usecases::ProPeerRow> MainWindow::buildProPeerRows() const
     deskflow::gui::usecases::ProPeerRow row;
     row.screenName = name;
     QStringList parts;
-    if (!defaultHost.isEmpty() && !name.contains(QLatin1Char('.'))) {
-      parts << defaultHost;
+    const QString peerHost = hostForPeer(name);
+    if (!peerHost.isEmpty() && !name.contains(QLatin1Char('.'))) {
+      parts << peerHost;
     } else if (name.contains(QLatin1Char('.'))) {
       parts << name;
     }
@@ -549,8 +558,16 @@ void MainWindow::refreshProConnectionUi()
     deskflow::gui::usecases::ProConnectionPanelUseCase::rebuildPeerList(m_peerListLayout, buildProPeerRows());
   }
 
-  const QString lastHost =
-      m_lastDiscoveredHost.isEmpty() ? Settings::value(Settings::Client::RemoteHost).toString() : m_lastDiscoveredHost;
+  const QString lastHost = [&]() {
+    const auto paired = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+    if (!paired.isEmpty()) {
+      return paired;
+    }
+    if (!m_lastDiscoveredHost.isEmpty()) {
+      return m_lastDiscoveredHost;
+    }
+    return Settings::value(Settings::Client::RemoteHost).toString().trimmed();
+  }();
   deskflow::gui::usecases::ProConnectionPanelUseCase::applyDiscoveryLine(
       m_lblDiscoveryMeta, lastHost, m_discoveryUiActive, meshEnabled, groupConnected
   );
@@ -630,18 +647,22 @@ void MainWindow::connectSlots()
   auto *meshOutboundMaintain = new QTimer(this);
   meshOutboundMaintain->setInterval(30000);
   connect(meshOutboundMaintain, &QTimer::timeout, this, [this] {
-    if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() && m_coreProcess.isStarted() &&
-        !m_meshOutbound.isPeerConnected()) {
+    if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() && m_coreProcess.isStarted()) {
       if (deskflow::gui::usecases::MeshPeerRediscoveryUseCase::refreshPeerHostFromDiscovery()) {
+        const auto host = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+        if (!host.isEmpty()) {
+          m_lastDiscoveredHost = host;
+        }
         deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
         if (m_meshOutbound.isRunning()) {
           deskflow::gui::usecases::SymmetricMeshUseCase::stopOutbound(m_meshOutbound);
         }
         deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
         refreshProConnectionUi();
+      } else if (!m_meshOutbound.isPeerConnected()) {
+        deskflow::gui::usecases::SymmetricMeshUseCase::ensureOutboundRunning(m_coreProcess, m_meshOutbound);
       }
     }
-    deskflow::gui::usecases::SymmetricMeshUseCase::ensureOutboundRunning(m_coreProcess, m_meshOutbound);
   });
   meshOutboundMaintain->start();
   connect(&m_coreProcess, &CoreProcess::coreIpcConnected, this, [this] {
@@ -721,6 +742,11 @@ void MainWindow::connectSlots()
       return;
     }
     m_lastDiscoveredHost = parts.at(1);
+    QSignalBlocker hostnameBlocker(ui->cbHostname);
+    if (ui->cbHostname->findText(parts.at(1)) < 0) {
+      ui->cbHostname->addItem(parts.at(1));
+    }
+    ui->cbHostname->setCurrentText(parts.at(1));
     deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
     deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound);
     refreshProConnectionUi();
@@ -1518,6 +1544,9 @@ bool MainWindow::maybeHideToTray()
   Settings::setValue(Settings::Gui::WindowGeometry, geometry());
   qDebug() << "hiding to tray";
   hide();
+#ifdef Q_OS_MACOS
+  macOSNativeHide();
+#endif
   return true;
 }
 
@@ -1672,11 +1701,7 @@ void MainWindow::updateFingerprintButton()
 
 void MainWindow::hide()
 {
-#ifdef Q_OS_MACOS
-  macOSNativeHide();
-#else
   QMainWindow::hide();
-#endif
   m_actionRestore->setVisible(true);
   m_actionMinimize->setVisible(false);
 }
