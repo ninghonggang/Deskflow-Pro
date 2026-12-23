@@ -196,8 +196,9 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
   const auto &link = plan.outboundLinks.first();
   const auto path = writeOutboundClientSettings(link.peer.host);
   const QString &host = link.peer.host;
-  if (outbound.isRunning() && outbound.isPeerConnected() && path == s_lastOutboundSettingsPath &&
-      host == s_lastOutboundPeerHost) {
+  // Keep a running outbound client when peer/host unchanged — do not SIGTERM-restart
+  // just because the handshake has not reported connected yet (avoids exit-15 storms / UI "未启动").
+  if (outbound.isRunning() && path == s_lastOutboundSettingsPath && host == s_lastOutboundPeerHost) {
     return;
   }
   s_lastOutboundSettingsPath = path;

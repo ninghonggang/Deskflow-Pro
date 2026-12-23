@@ -616,6 +616,11 @@ void MainWindow::connectSlots()
     }
   });
   connect(&m_meshOutbound, &MeshOutboundProcess::processEnded, this, [this](int exitCode) {
+    // Unix: deskflow-core terminated via QProcess::terminate() → exit code 15 (SIGTERM).
+    if (exitCode == 15) {
+      qDebug("mesh outbound: intentional stop (SIGTERM), not scheduling auto-restart");
+      return;
+    }
     qInfo("mesh outbound: scheduling restart after exit %d", exitCode);
     QTimer::singleShot(3000, this, [this] {
       deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();

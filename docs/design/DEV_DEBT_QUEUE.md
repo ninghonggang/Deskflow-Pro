@@ -11,12 +11,12 @@
 
 | 序 | ID | 任务 | 状态 | 说明 |
 |----|-----|------|------|------|
-| **S1** | P0-CONN-3 | `src/` 变更提交 + **win-deploy**；Mac/Win 指纹一致 | `todo` | 不含 `translations/*.ts`；Agent 自跑 deploy |
-| **S2** | P0-CONN-1 | Win **入站**稳定：`client "DESKTOP-0J9OKKC" has connected` | `in_progress` | B-01/B-03/B-05；查 Win 24800、TLS、Hello |
-| **S3** | P0-CONN-2 | Mac **出站**：修 exit **15** 重启风暴；UI 勿长期「出站未启动」 | `todo` | `MeshOutboundProcess`、对称 mesh 启动条件、`/tmp/gui-launch.log` |
+| **S1** | P0-CONN-3 | `src/` 变更提交 + **win-deploy**；Mac/Win 指纹一致 | `done` | `5f5ae83` deploy 2026-12-23 |
+| **S2** | P0-CONN-1 | Win **入站**稳定：`client "DESKTOP-0J9OKKC" has connected` | `partial` | 已连上；待 ≥30s 无抖落签收 |
+| **S3** | P0-CONN-2 | Mac **出站**：修 exit **15** 重启风暴；UI 勿长期「出站未启动」 | `in_progress` | `SymmetricMeshUseCase` 同 host 不 SIGTERM 重启 |
 | **S4** | P0-CONN-5 | 握手/TLS 链路验收（排除 `opening new socket` 无 connected） | `todo` | 对齐 `FingerprintDatabase`、groupKey |
 | **S5** | P0-CONN-4 | 布局邻接：`deskflow-pro-server.conf` / 布局页 DESKTOP 在 Mac 右侧（或用户边） | `todo` | B-06；必要时一次 `sync-mesh-layout.sh` |
-| **S6** | — | **R1-6** 越界双向 + `switch` 日志 | `blocked` | 依赖 S2–S5 |
+| **S6** | — | **R1-6** 越界双向 + `switch` 日志 | `partial` | 2026-12-23 取证窗 20× switch；待 D01 全项 |
 | **S7** | ROAM-2 | 只改 Win IP，**90s** 内双向恢复（`MESH_PEER_ROAMING.md`） | `todo` | 代码已有 `2301a8a` |
 | **S8** | ROAM-3 | UI/pairing **stale IP**（如 `.19` vs 本机 `.53`）刷新逻辑 | `todo` | 发现 + `applyPeerEndpoint` |
 | **S9** | P0-GUI-2 | 全屏/最大化阻止越界 **设置页**可见 | `todo` | ARCH-0.3 |
