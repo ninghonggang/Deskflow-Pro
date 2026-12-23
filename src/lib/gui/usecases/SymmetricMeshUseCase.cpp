@@ -147,11 +147,9 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
 
   outbound.setValue(Settings::Core::CoreMode, static_cast<int>(Settings::CoreMode::Client));
   outbound.setValue(Settings::Client::RemoteHost, peerHost);
-  const bool discoverPeer =
-      Settings::value(Settings::Security::TlsEnabled).toBool() &&
-      Settings::value(Settings::Security::CheckPeers).toBool();
-  // Discover peer server on LAN (group key + TLS); local addresses are rejected in ClientApp / rediscovery.
-  outbound.setValue(Settings::Client::AutoServerDiscovery, discoverPeer);
+  // Mesh-outbound dials an explicit peer host; UDP discovery here delays TLS and
+  // interacts badly with GUI rediscovery restarts (R1-4 stability).
+  outbound.setValue(Settings::Client::AutoServerDiscovery, false);
   // D-01: mesh-outbound must not grab/sync local clipboard (primary server owns it).
   outbound.setValue(Settings::Server::EnableClipboard, false);
   outbound.sync();
