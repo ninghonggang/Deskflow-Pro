@@ -59,6 +59,10 @@ void MeshOutboundProcess::attachProcess(QProcess *process)
   };
 
   auto handleLine = [this, setPeerConnected](const QString &line) {
+    if (m_logFile.isOpen()) {
+      m_logFile.write(line.toUtf8());
+      m_logFile.write("\n");
+    }
     const bool debugLine =
         line.contains(QStringLiteral("] DEBUG:")) || line.contains(QStringLiteral("] VERBOSE:"));
     if (m_showCoreDebug || !debugLine) {
@@ -156,7 +160,13 @@ void MeshOutboundProcess::start(const QString &settingsFilePath)
        << settingsFilePath;
 
   const QString logPath = QDir::home().filePath(QStringLiteral("mesh-outbound.log"));
-  process->setStandardOutputFile(logPath, QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text);
+  if (m_logFile.isOpen()) {
+    m_logFile.close();
+  }
+  m_logFile.setFileName(logPath);
+  if (!m_logFile.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
+    qWarning("mesh outbound: cannot open log %s", qPrintable(logPath));
+  }
   qInfo("mesh outbound: starting %s (log %s)", qPrintable(binary), qPrintable(logPath));
   process->start(binary, args);
 }
@@ -191,6 +201,9 @@ void MeshOutboundProcess::stop()
   if (m_peerConnected) {
     m_peerConnected = false;
     Q_EMIT peerConnectionChanged(false);
+  }
+  if (m_logFile.isOpen()) {
+    m_logFile.close();
   }
 }
 

@@ -38,6 +38,14 @@ create_test(
 )
 
 create_test(
+  NAME LayoutBroadcastServiceTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE LayoutBroadcastServiceTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME MeshLayoutMeshRowTests
   DEPENDS app
   LIBS arch base io ${extra_libs}

@@ -41,6 +41,8 @@ public:
   //! Shows why a file transfer failed (or was cancelled) with the peer name and direction.
   void showClipboardFailed(const QString &peer, const QString &direction, const QString &reason);
   void showDiscoveryStatus(const QString &status);
+  /** When non-empty, overrides default server listening text (symmetric mesh summary). */
+  void setSymmetricMeshStatusLine(const QString &line);
 
 Q_SIGNALS:
   void requestShowMyFingerprints();
@@ -79,4 +81,5 @@ private:
   QTimer *m_clipboardOverLimitTimer = nullptr;
   QMap<QString, qint64> m_clipboardSendingTo;
   QMap<QString, qint64> m_clipboardReceivingFrom;
+  QString m_symmetricMeshStatusLine;
 };

@@ -26,6 +26,8 @@ class ConnectionDashboardUseCase
 {
 public:
   static void apply(QLabel *badge, const ConnectionDashboardViewModel &model);
+  /** Pro badge line for symmetric mesh (inbound primary + outbound dial). */
+  [[nodiscard]] static QString symmetricSummaryLine(const ConnectionDashboardViewModel &model);
 };
 
 } // namespace deskflow::gui::usecases

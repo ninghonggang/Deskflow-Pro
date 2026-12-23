@@ -7,6 +7,7 @@
 
 #include <QObject>
 #include <QProcess>
+#include <QFile>
 
 namespace deskflow::gui {
 
@@ -35,6 +36,7 @@ private:
   void refreshLogPreferences();
 
   QProcess *m_process = nullptr;
+  QFile m_logFile;
   bool m_peerConnected = false;
   bool m_showCoreDebug = false;
 };

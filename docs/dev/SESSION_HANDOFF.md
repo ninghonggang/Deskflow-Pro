@@ -1,76 +1,54 @@
-# 会话交接（2026-12-17）
+# 会话交接（2026-12-23）
 
-> 新开对话后：**先读本文件 +** `deskflow-pro-development/SKILL.md` **+** `docs/dev/AI_HANDOVER.md`。
+> 新开对话后：**先读本文件** + `docs/design/MESH_DEVELOPMENT_TRACKER.md` + `deskflow-pro-development/SKILL.md`。
 
-## 边界（务必遵守）
+## 当前 Release 焦点
 
-| 改 | 不改（除非用户明说） |
+**R1 / P0-C 双机连通**（非 ARCH Phase 1–4）。真机 **未 verified**；明天用户回归验收。
+
+| 项 | 状态（2026-12-23 晚） |
 |----|----------------------|
-| `Deskflow-Pro`（`github.com/ninghonggang/Deskflow-Pro` `main`） | `deskflow-src` / `ninghonggang/deskflow` / `/Applications/Deskflow-TIS.app` |
-| `/Applications/Deskflow-Pro.app` | 稳定线构建目录 `build-clipboard/` |
+| Mac SHA | `62e3b7c`（P1 hello/DLRV）+ 当晚补丁（出站拨号、底栏、mesh-out 日志） |
+| Mac→Win 出站 | `~/mesh-outbound.log` 有 `connected to server`；Win 有 `client "NhgMacBook" has connected` |
+| Win→Mac 入站 | **仍缺** Mac `~/deskflow.log` 中 `client "DESKTOP-0J9OKKC" has connected`；Win 侧曾**无** `mesh-outbound.log`（第二 core 未拉起） |
+| Win 进程 | 曾仅 1× `deskflow-core`；`mesh-outbound-client.ini` 存在且 `remoteHost=192.168.0.53` |
+| IP | Mac `.53`；Win 以 `resolve-win-host.sh` / `DESKFLOW_WIN_HOST` 为准（勿死记旧 `.17`） |
 
-## 当前环境快照
+## 今晚代码变更（待 commit/deploy 指纹见构建）
 
-| 项 | 状态 |
-|----|------|
-| Mac Server | `Deskflow-Pro.app`，`deskflow-core server` 监听 **`:24800`**（升级前 PID 约 59235） |
-| Mac IP | `192.168.0.53`，screen `NhgMacBook` |
-| Windows Client | `DESKTOP-0J9OKKC`，**当前 IP `192.168.0.17`**（DHCP，勿用文档里的 `.51`） |
-| Pro `main` HEAD | 见 `git log -1`；设计冻结见 `docs/design/README.md` |
-| Windows 已部署构建 | 见上次 `DEPLOY_OK`；磁盘整理后需 **`pro-deploy.sh`** 再确认 Win 客户端（**物理机 `DESKTOP-0J9OKKC`，非本机 Boot Camp**） |
-| Mac 构建 | `build-pro/`，脚本 `tools/ai/pro-deploy.sh`、`pro-mac-start.sh`、`pro-test.sh` |
+1. **P1（已 push）`62e3b7c`**：`LayoutBroadcastService::readRevision` 在消息码已消费后用 `kMsgDLayoutRevision + 4`；出站 restart 抑制。
+2. **P0 GUI DNS（已 push）`e47a764`**：主线程禁同步 DNS；`MeshPeerRediscoveryUseCase` 后台化。
+3. **当晚补丁**：
+   - `SymmetricMeshUseCase`：可达性探测失败仍 **dial**（Win 探针失败曾跳过出站）。
+   - `MeshOutboundProcess`：不再 `setStandardOutputFile`（否则 GUI 解析不到 `connected to server`）；日志同时写 `~/mesh-outbound.log`。
+   - **R1-5**：`ConnectionDashboardUseCase::symmetricSummaryLine` + `StatusBar::setSymmetricMeshStatusLine`；`meshOutboundConnected` 仅用真实 `isPeerConnected()`。
+   - 单测 `LayoutBroadcastServiceTests`（DLRV 先读 4 字节 code 再 `readRevision`）。
 
-## 架构 / 设计
-
-- 产品/UI 冻结：`docs/design/`（主窗+布局页、品牌色 B、长密钥、对称 mesh 方向、UI 插件化）。
-
-## 本对话刚完成的事
-
-1. **解释 `192.168.0.51`**：旧脚本默认 / 过时台账，不是当前连接；日志 `accepted client connection` **不含 IP**（见 `ClientListener.cpp`）。
-2. **`tools/ai/resolve-win-host.sh`**：`lsof` 从 `deskflow-core server` 的 ESTABLISHED 解析对端 IP；`win-deploy.sh`、`logs.sh` 已接入。
-3. **Windows 部署**：手动 scp + `deploy-final.ps1` 到 **`.17`**（因当时未 commit 的解析脚本 + 旧默认连错 `.51`）。
-4. 上级目录 **`001-Deskflow/CLIENTS.md`** 当前 IP 已改为 `.17`；Pro **`AI_HANDOVER.md`** 已补充 DHCP / resolve 说明。
-
-## 工作区
-
-Pro 仓库 **`main` 已与 `origin` 同步**（`0cbd8ca`）。本文件若有磁盘段更新，磁盘整理完成后可再 commit。
-
-## CI / 部署命令
+## 明天验收（用户）
 
 ```bash
-cd /Volumes/NhgWork/01-work/99-我的资料/MyProgram/001-Deskflow/Deskflow-Pro
-
-# Windows IP（客户端已连 Mac 时）
-bash tools/ai/resolve-win-host.sh --print
-
-# Pro 全流程：Mac 构建 + 可选 Win CI 部署（会设 Deskflow-Pro / main）
-bash tools/ai/pro-deploy.sh          # 见脚本内 DESKFLOW_DEPLOY_WIN
-
-# 仅 Windows（win-deploy 默认已是 Deskflow-Pro / main）
-bash tools/ai/win-deploy.sh
-
-# 日志
-bash tools/ai/logs.sh --errors
+bash tools/ai/pro-test.sh && tools/ai/arch-lint.sh
+cat /Applications/Deskflow-Pro.app/Contents/Resources/build-fingerprint.txt
 bash tools/ai/logs.sh --mac
+bash tools/ai/logs.sh --grep 'has connected|mesh outbound|DESKTOP'
+# Win 上应出现 %USERPROFILE%\mesh-outbound.log 且 Mac deskflow.log 有 DESKTOP has connected
 ```
 
-**升级前 CI**：`gh run list --repo ninghonggang/Deskflow-Pro` 曾有一轮 **`main` workflow_dispatch `49948280920` in_progress**（约 01:11 UTC）；成功后可用新 artifact 再部署，不必重复用 `3c8db6e` zip。
+## 运维（Agent 自用）
 
-## 架构 / 后续开发
+```bash
+bash tools/ai/pro-deploy.sh    # Mac 构建安装
+bash tools/ai/win-deploy.sh    # push 后 CI Win 包
+bash tools/ai/resolve-win-host.sh --print
+```
 
-- **Phase 1**（端口、`CapabilityRegistry`、`SafeClipboardFilePort`、模块注册）已在 `main`（`bf89992` 等）。
-- **Phase 2**：大块 COFR/CFET 编排仍在 `Server.cpp`，按 `docs/architecture/DESKFLOW_PRO_ARCHITECTURE.md` 继续抽到 Orchestrator。
-- 行为验收：`docs/dev/clipboard_lazy_transfer.md`；真机剪贴板用 **Pro Mac + Pro Win** 对照回归。
+## 边界
 
-## 稳定线 `deskflow-src`（勿动）
-
-- 分支 `feature/clipboard-images`；工作区有 **translations 脏文件**，与 Pro 无关，不要误提交到 Pro。
-
-## 用户意图（上下文）
-
-- Agent **自建、自部署、自查日志**，不要指挥用户手工操作。
-- Windows DHCP 后 Agent 应 **自动跟 TCP 对端**，不靠死 IP。
+| 改 | 不改 |
+|----|------|
+| Deskflow-Pro `main` | Deskflow-TIS / `deskflow-src` |
+| `build-pro/` | `build-clipboard/` |
 
 ---
 
-*生成：2026-12-17 本地上午；用户去升级 Cursor。*
+*更新：2026-12-23 用户下班委托；Agent 夜间续修 R1。*

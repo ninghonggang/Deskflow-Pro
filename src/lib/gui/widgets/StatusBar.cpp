@@ -130,7 +130,11 @@ void StatusBar::setStatus(ConnectionState connectionState, ProcessState processS
         case Listening: {
           if (isServer) {
             setSecurityIconVisible(true);
-            m_lblStatus->setText(tr("%1 is waiting for clients").arg(kAppName));
+            if (!m_symmetricMeshStatusLine.isEmpty()) {
+              m_lblStatus->setText(m_symmetricMeshStatusLine);
+            } else {
+              m_lblStatus->setText(tr("%1 is waiting for clients").arg(kAppName));
+            }
           }
           break;
         }
@@ -160,6 +164,12 @@ void StatusBar::setStatus(ConnectionState connectionState, ProcessState processS
   }
 }
 // clang-format on
+
+void StatusBar::setSymmetricMeshStatusLine(const QString &line)
+{
+  m_symmetricMeshStatusLine = line.trimmed();
+}
+
 void StatusBar::setServerClients(const QStringList &clients)
 {
   const auto disconnected = [&clients](std::pair<const QString &, qint64 &> transfer) {
@@ -170,7 +180,11 @@ void StatusBar::setServerClients(const QStringList &clients)
   updateClipboardIcons();
 
   if (clients.isEmpty()) {
-    m_lblStatus->setText(tr("%1 正在等待组内设备加入").arg(kAppName));
+    if (!m_symmetricMeshStatusLine.isEmpty()) {
+      m_lblStatus->setText(m_symmetricMeshStatusLine);
+    } else {
+      m_lblStatus->setText(tr("%1 正在等待组内设备加入").arg(kAppName));
+    }
     m_lblStatus->setToolTip("");
     return;
   }

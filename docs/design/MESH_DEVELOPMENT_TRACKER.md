@@ -4,7 +4,7 @@
 > **规格**：[`MESH_PRODUCT_SPEC.md`](./MESH_PRODUCT_SPEC.md) · **全局**：[`MESH_GLOBAL_PLAN.md`](./MESH_GLOBAL_PLAN.md) · **验收口径**：[`MESH_IMPLEMENTATION_TASKS.md`](./MESH_IMPLEMENTATION_TASKS.md) §关门定义  
 
 **当前阶段**：**P0 双机连通 + 过屏（R1）** — 架构 Epic MB/MA 代码已收口，**现场未签收**；**ARCH 整改 Phase 0–4 未执行**（与连通并行排期见下）。  
-**最后更新**：2026-12-23（用户现场：入站未就绪 · 出站未启动 · 不能跨屏；清单见 `DEV_DEBT_QUEUE.md`）  
+**最后更新**：2026-12-23 晚（Mac→Win 出站 OK @ `62e3b7c`；Win→Mac 入站仍欠稳；见 `docs/dev/SESSION_HANDOFF.md`）  
 
 ---
 
@@ -42,11 +42,11 @@
 
 | # | 验收项 | 状态 | 备注 |
 |---|--------|------|------|
-| R1-1 | Mac/Win **同 git 前缀** 部署 | `partial` | **`bf3b005`** Win CI+deploy OK；Mac 需对齐安装指纹 |
+| R1-1 | Mac/Win **同 git 前缀** 部署 | `partial` | **`62e3b7c`** 双端 deploy；次晚补丁待 push+win-deploy |
 | R1-2 | 每机 server + mesh-outbound 两 core | `partial` | Mac 常有 outbound 进程但 GUI 显示「未启动」；Win 待核 |
 | R1-3 | 24800 Listen + 对端 ESTABLISHED | `partial` | Mac listen OK；对端 ESTABLISHED **未稳定** |
 | R1-4 | 入站 `client "…" has connected` 稳定 | `partial` | `mesh-r1-stability.sh` 2026-12-23 PASS；待 verified |
-| R1-5 | UI 入站·出站与底栏一致 | `partial` | `bf3b005` 出站风暴已修；徽章待真机 |
+| R1-5 | UI 入站·出站与底栏一致 | `partial` | 徽章/底栏共用 `symmetricSummaryLine`；待明早 UI 签收 |
 | R1-6 | 越界双向 + switch 日志 | `partial` | 2026-12-23 1h 窗 34 switch；用户确认可过屏 |
 | R1-7 | 文本剪贴板双向 | `partial` | 09:55/10:04 双向 grab 日志；待 verified |
 
@@ -122,7 +122,7 @@
 | ID | 任务 | 状态 | 验收 | 更新 |
 |----|------|------|------|------|
 | P0-CONN-1 | **Win 入站**：Mac 日志稳定 `client "DESKTOP-0J9OKKC" has connected` ≥30s | `in_progress` | `~/deskflow.log` 时间窗 + Win 24800 listen | 2026-12-23 |
-| P0-CONN-2 | **Mac 出站**：GUI 显示「出站已连接」与进程一致；消除 exit 15 抖动 | `done` | `bf3b005` 同 host 不 SIGTERM 重启 | 2026-12-23 |
+| P0-CONN-2 | **Mac 出站**：GUI 显示「出站已连接」与进程一致；消除 exit 15 抖动 | `done` | `62e3b7c` DLRV + 同 host 不 SIGTERM；探测失败仍 dial | 2026-12-23 |
 | P0-CONN-3 | **双端同 SHA** commit → `win-deploy` → 指纹按钮一致 | `todo` | R1-1 | 2026-12-23 |
 | P0-CONN-4 | **布局 bootstrap**：组内 DESKTOP 在 `deskflow-pro-server.conf` 邻接可切换 | `todo` | 屏幕布局页 + sync 脚本必要时一次 | 2026-12-23 |
 | P0-CONN-5 | **TLS/Hello**：排除 B-03（握手超时、DINF 链路） | `todo` | 双方 core 日志握手阶段 | 2026-12-23 |

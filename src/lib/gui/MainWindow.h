@@ -19,6 +19,7 @@
 #include "VersionChecker.h"
 #include "usecases/ProConnectionPanelUseCase.h"
 #include "usecases/MeshPeerRediscoveryUseCase.h"
+#include "usecases/ConnectionDashboardUseCase.h"
 #include "config/ServerConfig.h"
 #include "gui/core/CoreProcess.h"
 #include "gui/core/MeshOutboundProcess.h"
@@ -144,6 +145,7 @@ private:
   void setupControls();
   void setupProMainWindow();
   void refreshProConnectionUi();
+  [[nodiscard]] deskflow::gui::usecases::ConnectionDashboardViewModel connectionDashboardModel() const;
   [[nodiscard]] QStringList collectTopologyPeerNames(const QString &localScreenName) const;
   QList<deskflow::gui::usecases::ProPeerRow> buildProPeerRows() const;
   void showFirstConnectedMessage();

@@ -48,6 +48,14 @@ QString outboundLinkLabel(const ConnectionDashboardViewModel &model)
 
 } // namespace
 
+QString ConnectionDashboardUseCase::symmetricSummaryLine(const ConnectionDashboardViewModel &model)
+{
+  if (!model.symmetricMesh) {
+    return {};
+  }
+  return primaryLinkLabel(model) + QObject::tr(" · ") + outboundLinkLabel(model);
+}
+
 void ConnectionDashboardUseCase::apply(QLabel *badge, const ConnectionDashboardViewModel &model)
 {
   if (!badge) {
@@ -58,7 +66,7 @@ void ConnectionDashboardUseCase::apply(QLabel *badge, const ConnectionDashboardV
   const char *stateProp = "idle";
 
   if (model.symmetricMesh) {
-    text = primaryLinkLabel(model) + QObject::tr(" · ") + outboundLinkLabel(model);
+    text = symmetricSummaryLine(model);
     const bool primaryOk = model.state == ConnectionState::Connected ||
                            (model.state == ConnectionState::Listening && model.connectedPeerCount > 0);
     const bool outboundOk = model.meshOutboundConnected;

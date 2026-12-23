@@ -274,10 +274,10 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
         s_outboundProbeActive = false;
         if (!result.reachable) {
           qWarning(
-              "mesh outbound: peer not reachable (ping tried=%d ok=%d tcp=%d), skipping TLS dial",
-              result.pingAttempted ? 1 : 0, result.pingOk ? 1 : 0, result.tcpOk ? 1 : 0
+              "mesh outbound: reachability probe failed (ping tried=%d ok=%d tcp=%d), dialing %s anyway",
+              result.pingAttempted ? 1 : 0, result.pingOk ? 1 : 0, result.tcpOk ? 1 : 0,
+              qPrintable(host)
           );
-          return;
         }
         launchOutboundProcess(outbound, path, host);
       }

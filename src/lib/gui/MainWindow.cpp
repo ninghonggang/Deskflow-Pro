@@ -518,6 +518,20 @@ QList<deskflow::gui::usecases::ProPeerRow> MainWindow::buildProPeerRows() const
   return rows;
 }
 
+deskflow::gui::usecases::ConnectionDashboardViewModel MainWindow::connectionDashboardModel() const
+{
+  deskflow::gui::usecases::ConnectionDashboardViewModel model;
+  model.state = m_coreProcess.connectionState();
+  model.coreRunning = m_coreProcess.isStarted();
+  model.tlsEnabled = m_secureSocket;
+  model.connectedPeerCount = m_groupPeerNames.size();
+  const bool meshEnabled = deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled();
+  model.symmetricMesh = meshEnabled;
+  model.meshOutboundRunning = m_meshOutbound.isRunning();
+  model.meshOutboundConnected = m_meshOutbound.isPeerConnected();
+  return model;
+}
+
 void MainWindow::refreshProConnectionUi()
 {
   if (!m_proShell) {
@@ -543,15 +557,8 @@ void MainWindow::refreshProConnectionUi()
       m_lblProHeaderMeta, groupConnected, m_secureSocket, m_meshActiveScreen
   );
 
-  deskflow::gui::usecases::ConnectionDashboardViewModel model;
-  model.state = m_coreProcess.connectionState();
-  model.coreRunning = m_coreProcess.isStarted();
-  model.tlsEnabled = m_secureSocket;
   const QStringList topologyPeers = collectTopologyPeerNames(screenName);
-  model.connectedPeerCount = m_groupPeerNames.size();
-  model.symmetricMesh = meshEnabled;
-  model.meshOutboundRunning = m_meshOutbound.isRunning();
-  model.meshOutboundConnected = outboundReady;
+  const auto model = connectionDashboardModel();
   deskflow::gui::usecases::ConnectionDashboardUseCase::apply(m_lblProConnectionBadge, model);
 
   deskflow::gui::usecases::ProConnectionPanelUseCase::rebuildTopology(m_topologyHost, screenName, topologyPeers);
@@ -625,6 +632,7 @@ void MainWindow::connectSlots()
   connect(&m_meshOutbound, &MeshOutboundProcess::peerConnectionChanged, this, [this](bool connected) {
     m_coreProcess.syncMeshOutboundPeerState(connected);
     refreshProConnectionUi();
+    updateStatus();
     if (!connected && deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
       QTimer::singleShot(800, this, [this] {
         if (!deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() || !m_coreProcess.isStarted() ||
@@ -1643,9 +1651,19 @@ void MainWindow::updateStatus()
     updateNetworkInfo();
     ui->btnEditName->setVisible(process == Stopped);
   }
+  const auto dashModel = connectionDashboardModel();
+  if (dashModel.symmetricMesh && process == ProcessState::Started) {
+    m_statusBar->setSymmetricMeshStatusLine(
+        deskflow::gui::usecases::ConnectionDashboardUseCase::symmetricSummaryLine(dashModel));
+  } else {
+    m_statusBar->setSymmetricMeshStatusLine({});
+  }
   m_statusBar->setStatus(connection, process, isServer);
   if (isServer && process == ProcessState::Started && !m_groupPeerNames.isEmpty()) {
     m_statusBar->setServerClients(m_groupPeerNames);
+  } else if (isServer && process == ProcessState::Started && dashModel.symmetricMesh &&
+             m_groupPeerNames.isEmpty()) {
+    m_statusBar->setServerClients({});
   }
 }
 
