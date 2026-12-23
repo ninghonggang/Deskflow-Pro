@@ -108,15 +108,14 @@ ISocketMultiplexerJob *SecureSocket::newJob()
 void SecureSocket::secureConnect()
 {
   setJob(new TSocketMultiplexerMethodJob<SecureSocket>(
-      this, &SecureSocket::serviceConnect, getSocket(), false, true
+      this, &SecureSocket::serviceConnect, getSocket(), isReadable(), isWritable()
   ));
 }
 
 void SecureSocket::secureAccept()
 {
-  // Wait for peer ClientHello; do not poll writable (TCP connect is already established).
   setJob(new TSocketMultiplexerMethodJob<SecureSocket>(
-      this, &SecureSocket::serviceAccept, getSocket(), true, false
+      this, &SecureSocket::serviceAccept, getSocket(), isReadable(), isWritable()
   ));
 }
 
@@ -592,6 +591,11 @@ void SecureSocket::checkResult(int status, int &retry)
 
   case SSL_ERROR_WANT_READ:
     setReadable(true);
+    // App data may need writable too (SSL_read → WANT_WRITE). During handshake, avoid
+    // writable on WANT_ACCEPT paths — writable-only accept jobs spin on connected TCP.
+    if (m_secureReady) {
+      setWritable(true);
+    }
     retry++;
     LOG_VERBOSE("want to read, error=%d, attempt=%d", errorCode, retry);
     break;
@@ -600,6 +604,9 @@ void SecureSocket::checkResult(int status, int &retry)
     // SSL_write() bypasses writeSocket(), so reset the poll hint ourselves.
     ARCH->resetPollWriteOnSocket(getSocket());
     setWritable(true);
+    if (m_secureReady) {
+      setReadable(true);
+    }
     retry++;
     LOG_VERBOSE("want to write, error=%d, attempt=%d", errorCode, retry);
     break;
@@ -694,6 +701,10 @@ ISocketMultiplexerJob *SecureSocket::serviceConnect(ISocketMultiplexerJob *const
     return newJob();
   }
 
+  if (!isReadable() && !isWritable()) {
+    setWritable(true);
+  }
+
   return new TSocketMultiplexerMethodJob<SecureSocket>(
       this, &SecureSocket::serviceConnect, getSocket(), isReadable(), isWritable()
   );
@@ -731,6 +742,10 @@ ISocketMultiplexerJob *SecureSocket::serviceAccept(ISocketMultiplexerJob *const,
   static thread_local unsigned acceptYield;
   if (++acceptYield % 32u == 0u) {
     Arch::sleep(s_retryDelay);
+  }
+
+  if (!isReadable() && !isWritable()) {
+    setReadable(true);
   }
 
   return new TSocketMultiplexerMethodJob<SecureSocket>(
