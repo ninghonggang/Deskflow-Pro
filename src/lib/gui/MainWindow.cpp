@@ -1576,9 +1576,6 @@ bool MainWindow::maybeHideToTray()
   Settings::setValue(Settings::Gui::WindowGeometry, geometry());
   qDebug() << "hiding to tray";
   hide();
-#ifdef Q_OS_MACOS
-  macOSNativeHide();
-#endif
   return true;
 }
 
