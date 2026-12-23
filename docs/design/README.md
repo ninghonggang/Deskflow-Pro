@@ -26,6 +26,10 @@
 | [../dev/CURSOR_HANDOVER_ARCH_FIX.md](../dev/CURSOR_HANDOVER_ARCH_FIX.md) | Cursor 交接执行单（WP-0..WP-6） | 2026-12-18（已被 2026-12-22 整改取代） |
 | [../architecture/ARCH_RECTIFY_2026-12-22.md](../architecture/ARCH_RECTIFY_2026-12-22.md) | 架构整改总纲：问题分析 / 目标架构（无中间态）/ Phase 0–4 / 产品级验收闸门 | **2026-12-22 · 执行中** |
 | [../dev/CURSOR_PROMPT_ARCH_RECTIFY_2026-12-22.md](../dev/CURSOR_PROMPT_ARCH_RECTIFY_2026-12-22.md) | Cursor 整改提示词（可直接粘贴） | 2026-12-22 |
+| [../dev/CURSOR_PROMPT_TLS_FIX_2026-12-23.md](../dev/CURSOR_PROMPT_TLS_FIX_2026-12-23.md) | Cursor 止血修复提示词：TLS 握手自旋导致双机链路全断 | 2026-12-23 |
+| [../dev/CURSOR_PROMPT_HELLO_GUI_DOCK_2026-12-23.md](../dev/CURSOR_PROMPT_HELLO_GUI_DOCK_2026-12-23.md) | Cursor 第二轮修复提示词：Barrier hello 断流 / GUI 转圈 / Dock 不可见 | **2026-12-23 · 止血优先** |
+| [../dev/CURSOR_PROMPT_REVIEW_SKILL_ALIGN_2026-12-23.md](../dev/CURSOR_PROMPT_REVIEW_SKILL_ALIGN_2026-12-23.md) | Cursor 只读复核提示词：按更新后的 skill/技术 guard 复核架构与三个止血 commit | 2026-12-23 |
+| [../dev/CURSOR_PROMPT_GUI_DNS_BLOCK_2026-12-23.md](../dev/CURSOR_PROMPT_GUI_DNS_BLOCK_2026-12-23.md) | Cursor 修复提示词：Mac GUI 主线程同步 DNS/mDNS 反查卡死（beachball） | **2026-12-23 · 根因已定位** |
 
 ## 行为真源（非 redesign）
 

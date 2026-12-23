@@ -18,6 +18,7 @@
 
 #include "VersionChecker.h"
 #include "usecases/ProConnectionPanelUseCase.h"
+#include "usecases/MeshPeerRediscoveryUseCase.h"
 #include "config/ServerConfig.h"
 #include "gui/core/CoreProcess.h"
 #include "gui/core/MeshOutboundProcess.h"
@@ -186,6 +187,7 @@ private:
   ServerConfig m_serverConfig;
   deskflow::gui::CoreProcess m_coreProcess;
   deskflow::gui::MeshOutboundProcess m_meshOutbound;
+  deskflow::gui::usecases::MeshPeerRediscoveryUseCase m_meshPeerRediscovery;
   QSet<QString> m_ignoredClients;
   bool m_newClientPromptShowing = false;
   bool m_serverConfigDialogVisible = false;

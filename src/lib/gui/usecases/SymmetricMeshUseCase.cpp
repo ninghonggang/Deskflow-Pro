@@ -209,7 +209,8 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
 }
 
 void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &primaryCore,
-                                                deskflow::gui::MeshOutboundProcess &outbound)
+                                                deskflow::gui::MeshOutboundProcess &outbound,
+                                                MeshPeerRediscoveryUseCase *peerRediscovery)
 {
   if (!isEnabled()) {
     stopOutbound(outbound);
@@ -223,7 +224,10 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
 
   const auto lastPeerHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
   if (lastPeerHost.isEmpty()) {
-    MeshPeerRediscoveryUseCase::refreshPeerHostFromDiscovery();
+    if (peerRediscovery != nullptr) {
+      peerRediscovery->requestRefresh();
+    }
+    return;
   }
 
   const auto plan = currentPlan();
@@ -287,7 +291,8 @@ void SymmetricMeshUseCase::invalidateOutboundLaunchCache()
   s_lastOutboundPeerHost.clear();
 }
 
-void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore, MeshOutboundProcess &outbound)
+void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore, MeshOutboundProcess &outbound,
+                                                 MeshPeerRediscoveryUseCase *peerRediscovery)
 {
   if (!isEnabled() || primaryCore.mode() != Settings::CoreMode::Server || !primaryCore.isStarted() ||
       !primaryCore.isDesktopCoreProcessAlive()) {
@@ -302,7 +307,7 @@ void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore, MeshO
   }
   invalidateOutboundLaunchCache();
   qInfo("mesh outbound: ensure running (core state=%d)", static_cast<int>(primaryCore.processState()));
-  startOutboundIfNeeded(primaryCore, outbound);
+  startOutboundIfNeeded(primaryCore, outbound, peerRediscovery);
 }
 
 } // namespace deskflow::gui::usecases

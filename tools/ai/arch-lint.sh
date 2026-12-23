@@ -100,6 +100,16 @@ if [[ ${#unlisted[@]} -gt 0 ]]; then
   fi
 fi
 
+# 3) GUI thread must not call blocking QHostInfo::fromName (DNS/mDNS stalls beachball)
+gui_fromname_hits=$(
+  grep -rn 'QHostInfo::fromName' src/lib/gui --include='*.cpp' --include='*.h' --include='*.mm' || true
+)
+if [[ -n "$gui_fromname_hits" ]]; then
+  echo "[FAIL] QHostInfo::fromName in src/lib/gui (use worker + common/adapters/MeshPeerDiscoveryDnsResolve):"
+  echo "$gui_fromname_hits"
+  fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then
   exit 1
 fi

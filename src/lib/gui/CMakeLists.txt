@@ -144,6 +144,8 @@ add_library(${target} STATIC
   layout/ServerConfigLayoutCompiler.h
   usecases/LayoutSyncUseCase.cpp
   usecases/LayoutSyncUseCase.h
+  usecases/MeshPeerDiscoveryHints.cpp
+  usecases/MeshPeerDiscoveryHints.h
   usecases/MeshPeerRediscoveryUseCase.cpp
   usecases/MeshPeerRediscoveryUseCase.h
   pairing/IPairingStrategy.h
@@ -171,4 +173,5 @@ target_link_libraries(${target}
     Qt6::Widgets
   PRIVATE
     app
+    Qt6::Concurrent
 )

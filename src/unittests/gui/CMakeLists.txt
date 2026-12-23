@@ -11,3 +11,10 @@ create_test(
   SOURCE LoggerTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/gui"
 )
+
+create_test(
+  NAME MeshPeerDiscoveryHintsTests
+  DEPENDS gui
+  SOURCE MeshPeerDiscoveryHintsTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/gui"
+)

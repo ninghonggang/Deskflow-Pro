@@ -39,6 +39,8 @@ add_library(common STATIC
   adapters/QtLocalAddressProbe.h
   adapters/PeerReachabilityProbe.cpp
   adapters/PeerReachabilityProbe.h
+  adapters/MeshPeerDiscoveryDnsResolve.cpp
+  adapters/MeshPeerDiscoveryDnsResolve.h
   adapters/SettingsLayoutStore.cpp
   adapters/SettingsLayoutStore.h
   adapters/SettingsMeshGroupSource.cpp

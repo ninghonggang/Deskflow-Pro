@@ -17,6 +17,8 @@ class MeshOutboundProcess;
 
 namespace deskflow::gui::usecases {
 
+class MeshPeerRediscoveryUseCase;
+
 class SymmetricMeshUseCase
 {
 public:
@@ -28,13 +30,15 @@ public:
   static void applyPrimaryServerMode(deskflow::gui::CoreProcess &coreProcess);
   /** Writes an isolated ini for the outbound client core instance. */
   [[nodiscard]] static QString writeOutboundClientSettings(const QString &peerHost);
-  static void startOutboundIfNeeded(deskflow::gui::CoreProcess &primaryCore, deskflow::gui::MeshOutboundProcess &outbound);
+  static void startOutboundIfNeeded(deskflow::gui::CoreProcess &primaryCore, deskflow::gui::MeshOutboundProcess &outbound,
+                                    MeshPeerRediscoveryUseCase *peerRediscovery = nullptr);
   static void stopOutbound(deskflow::gui::MeshOutboundProcess &outbound);
   /** After peer host changes, force outbound to restart on next startOutboundIfNeeded. */
   static void invalidateOutboundLaunchCache();
 
   //! Ensures outbound client process is running toward the planned peer (re-dial after drop).
-  static void ensureOutboundRunning(deskflow::gui::CoreProcess &primaryCore, deskflow::gui::MeshOutboundProcess &outbound);
+  static void ensureOutboundRunning(deskflow::gui::CoreProcess &primaryCore, deskflow::gui::MeshOutboundProcess &outbound,
+                                    MeshPeerRediscoveryUseCase *peerRediscovery = nullptr);
 };
 
 } // namespace deskflow::gui::usecases
