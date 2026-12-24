@@ -63,6 +63,7 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
 
   if (ownerChanged) {
     slot.fileOfferActive = false;
+    slot.fileOfferMeshOutboundRelay = false;
     slot.fileOfferDescriptor.clear();
     slot.fileOfferManifest = {};
     slot.fileOfferPaths.clear();

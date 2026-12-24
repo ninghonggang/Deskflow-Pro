@@ -63,6 +63,7 @@ struct ServerClipboardSlot {
   std::string &clipboardOwner;
   uint32_t &clipboardSeqNum;
   bool &fileOfferActive;
+  bool &fileOfferMeshOutboundRelay;
   std::string &fileOfferDescriptor;
   deskflow::filedrag::Manifest &fileOfferManifest;
   std::vector<std::string> &fileOfferPaths;
@@ -135,6 +136,7 @@ public:
 
   virtual void storeFileSender(BaseClientProxy *client, std::unique_ptr<deskflow::fileclip::Sender> sender) = 0;
   virtual void requestFileClipboardFetch(BaseClientProxy *owner, ClipboardID id, uint32_t seq) = 0;
+  virtual std::vector<std::string> fetchMeshOutboundRelayedFilePaths(ClipboardID id, uint32_t seq, int itemIndex) = 0;
   virtual void sendFileClipboardCancelToOwner(
       BaseClientProxy *owner, ClipboardID id, uint32_t seq, uint8_t reasonByte
   ) = 0;

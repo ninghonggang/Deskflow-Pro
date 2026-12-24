@@ -20,6 +20,7 @@ namespace {
 void clearFileOfferFields(ServerClipboardSlot &slot)
 {
   slot.fileOfferActive = false;
+  slot.fileOfferMeshOutboundRelay = false;
   slot.fileOfferDescriptor.clear();
   slot.fileOfferManifest = {};
   slot.fileOfferPaths.clear();
@@ -109,6 +110,7 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
   Clipboard::copy(&slot.clipboard, &clipboard);
   slot.clipboardData = data;
   slot.fileOfferActive = false;
+  slot.fileOfferMeshOutboundRelay = false;
   slot.fileOfferDescriptor.clear();
   slot.fileOfferManifest = {};
   slot.fileOfferPaths.clear();

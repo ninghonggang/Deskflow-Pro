@@ -44,6 +44,13 @@ private:
   void resetReceive();
   std::vector<std::string> fetchFilePathsFor(ClipboardID id, uint32_t seq, int itemIndex);
 
+public:
+  //! Paste-time fetch for mesh-outbound relay IPC (primary server core).
+  std::vector<std::string> meshPasteFetch(ClipboardID id, uint32_t seq, int itemIndex)
+  {
+    return fetchFilePathsFor(id, seq, itemIndex);
+  }
+
   //! Incoming transfer from the server to this computer (paste on this side).
   struct ReceiveState
   {

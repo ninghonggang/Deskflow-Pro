@@ -8,6 +8,8 @@
 #include "base/Log.h"
 #include "common/Constants.h"
 #include "deskflow/ipc/MeshOutboundIpc.h"
+#include "deskflow/ClipboardTypes.h"
+#include "deskflow/ipc/MeshOutboundFileRelay.h"
 
 #include <QLocalSocket>
 
@@ -29,6 +31,38 @@ void MeshOutboundIpcServer::processCommand(
     } else {
       writeToClientSocket(clientSocket, QStringLiteral("err"));
     }
+    return;
+  }
+  if (command == QStringLiteral("meshPrimaryPasteFetch")) {
+    if (parts.size() < 2) {
+      writeToClientSocket(clientSocket, QStringLiteral("err"));
+      return;
+    }
+    const QStringList fields = parts.at(1).split(QLatin1Char(','));
+    if (fields.size() < 3) {
+      writeToClientSocket(clientSocket, QStringLiteral("err"));
+      return;
+    }
+    bool okId = false;
+    bool okSeq = false;
+    bool okItem = false;
+    const int id = fields.at(0).toInt(&okId);
+    const uint32_t seq = fields.at(1).toUInt(&okSeq);
+    const int itemIndex = fields.at(2).toInt(&okItem);
+    if (!okId || !okSeq || !okItem || id < 0 || id >= static_cast<int>(kClipboardEnd)) {
+      writeToClientSocket(clientSocket, QStringLiteral("err"));
+      return;
+    }
+    const auto paths = ipcDispatchMeshOutboundPasteFetch(static_cast<ClipboardID>(id), seq, itemIndex);
+    if (paths.empty()) {
+      writeToClientSocket(clientSocket, QStringLiteral("paths="));
+      return;
+    }
+    QStringList encoded;
+    for (const auto &path : paths) {
+      encoded.append(QString::fromStdString(path));
+    }
+    writeToClientSocket(clientSocket, QStringLiteral("paths=%1").arg(encoded.join(QLatin1Char('\n'))));
     return;
   }
   LOG_WARN("mesh-out ipc: unknown command %s", command.toUtf8().constData());

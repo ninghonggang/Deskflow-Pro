@@ -25,6 +25,7 @@ ServerClipboardSlot ServerClipboardSlotStore::asMutableView(ServerClipboardSlotE
       entity.m_clipboardOwner,
       entity.m_clipboardSeqNum,
       entity.m_fileOffer.m_active,
+      entity.m_fileOffer.m_meshOutboundRelay,
       entity.m_fileOffer.m_descriptor,
       entity.m_fileOffer.m_manifest,
       entity.m_fileOffer.m_paths,

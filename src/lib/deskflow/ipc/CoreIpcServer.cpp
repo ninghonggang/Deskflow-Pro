@@ -7,8 +7,10 @@
 #include "CoreIpcServer.h"
 
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/ipc/MeshOutboundFileRelay.h"
 
 #include "base/Log.h"
+#include "deskflow/ClipboardTypes.h"
 #include "common/Constants.h"
 #include "deskflow/FileClipboard.h"
 
@@ -44,6 +46,30 @@ void CoreIpcServer::processCommand(QLocalSocket *clientSocket, const QString &co
     LOG_DEBUG("core ipc server got clipboard cancel request");
     writeToClientSocket(clientSocket, QStringLiteral("ok"));
     deskflow::fileclip::requestTransferCancel();
+    return;
+  }
+  if (command == QStringLiteral("meshRelayFileOffer")) {
+    if (parts.size() < 2) {
+      writeToClientSocket(clientSocket, QStringLiteral("err"));
+      return;
+    }
+  const QStringList fields = parts.at(1).split(QLatin1Char(','));
+    if (fields.size() < 4) {
+      writeToClientSocket(clientSocket, QStringLiteral("err"));
+      return;
+    }
+    bool okId = false;
+    bool okSeq = false;
+    const int id = fields.at(0).toInt(&okId);
+    const uint32_t seq = fields.at(1).toUInt(&okSeq);
+    if (!okId || !okSeq || id < 0 || id >= static_cast<int>(kClipboardEnd)) {
+      writeToClientSocket(clientSocket, QStringLiteral("err"));
+      return;
+    }
+    const std::string owner = fields.at(2).toStdString();
+    const std::string descriptor = decodeDescriptorFromIpc(fields.at(3));
+    writeToClientSocket(clientSocket, QStringLiteral("ok"));
+    ipcDispatchMeshRelayFileOffer(static_cast<ClipboardID>(id), seq, owner, descriptor);
     return;
   }
   if (command == QStringLiteral("meshOutboundPeer")) {

@@ -374,6 +374,11 @@ bool ServerApp::startServer()
   try {
     listener = openClientListener(m_config->getDeskflowAddress());
     m_server = openServer(*m_config, m_primaryClient);
+    ipcSetMeshRelayFileOfferHandler([this](ClipboardID id, uint32_t seq, const std::string &ownerScreen, const std::string &descriptor) {
+      if (m_server != nullptr) {
+        m_server->onMeshOutboundRelayedFileOffer(id, seq, ownerScreen, descriptor);
+      }
+    });
     listener->setServer(m_server);
     m_server->setListener(listener);
     m_listener = listener;

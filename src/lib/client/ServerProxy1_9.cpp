@@ -13,6 +13,7 @@
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/ipc/MeshOutboundFileRelay.h"
 #include "io/IStream.h"
 
 #include <QString>
@@ -123,6 +124,15 @@ bool ServerProxy1_9::recvFileOfferFromServer()
   m_offerId = id;
   m_offerSeq = seq;
   m_offerDescriptor = descriptor;
+
+  if (!client()->clipboardEnabled()) {
+    ipcNotifyMeshRelayFileOffer(id, seq, std::string{}, descriptor);
+    LOG_INFO(
+        "file offer: relayed server COFR to primary (id=%d seq=%u, %zu item(s)); mesh-outbound will fetch on paste",
+        static_cast<int>(id), seq, names.size()
+    );
+    return true;
+  }
 
   const bool ok = client()->setFilePromise(names, [this, id, seq](int itemIndex) {
     return fetchFilePathsFor(id, seq, itemIndex);

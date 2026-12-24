@@ -228,6 +228,9 @@ public:
 
   //! Protocol 1.9 file clipboard: a client advertises the files it owns (metadata only).
   void onFileClipboardOffer(BaseClientProxy *sender, ClipboardID id, uint32_t seq, const std::string &descriptor);
+  void onMeshOutboundRelayedFileOffer(
+      ClipboardID id, uint32_t seq, const std::string &ownerScreen, const std::string &descriptor
+  );
   //! A client pasted: stream the offered files to it (when the primary owns them).
   void onFileClipboardFetch(BaseClientProxy *client, ClipboardID id, uint32_t seq);
   void onFileClipboardChunk(

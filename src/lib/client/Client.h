@@ -168,6 +168,11 @@ public:
   }
   size_t getMaximumClipboardReceiveSizeBytes() const;
 
+  bool clipboardEnabled() const
+  {
+    return m_enableClipboard;
+  }
+
   //! True when the server understands lazy file clipboard offers (protocol 1.9).
   bool serverSupportsFileClipboard() const
   {

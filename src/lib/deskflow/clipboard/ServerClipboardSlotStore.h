@@ -21,6 +21,8 @@ namespace deskflow::clipboard {
 //! Metadata of a file clipboard offer (protocol 1.9): no file contents.
 struct ClipboardFileOffer {
   bool m_active = false;
+  //! Offer arrived on mesh-outbound TLS; fetch must use that core, not inbound client proxy.
+  bool m_meshOutboundRelay = false;
   std::string m_descriptor;
   deskflow::filedrag::Manifest m_manifest;
   std::vector<std::string> m_paths;

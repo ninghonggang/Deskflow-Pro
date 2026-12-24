@@ -2671,6 +2671,22 @@ void Server::onFileClipboardOffer(BaseClientProxy *sender, ClipboardID id, uint3
   m_clipboardOrchestrator.onFileClipboardOffer(sender, id, seq, descriptor);
 }
 
+void Server::onMeshOutboundRelayedFileOffer(
+    ClipboardID id, uint32_t seq, const std::string &ownerScreen, const std::string &descriptor
+)
+{
+  std::string owner = ownerScreen;
+  if (owner.empty()) {
+    for (const auto &[name, client] : m_clients) {
+      if (client != m_primaryClient) {
+        owner = name;
+        break;
+      }
+    }
+  }
+  m_clipboardOrchestrator.adoptMeshOutboundRelayedFileOffer(owner, id, seq, descriptor);
+}
+
 void Server::onFileClipboardFetch(BaseClientProxy *client, ClipboardID id, uint32_t seq)
 {
   m_clipboardOrchestrator.onFileClipboardFetch(client, id, seq);

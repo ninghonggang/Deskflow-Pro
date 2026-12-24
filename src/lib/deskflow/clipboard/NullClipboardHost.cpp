@@ -20,6 +20,7 @@ ServerClipboardSlot NullClipboardHost::clipboardSlot(ClipboardID /*id*/)
       m_dummyString,
       m_dummySeq,
       m_dummyActive,
+      m_dummyMeshRelay,
       m_dummyString,
       m_dummyManifest,
       m_dummyPaths,

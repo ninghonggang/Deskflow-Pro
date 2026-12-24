@@ -72,6 +72,7 @@ public:
 
   void storeFileSender(BaseClientProxy *client, std::unique_ptr<deskflow::fileclip::Sender> sender) override;
   void requestFileClipboardFetch(BaseClientProxy *owner, ClipboardID id, uint32_t seq) override;
+  std::vector<std::string> fetchMeshOutboundRelayedFilePaths(ClipboardID id, uint32_t seq, int itemIndex) override;
   void sendFileClipboardCancelToOwner(
       BaseClientProxy *owner, ClipboardID id, uint32_t seq, uint8_t reasonByte
   ) override;

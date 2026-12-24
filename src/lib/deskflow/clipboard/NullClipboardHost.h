@@ -74,6 +74,7 @@ public:
 
   void storeFileSender(BaseClientProxy *, std::unique_ptr<deskflow::fileclip::Sender> sender) override;
   void requestFileClipboardFetch(BaseClientProxy *, ClipboardID, uint32_t) override {}
+  std::vector<std::string> fetchMeshOutboundRelayedFilePaths(ClipboardID, uint32_t, int) override { return {}; }
   void sendFileClipboardCancelToOwner(BaseClientProxy *, ClipboardID, uint32_t, uint8_t) override {}
 
   bool primaryGetClipboard(ClipboardID, Clipboard *) override { return false; }
@@ -91,6 +92,7 @@ private:
   std::string m_dummyString;
   uint32_t m_dummySeq = 0;
   bool m_dummyActive = false;
+  bool m_dummyMeshRelay = false;
   deskflow::filedrag::Manifest m_dummyManifest;
   std::vector<std::string> m_dummyPaths;
   std::vector<std::string> m_dummyNames;

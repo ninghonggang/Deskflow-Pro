@@ -15,6 +15,7 @@
 #include "client/ServerProxy1_7.h"
 #include "client/ServerProxy1_8.h"
 #include "client/ServerProxy1_9.h"
+#include "deskflow/ipc/MeshOutboundFileRelay.h"
 #include "common/NetworkProtocol.h"
 #include "common/Settings.h"
 #include "deskflow/Clipboard.h"
@@ -604,6 +605,12 @@ bool Client::setupComputer(int16_t protocolMinor)
     break;
   case 9:
     m_server = new ServerProxy1_9(this, m_stream, m_events);
+    ipcSetMeshOutboundFilePasteFetchHandler(
+        [this](ClipboardID id, uint32_t seq, int itemIndex) -> std::vector<std::string> {
+          auto *proxy = dynamic_cast<ServerProxy1_9 *>(m_server);
+          return proxy != nullptr ? proxy->meshPasteFetch(id, seq, itemIndex) : std::vector<std::string>{};
+        }
+    );
     break;
   default:
     break;

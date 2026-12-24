@@ -20,6 +20,8 @@
 namespace {
 
 std::atomic<bool> g_meshOutboundPeerConnected{false};
+MeshRelayFileOfferHandler g_meshRelayFileOfferHandler;
+QMutex g_meshRelayHandlerMutex;
 
 struct ProgressThrottle
 {
@@ -99,4 +101,20 @@ void ipcSendMeshAuthorityLayout(quint64 revision, const QString &layoutJson)
   ipcSendToClient(
       QStringLiteral("meshAuthorityLayout"), QStringLiteral("%1|%2").arg(revision).arg(layoutJson)
   );
+}
+
+void ipcSetMeshRelayFileOfferHandler(MeshRelayFileOfferHandler handler)
+{
+  QMutexLocker lock(&g_meshRelayHandlerMutex);
+  g_meshRelayFileOfferHandler = std::move(handler);
+}
+
+void ipcDispatchMeshRelayFileOffer(ClipboardID id, uint32_t seq, const std::string &ownerScreen, const std::string &descriptor)
+{
+  QMutexLocker lock(&g_meshRelayHandlerMutex);
+  if (g_meshRelayFileOfferHandler) {
+    g_meshRelayFileOfferHandler(id, seq, ownerScreen, descriptor);
+  } else {
+    LOG_WARN("mesh file relay: no primary server handler for relayed file offer");
+  }
 }

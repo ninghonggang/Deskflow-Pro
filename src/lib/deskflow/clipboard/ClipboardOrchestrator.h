@@ -60,6 +60,9 @@ public:
   void handleFileFetchRequest(const Event &event);
 
   void onFileClipboardOffer(BaseClientProxy *sender, ClipboardID id, uint32_t seq, const std::string &descriptor);
+  void adoptMeshOutboundRelayedFileOffer(
+      const std::string &ownerScreen, ClipboardID id, uint32_t seq, const std::string &descriptor
+  );
   void onFileClipboardFetch(BaseClientProxy *client, ClipboardID id, uint32_t seq);
   void onFileClipboardChunk(
       BaseClientProxy *client, ClipboardID id, uint32_t seq, uint32_t entryIndex, uint64_t offset,

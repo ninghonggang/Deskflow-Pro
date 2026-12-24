@@ -13,6 +13,7 @@
 #include "deskflow/FileClipboard.h"
 #include "io/IStream.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/ipc/MeshOutboundFileRelay.h"
 #include "server/BaseClientProxy.h"
 #include "server/PrimaryClient.h"
 #include "server/Server.h"
@@ -291,6 +292,13 @@ void ServerClipboardHost::storeFileSender(BaseClientProxy *client, std::unique_p
 void ServerClipboardHost::requestFileClipboardFetch(BaseClientProxy *owner, ClipboardID id, uint32_t seq)
 {
   owner->sendFileClipboardFetch(id, seq);
+}
+
+std::vector<std::string> ServerClipboardHost::fetchMeshOutboundRelayedFilePaths(
+    ClipboardID id, uint32_t seq, int itemIndex
+)
+{
+  return ipcMeshOutboundFilePasteFetch(id, seq, itemIndex);
 }
 
 void ServerClipboardHost::sendFileClipboardCancelToOwner(

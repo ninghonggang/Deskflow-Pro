@@ -22,6 +22,7 @@ namespace {
 void clearFileOfferFields(ServerClipboardSlot &slot)
 {
   slot.fileOfferActive = false;
+  slot.fileOfferMeshOutboundRelay = false;
   slot.fileOfferDescriptor.clear();
   slot.fileOfferManifest = {};
   slot.fileOfferPaths.clear();
@@ -260,6 +261,23 @@ void ClipboardOrchestrator::handleFileFetchRequest(const Event &event)
     fail();
     return;
   }
+  if (slot.fileOfferMeshOutboundRelay) {
+    const std::vector<std::string> paths =
+        m_host.fetchMeshOutboundRelayedFilePaths(req->id, req->seq, req->itemIndex);
+    {
+      std::scoped_lock lock(state->mutex);
+      state->paths = paths;
+      state->finished = true;
+      state->ok = !paths.empty();
+      state->cv.notify_all();
+    }
+    if (paths.empty()) {
+      LOG_WARN("file clip: mesh-outbound relay paste fetch returned no paths");
+    } else {
+      LOG_INFO("file clip: received %zu path(s) via mesh-outbound relay", paths.size());
+    }
+    return;
+  }
   BaseClientProxy *owner = m_host.findClientByName(slot.clipboardOwner);
   if (owner == nullptr || owner == m_host.primaryClientProxy()) {
     fail();
@@ -360,6 +378,50 @@ void ClipboardOrchestrator::onFileClipboardOffer(
   LOG_INFO(
       "file offer: \"%s\" offered %u file(s), %llu byte(s) in %zu item(s), seq=%u", m_host.clientName(sender).c_str(),
       manifest->fileCount(), static_cast<unsigned long long>(total), slot.fileOfferItemNames.size(), seq
+  );
+  m_host.scheduleSyncWhenMouseIdle();
+}
+
+void ClipboardOrchestrator::adoptMeshOutboundRelayedFileOffer(
+    const std::string &ownerScreen, ClipboardID id, uint32_t seq, const std::string &descriptor
+)
+{
+  if (!m_host.clipboardEnabled() || m_host.maximumClipboardSizeKb() == 0 || id >= kClipboardEnd) {
+    return;
+  }
+  const auto manifest = deskflow::fileclip::decodeDescriptor(descriptor);
+  if (!manifest || manifest->entries.empty()) {
+    LOG_WARN("file offer: invalid mesh-relay descriptor id=%d seq=%u", static_cast<int>(id), seq);
+    return;
+  }
+  const uint64_t total = manifest->totalSize();
+  const uint64_t limit = static_cast<uint64_t>(m_host.maximumClipboardSizeKb()) * 1024;
+  if (total > limit) {
+    LOG_WARN(
+        "file offer: refused mesh-relay id=%d seq=%u (%llu > %llu bytes)", static_cast<int>(id), seq,
+        static_cast<unsigned long long>(total), static_cast<unsigned long long>(limit)
+    );
+    return;
+  }
+
+  ServerClipboardSlot slot = m_host.clipboardSlot(id);
+  const std::string owner = ownerScreen.empty() ? std::string("mesh-peer") : ownerScreen;
+
+  slot.clipboardOwner = owner;
+  slot.clipboardSeqNum = seq;
+  slot.fileOfferActive = true;
+  slot.fileOfferMeshOutboundRelay = true;
+  slot.fileOfferDescriptor = descriptor;
+  slot.fileOfferManifest = *manifest;
+  slot.fileOfferPaths.clear();
+  slot.fileOfferItemNames = topLevelItemNames(*manifest);
+  slot.clipboardData = descriptor;
+  slot.fileOfferSentTo = nullptr;
+  slot.fileOfferSentSeq = 0;
+
+  LOG_INFO(
+      "file offer: mesh-outbound relay adopted \"%s\" id=%d seq=%u (%u file(s), %llu bytes)", owner.c_str(),
+      static_cast<int>(id), seq, manifest->fileCount(), static_cast<unsigned long long>(total)
   );
   m_host.scheduleSyncWhenMouseIdle();
 }
