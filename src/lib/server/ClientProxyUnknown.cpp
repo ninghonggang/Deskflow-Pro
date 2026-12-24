@@ -64,6 +64,39 @@ void ClientProxyUnknown::scheduleBarrierHello()
       return;
     }
     sendBarrierHello();
+    scheduleHandshakeOutputFlush();
+  });
+}
+
+void ClientProxyUnknown::scheduleHandshakeOutputFlush()
+{
+  if (m_stream == nullptr) {
+    return;
+  }
+  EventQueueTimer *timer = m_events->newOneShotTimer(0.0, nullptr);
+  m_events->addHandler(EventTypes::Timer, timer, [this, timer](const auto &) {
+    m_events->removeHandler(EventTypes::Timer, timer);
+    m_events->deleteTimer(timer);
+    if (m_stream == nullptr) {
+      return;
+    }
+    m_stream->flush();
+    if (m_stream->isReady()) {
+      m_events->addEvent(Event(EventTypes::StreamInputReady, m_stream->getEventTarget()));
+    }
+  });
+}
+
+void ClientProxyUnknown::scheduleScreenCatalogRetry()
+{
+  EventQueueTimer *timer = m_events->newOneShotTimer(0.0, nullptr);
+  m_events->addHandler(EventTypes::Timer, timer, [this, timer](const auto &) {
+    m_events->removeHandler(EventTypes::Timer, timer);
+    m_events->deleteTimer(timer);
+    if (m_stream == nullptr || !m_awaitingScreenCatalog) {
+      return;
+    }
+    handleData();
   });
 }
 
@@ -291,6 +324,9 @@ void ClientProxyUnknown::handleData()
       m_pendingClientName = name;
       m_pendingMajor = major;
       m_pendingMinor = minor;
+      // Peer may send no screen catalog (empty local identity). Re-enter consume with retry
+      // so Barrier19 completes without blocking on StreamInputReady that never arrives.
+      scheduleScreenCatalogRetry();
       return;
     }
     const auto meshHostStableId = handshake.lastResult().meshHostStableId.toStdString();

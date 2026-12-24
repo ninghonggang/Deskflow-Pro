@@ -53,6 +53,8 @@ private:
   void sendFailure();
   void sendBarrierHello();
   void scheduleBarrierHello();
+  void scheduleHandshakeOutputFlush();
+  void scheduleScreenCatalogRetry();
   void addStreamHandlers();
   void addProxyHandlers();
   void removeHandlers();
