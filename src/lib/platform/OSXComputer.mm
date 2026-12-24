@@ -949,11 +949,6 @@ void OSXComputer::clearFilePromise()
   }
 }
 
-bool OSXComputer::fileClipboardPromiseActive() const
-{
-  return m_fileClipAdapter != nullptr && m_fileClipAdapter->hasPendingPasteOffer();
-}
-
 void OSXComputer::startClipboardPoll()
 {
   if (m_clipboardTimer != nullptr) {

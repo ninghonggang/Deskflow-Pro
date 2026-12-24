@@ -45,6 +45,8 @@ public:
 
   void clearFilePromise() override;
 
+  bool promiseActive() const override;
+
   void markOwnPasteboardWriteCompleted();
 
   //! Called from clipboard poll before ClipboardGrabbed. Returns false to stop processing this poll.

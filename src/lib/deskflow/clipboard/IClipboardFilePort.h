@@ -36,6 +36,9 @@ public:
   ) = 0;
 
   virtual void clearFilePromise() = 0;
+
+  //! True while a lazy file promise is installed and must not steal server ownership via grab.
+  virtual bool promiseActive() const = 0;
 };
 
 } // namespace deskflow::clipboard

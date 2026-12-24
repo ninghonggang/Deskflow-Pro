@@ -168,12 +168,13 @@ for role_header in \
   fi
 done
 
-if grep -qE 'fileClipboardPromiseActive\(\)[^{]*\{[[:space:]]*return' src/lib/platform/*.h 2>/dev/null; then
-  :
+if grep -qE 'virtual bool fileClipboardPromiseActive\(\)' src/lib/deskflow/IPlatformComputer.h 2>/dev/null; then
+  echo "[FAIL] IPlatformComputer must not declare fileClipboardPromiseActive (use IClipboardFilePort::promiseActive)"
+  fail=1
 fi
-if grep -rn 'fileClipboardPromiseActive()' src/lib --include='*.h' | grep -v pure | grep -q 'return false'; then
-  echo "[WARN] fileClipboardPromiseActive() may still have default body (Phase 1.4)"
-  warn=1
+if ! grep -qE 'virtual bool promiseActive\(\) const = 0' src/lib/deskflow/clipboard/IClipboardFilePort.h 2>/dev/null; then
+  echo "[FAIL] IClipboardFilePort::promiseActive must be pure virtual"
+  fail=1
 fi
 
 if [[ $fail -ne 0 ]]; then

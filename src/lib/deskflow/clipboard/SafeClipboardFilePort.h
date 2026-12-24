@@ -30,6 +30,8 @@ public:
 
   void clearFilePromise() override;
 
+  bool promiseActive() const override;
+
 private:
   std::unique_ptr<IClipboardFilePort> m_inner;
 };

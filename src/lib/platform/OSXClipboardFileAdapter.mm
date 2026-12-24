@@ -148,6 +148,11 @@ bool OSXClipboardFileAdapter::advancePollPhase(int64_t changeCount)
   return true;
 }
 
+bool OSXClipboardFileAdapter::promiseActive() const
+{
+  return hasPendingPasteOffer();
+}
+
 bool OSXClipboardFileAdapter::hasPendingPasteOffer() const
 {
   return m_promiseContext != nullptr && m_promiseContext->provider != nullptr;

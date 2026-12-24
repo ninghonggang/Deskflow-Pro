@@ -77,17 +77,35 @@ CapabilitySet PlatformClipboardModuleRegistry::activeCapabilities() const
   return module->advertisedCapabilities();
 }
 
+static bool hostExpectsNativeClipboardFileModule()
+{
+#if defined(__APPLE__)
+  return true;
+#elif defined(_WIN32)
+  return true;
+#else
+  return false;
+#endif
+}
+
 std::unique_ptr<IClipboardFilePort> PlatformClipboardModuleRegistry::createFilePort(IPlatformComputer *computer) const
 {
   ensureBuiltinModulesRegistered();
   const auto *module = selectModule();
   if (module == nullptr) {
-    LOG_WARN("clipboard module: no modules registered, using implicit null port");
+    LOG_ERR("clipboard module: no modules registered");
     return std::make_unique<NullClipboardFilePort>();
+  }
+  if (hostExpectsNativeClipboardFileModule() && module->isFallback()) {
+    LOG_ERR("clipboard module: host OS requires native file port but only fallback module %s is active", module->moduleId());
   }
   auto port = module->createFilePort(computer);
   if (port == nullptr) {
-    LOG_WARN("clipboard module: module %s returned null port", module->moduleId());
+    if (module->isFallback()) {
+      LOG_WARN("clipboard module: fallback module %s returned null port", module->moduleId());
+    } else {
+      LOG_ERR("clipboard module: module %s returned null port", module->moduleId());
+    }
     return std::make_unique<NullClipboardFilePort>();
   }
   return port;

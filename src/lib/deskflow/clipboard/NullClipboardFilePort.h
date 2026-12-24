@@ -31,6 +31,11 @@ public:
   void clearFilePromise() override
   {
   }
+
+  bool promiseActive() const override
+  {
+    return false;
+  }
 };
 
 } // namespace deskflow::clipboard

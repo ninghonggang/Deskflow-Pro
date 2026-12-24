@@ -25,10 +25,10 @@ CapabilitySet SafeClipboardFilePort::capabilities() const
   try {
     return m_inner->capabilities();
   } catch (const std::exception &e) {
-    LOG_WARN("clipboard file port: capabilities() threw: %s", e.what());
+    LOG_ERR("clipboard file port: capabilities() threw: %s", e.what());
     return 0;
   } catch (...) {
-    LOG_WARN("clipboard file port: capabilities() threw unknown exception");
+    LOG_ERR("clipboard file port: capabilities() threw unknown exception");
     return 0;
   }
 }
@@ -38,7 +38,7 @@ bool SafeClipboardFilePort::supports() const
   try {
     return m_inner->supports();
   } catch (const std::exception &e) {
-    LOG_WARN("clipboard file port: supports() threw: %s", e.what());
+    LOG_ERR("clipboard file port: supports() threw: %s", e.what());
     return false;
   } catch (...) {
     LOG_WARN("clipboard file port: supports() threw unknown exception");
@@ -55,7 +55,7 @@ bool SafeClipboardFilePort::getFilePaths(ClipboardID id, std::vector<std::string
     paths.clear();
     return m_inner->getFilePaths(id, paths);
   } catch (const std::exception &e) {
-    LOG_WARN("clipboard file port: getFilePaths threw: %s", e.what());
+    LOG_ERR("clipboard file port: getFilePaths threw: %s", e.what());
     paths.clear();
     return false;
   } catch (...) {
@@ -76,7 +76,7 @@ bool SafeClipboardFilePort::setFilePromise(
     }
     return m_inner->setFilePromise(itemNames, std::move(provider));
   } catch (const std::exception &e) {
-    LOG_WARN("clipboard file port: setFilePromise threw: %s", e.what());
+    LOG_ERR("clipboard file port: setFilePromise threw: %s", e.what());
     return false;
   } catch (...) {
     LOG_WARN("clipboard file port: setFilePromise threw unknown exception");
@@ -89,9 +89,22 @@ void SafeClipboardFilePort::clearFilePromise()
   try {
     m_inner->clearFilePromise();
   } catch (const std::exception &e) {
-    LOG_WARN("clipboard file port: clearFilePromise threw: %s", e.what());
+    LOG_ERR("clipboard file port: clearFilePromise threw: %s", e.what());
   } catch (...) {
     LOG_WARN("clipboard file port: clearFilePromise threw unknown exception");
+  }
+}
+
+bool SafeClipboardFilePort::promiseActive() const
+{
+  try {
+    return m_inner->promiseActive();
+  } catch (const std::exception &e) {
+    LOG_ERR("clipboard file port: promiseActive threw: %s", e.what());
+    return false;
+  } catch (...) {
+    LOG_ERR("clipboard file port: promiseActive threw unknown exception");
+    return false;
   }
 }
 

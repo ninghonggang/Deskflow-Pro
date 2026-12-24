@@ -283,7 +283,7 @@ bool Computer::fileClipPortSupportsPromise() const
 
 bool Computer::fileClipboardPromiseActive() const
 {
-  return m_computer->fileClipboardPromiseActive();
+  return m_fileClipPort != nullptr && m_fileClipPort->promiseActive();
 }
 
 void Computer::screensaver(bool) const

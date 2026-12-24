@@ -38,6 +38,11 @@ public:
   void clearFilePromise() override
   {
   }
+
+  bool promiseActive() const override
+  {
+    return false;
+  }
 };
 
 class ThrowingSetFilePort final : public IClipboardFilePort
@@ -61,6 +66,11 @@ public:
 
   void clearFilePromise() override
   {
+  }
+
+  bool promiseActive() const override
+  {
+    return false;
   }
 };
 
@@ -87,6 +97,11 @@ public:
   {
     throw std::runtime_error("boom-clear");
   }
+
+  bool promiseActive() const override
+  {
+    return false;
+  }
 };
 
 } // namespace deskflow::clipboard
@@ -99,6 +114,20 @@ private Q_SLOTS:
   void initTestCase()
   {
     m_log.setFilter(LogLevel::Level::Error);
+  }
+
+  void hostSelectsNativeModuleNotFallback()
+  {
+    deskflow::clipboard::registerBuiltinClipboardModules();
+    const auto &registry = deskflow::clipboard::PlatformClipboardModuleRegistry::instance();
+    const auto *module = registry.activeModule();
+#if defined(__APPLE__) || defined(WIN32)
+    QVERIFY(module != nullptr);
+    QVERIFY(!module->isFallback());
+    QVERIFY(module->matchesHostPlatform());
+    QVERIFY(registry.activeCapabilities() != 0);
+#endif
+    Q_UNUSED(module);
   }
 
   void builtinModulesRegisterAndSelect()

@@ -99,7 +99,6 @@ public:
       const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
   ) override;
   void clearFilePromise() override;
-  bool fileClipboardPromiseActive() const override;
   void markOwnPasteboardWriteCompleted();
   void checkClipboards() override;
   void openScreensaver(bool notify) override;

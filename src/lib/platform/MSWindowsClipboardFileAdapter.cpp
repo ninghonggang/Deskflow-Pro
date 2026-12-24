@@ -36,6 +36,11 @@ void MSWindowsClipboardFileAdapter::clearFilePromise()
   }
 }
 
+bool MSWindowsClipboardFileAdapter::promiseActive() const
+{
+  return m_owner != nullptr && m_owner->fileClipPromiseActive();
+}
+
 std::unique_ptr<IClipboardFilePort> createMSWindowsClipboardFilePort(IPlatformComputer *computer)
 {
   auto *winComputer = dynamic_cast<MSWindowsComputer *>(computer);

@@ -35,6 +35,8 @@ public:
 
   void clearFilePromise() override;
 
+  bool promiseActive() const override;
+
 private:
   MSWindowsComputer *m_owner;
 };
