@@ -404,6 +404,15 @@ void Client::setOptions(const OptionsList &options)
     LOG_INFO("clipboard sharing is disabled because the server set the maximum clipboard size to 0");
   }
 
+  // D-01: mesh-outbound ini sets server/enableClipboard=false; server hello may still
+  // advertise sharing — local settings must win so COFR relays to the primary core.
+  if (!Settings::value(Settings::Server::EnableClipboard).toBool()) {
+    if (m_enableClipboard) {
+      LOG_INFO("clipboard grab/sync disabled by local settings (mesh outbound D-01)");
+    }
+    m_enableClipboard = false;
+  }
+
   m_computer->setOptions(options);
 }
 
