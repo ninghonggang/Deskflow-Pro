@@ -188,8 +188,15 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
   outbound.setValue(Settings::Client::AutoServerDiscovery, false);
   // D-01: mesh-outbound must not grab/sync local clipboard (primary server owns it).
   outbound.setValue(Settings::Server::EnableClipboard, false);
-  // Child core is started with QProcess; file logging hides the lines MeshOutboundProcess parses.
+#if defined(Q_OS_WIN)
+  // Win: merged QProcess stdout is often empty; core log file is the ops source of truth.
+  outbound.setValue(Settings::Log::ToFile, true);
+  outbound.setValue(Settings::Log::File, QDir::home().filePath(QStringLiteral("mesh-outbound-core.log")));
+  outbound.setValue(Settings::Log::Level, QStringLiteral("Info"));
+#else
+  // Mac: parse hello lines from QProcess for MeshOutboundProcess.
   outbound.setValue(Settings::Log::ToFile, false);
+#endif
   outbound.sync();
   syncMeshOutboundTlsFiles(path);
 

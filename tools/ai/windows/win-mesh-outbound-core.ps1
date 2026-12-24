@@ -9,7 +9,7 @@ if (-not (Test-Path $meshIni)) { throw "missing mesh ini" }
 $meshIniLaunch = ($meshIni -replace '\\', '/')
 Get-Process deskflow-core -ErrorAction SilentlyContinue | ForEach-Object {
   $cmd = (Get-CimInstance Win32_Process -Filter "ProcessId=$($_.Id)" -ErrorAction SilentlyContinue).CommandLine
-  if ($cmd -match '\bclient\b' -and $cmd -notmatch '\bserver\b') {
+  if ($cmd -match 'mesh-outbound-client\.ini') {
     Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
   }
 }

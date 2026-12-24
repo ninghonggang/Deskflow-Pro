@@ -248,6 +248,8 @@ private:
   void handleShapeChanged();
   void handleClipboardGrabbed(const Event &event);
   void handleHello();
+  /** Avoid TCPSocket::flush on the event thread (deadlocks TLS doWrite on Windows mesh outbound). */
+  void scheduleHandshakeOutputFlush();
   void handleSuspend();
   void handleResume();
   void sendClipboardThread(void *);

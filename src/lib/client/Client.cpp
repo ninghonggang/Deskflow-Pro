@@ -871,17 +871,28 @@ void Client::handleHello()
   if (helloBackMinor >= 9) {
     deskflow::mesh::wire::sendScreenCatalogIfConfigured(m_stream);
   }
-  m_stream->flush();
 
-  // now connected but waiting to complete handshake
   cleanupTimer();
+  scheduleHandshakeOutputFlush();
+}
 
-  // make sure we process any remaining messages later.  we won't
-  // receive another event for already pending messages so we fake
-  // one.
-  if (m_stream->isReady()) {
-    m_events->addEvent(Event(EventTypes::StreamInputReady, m_stream->getEventTarget()));
+void Client::scheduleHandshakeOutputFlush()
+{
+  if (m_stream == nullptr) {
+    return;
   }
+  EventQueueTimer *timer = m_events->newOneShotTimer(0.0, nullptr);
+  m_events->addHandler(EventTypes::Timer, timer, [this, timer](const auto &) {
+    m_events->removeHandler(EventTypes::Timer, timer);
+    m_events->deleteTimer(timer);
+    if (m_stream == nullptr) {
+      return;
+    }
+    m_stream->flush();
+    if (m_stream->isReady()) {
+      m_events->addEvent(Event(EventTypes::StreamInputReady, m_stream->getEventTarget()));
+    }
+  });
 }
 
 void Client::handleSuspend()
