@@ -22,9 +22,11 @@ bool MSWindowsClipboardFileAdapter::getFilePaths(ClipboardID id, std::vector<std
   return m_owner != nullptr && m_owner->fileClipGetPaths(id, paths);
 }
 
-bool MSWindowsClipboardFileAdapter::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
+bool MSWindowsClipboardFileAdapter::setFilePromise(
+    const std::vector<std::string> &itemNames, std::shared_ptr<IFilePromiseProvider> provider
+)
 {
-  return m_owner != nullptr && m_owner->fileClipSetPromise(itemNames, std::move(fetch));
+  return m_owner != nullptr && m_owner->fileClipSetPromise(itemNames, std::move(provider));
 }
 
 void MSWindowsClipboardFileAdapter::clearFilePromise()

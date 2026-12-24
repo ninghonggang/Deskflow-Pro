@@ -7,6 +7,7 @@
 #include "base/Log.h"
 #include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/IClipboardFilePort.h"
+#include "deskflow/clipboard/IFilePromiseProvider.h"
 #include "deskflow/clipboard/PlatformClipboardModuleRegistry.h"
 #include "deskflow/clipboard/SafeClipboardFilePort.h"
 
@@ -29,7 +30,7 @@ public:
     throw std::runtime_error("boom-get");
   }
 
-  bool setFilePromise(const std::vector<std::string> &, FilePromiseFetch) override
+  bool setFilePromise(const std::vector<std::string> &, std::shared_ptr<IFilePromiseProvider>) override
   {
     return true;
   }
@@ -53,7 +54,7 @@ public:
     return false;
   }
 
-  bool setFilePromise(const std::vector<std::string> &, FilePromiseFetch) override
+  bool setFilePromise(const std::vector<std::string> &, std::shared_ptr<IFilePromiseProvider>) override
   {
     throw std::runtime_error("boom-set");
   }
@@ -77,7 +78,7 @@ public:
     return false;
   }
 
-  bool setFilePromise(const std::vector<std::string> &, FilePromiseFetch) override
+  bool setFilePromise(const std::vector<std::string> &, std::shared_ptr<IFilePromiseProvider>) override
   {
     return true;
   }
@@ -130,7 +131,7 @@ private Q_SLOTS:
     auto safe = std::make_unique<deskflow::clipboard::SafeClipboardFilePort>(
         std::make_unique<deskflow::clipboard::ThrowingSetFilePort>()
     );
-    QVERIFY(!safe->setFilePromise({"x"}, [](int) { return std::vector<std::string>{}; }));
+    QVERIFY(!safe->setFilePromise({"x"}, nullptr));
   }
 
   void safePortCatchesThrowingClearFilePromise()

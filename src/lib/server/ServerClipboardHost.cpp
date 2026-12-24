@@ -277,8 +277,13 @@ void ServerClipboardHost::postFileFetchEvent(deskflow::clipboard::ClipboardFileF
   m_server.m_events->addEvent(Event(EventTypes::ServerFileFetchRequest, &m_server, request));
 }
 
+void ServerClipboardHost::postFileFetchComplete(deskflow::clipboard::ClipboardFileFetchCompleteData *data)
+{
+  m_server.m_events->addEvent(Event(EventTypes::ServerFileFetchComplete, &m_server, data));
+}
+
 bool ServerClipboardHost::setPrimaryFilePromise(
-    const std::vector<std::string> &names, std::function<std::vector<std::string>(int itemIndex)> provider
+    const std::vector<std::string> &names, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
 )
 {
   return m_server.m_primaryClient->setFilePromise(names, std::move(provider));

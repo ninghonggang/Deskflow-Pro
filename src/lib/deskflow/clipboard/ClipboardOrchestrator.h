@@ -9,6 +9,7 @@
 #include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/CapabilityRegistry.h"
 #include "deskflow/clipboard/IClipboardHost.h"
+#include "deskflow/clipboard/IFilePromiseProvider.h"
 
 #include <string>
 #include <vector>
@@ -58,6 +59,9 @@ public:
   bool syncClipboardFileOffer(ClipboardID id);
 
   void handleFileFetchRequest(const Event &event);
+  void handleFileFetchComplete(const Event &event);
+
+  void enqueuePrimaryFileFetch(ClipboardID id, uint32_t seq, int itemIndex, IFilePromiseProvider::FetchDone done);
 
   void onFileClipboardOffer(BaseClientProxy *sender, ClipboardID id, uint32_t seq, const std::string &descriptor);
   void adoptMeshOutboundRelayedFileOffer(

@@ -18,8 +18,13 @@
 
 #include <climits>
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
+
+namespace deskflow::clipboard {
+class IFilePromiseProvider;
+}
 
 class Event;
 class EventQueueTimer;
@@ -198,8 +203,9 @@ public:
   //! Absolute paths of the files currently on this computer's clipboard.
   bool getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const;
   //! Install/remove a lazy file offer from the server on this computer's clipboard.
-  using FilePromiseFetch = std::function<std::vector<std::string>(int)>;
-  bool setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch);
+  bool setFilePromise(
+      const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+  );
   void clearFilePromise();
 
   //@}

@@ -158,6 +158,9 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/ClipboardEagerLanes.cpp
   clipboard/ClipboardEagerLanes.h
   clipboard/ClipboardThreeWayContract.h
+  clipboard/FilePromiseSyncFetchAdapter.cpp
+  clipboard/FilePromiseSyncFetchAdapter.h
+  clipboard/IFilePromiseProvider.h
   clipboard/IClipboardImageSync.h
   pairing/DiscoveryGroupKeyValidator.cpp
   pairing/DiscoveryGroupKeyValidator.h

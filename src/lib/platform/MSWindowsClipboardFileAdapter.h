@@ -29,7 +29,9 @@ public:
 
   bool getFilePaths(ClipboardID id, std::vector<std::string> &paths) const override;
 
-  bool setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch) override;
+  bool setFilePromise(
+      const std::vector<std::string> &itemNames, std::shared_ptr<IFilePromiseProvider> provider
+  ) override;
 
   void clearFilePromise() override;
 

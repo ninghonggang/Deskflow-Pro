@@ -66,8 +66,9 @@ public:
   std::shared_ptr<deskflow::clipboard::ClipboardFileFetchState> primaryFetchState() override;
   void setPrimaryFetchState(std::shared_ptr<deskflow::clipboard::ClipboardFileFetchState> state) override;
   void postFileFetchEvent(deskflow::clipboard::ClipboardFileFetchEventData *request) override;
+  void postFileFetchComplete(deskflow::clipboard::ClipboardFileFetchCompleteData *data) override;
   bool setPrimaryFilePromise(
-      const std::vector<std::string> &names, std::function<std::vector<std::string>(int itemIndex)> provider
+      const std::vector<std::string> &names, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
   ) override;
 
   void storeFileSender(BaseClientProxy *client, std::unique_ptr<deskflow::fileclip::Sender> sender) override;

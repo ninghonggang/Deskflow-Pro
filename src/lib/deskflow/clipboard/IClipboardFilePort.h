@@ -8,8 +8,9 @@
 
 #include "deskflow/ClipboardTypes.h"
 #include "deskflow/clipboard/CapabilityFlags.h"
+#include "deskflow/clipboard/IFilePromiseProvider.h"
 
-#include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -19,8 +20,6 @@ namespace deskflow::clipboard {
 class IClipboardFilePort
 {
 public:
-  using FilePromiseFetch = std::function<std::vector<std::string>(int itemIndex)>;
-
   virtual ~IClipboardFilePort() = default;
 
   virtual CapabilitySet capabilities() const = 0;
@@ -32,7 +31,9 @@ public:
 
   virtual bool getFilePaths(ClipboardID id, std::vector<std::string> &paths) const = 0;
 
-  virtual bool setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch) = 0;
+  virtual bool setFilePromise(
+      const std::vector<std::string> &itemNames, std::shared_ptr<IFilePromiseProvider> provider
+  ) = 0;
 
   virtual void clearFilePromise() = 0;
 };

@@ -157,6 +157,10 @@ enum class EventTypes : uint32_t
   /** File clipboard (1.9): the paste callback asks the event thread to start a
       fetch. The data is a pointer to Server::FileFetchRequest. */
   ServerFileFetchRequest,
+  /** Completed async primary file fetch (mesh relay / deferred); data = ClipboardFileFetchCompleteData. */
+  ServerFileFetchComplete,
+  /** Client-side deferred sync fetch for IFilePromiseProvider adapter. */
+  ClipboardDeferredFileFetch,
 
   ServerAppReloadConfig,
   ServerAppForceReconnect,

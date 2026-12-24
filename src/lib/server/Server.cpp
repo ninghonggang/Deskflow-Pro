@@ -179,6 +179,9 @@ Server::Server(
   m_events->addHandler(EventTypes::ServerFileFetchRequest, this, [this](const auto &e) {
     m_clipboardOrchestrator.handleFileFetchRequest(e);
   });
+  m_events->addHandler(EventTypes::ServerFileFetchComplete, this, [this](const auto &e) {
+    m_clipboardOrchestrator.handleFileFetchComplete(e);
+  });
   m_events->addHandler(EventTypes::PrimaryComputerFakeInputBegin, m_inputFilter, [this](const auto &) {
     m_primaryClient->fakeInputBegin();
   });
@@ -2658,10 +2661,12 @@ void Server::failPrimaryReceive()
     m_primaryReceiver.reset();
   }
   if (m_primaryReceiveState) {
-    std::scoped_lock lock(m_primaryReceiveState->mutex);
+    if (m_primaryReceiveState->pendingDone) {
+      auto done = std::move(m_primaryReceiveState->pendingDone);
+      done(false, {});
+    }
     m_primaryReceiveState->finished = true;
     m_primaryReceiveState->ok = false;
-    m_primaryReceiveState->cv.notify_all();
   }
   m_primaryReceiveState.reset();
 }

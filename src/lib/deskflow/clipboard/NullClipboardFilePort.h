@@ -23,7 +23,7 @@ public:
     return false;
   }
 
-  bool setFilePromise(const std::vector<std::string> &, FilePromiseFetch) override
+  bool setFilePromise(const std::vector<std::string> &, std::shared_ptr<IFilePromiseProvider>) override
   {
     return false;
   }

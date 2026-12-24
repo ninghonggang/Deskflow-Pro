@@ -23,6 +23,8 @@
 #include "deskflow/ClientApp.h"
 #include "deskflow/Clipboard.h"
 #include "deskflow/clipboard/ClipboardLazyFileScope.h"
+#include "deskflow/FileClipboard.h"
+#include "base/Event.h"
 #include "deskflow/DisplayException.h"
 #include "deskflow/KeyMap.h"
 #include "deskflow/ipc/CoreIpc.h"
@@ -242,7 +244,7 @@ MSWindowsComputer::~MSWindowsComputer()
   }
   m_filePromiseActive = false;
   m_filePromiseRendering = false;
-  m_filePromiseFetch = nullptr;
+  m_filePromiseProvider = nullptr;
   stopPasteGestureWatch();
   if (m_isEnabled) {
     disable();
@@ -431,7 +433,7 @@ bool MSWindowsComputer::setClipboard(ClipboardID id, const IClipboard *src)
   // Writing the clipboard replaces any lazy file offer we installed.
   m_filePromiseActive = false;
   m_filePromiseRendering = false;
-  m_filePromiseFetch = nullptr;
+  m_filePromiseProvider = nullptr;
   stopPasteGestureWatch();
 
   MSWindowsClipboard dst(m_window);
@@ -594,12 +596,16 @@ bool MSWindowsComputer::fileClipGetPaths(ClipboardID id, std::vector<std::string
   return !paths.empty();
 }
 
-bool MSWindowsComputer::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
+bool MSWindowsComputer::setFilePromise(
+    const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+)
 {
-  return m_fileClipAdapter != nullptr && m_fileClipAdapter->setFilePromise(itemNames, std::move(fetch));
+  return m_fileClipAdapter != nullptr && m_fileClipAdapter->setFilePromise(itemNames, std::move(provider));
 }
 
-bool MSWindowsComputer::fileClipSetPromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
+bool MSWindowsComputer::fileClipSetPromise(
+    const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+)
 {
   (void)itemNames;
   if (!OpenClipboard(m_window)) {
@@ -614,7 +620,7 @@ bool MSWindowsComputer::fileClipSetPromise(const std::vector<std::string> &itemN
       "file promise: registered delayed CF_HDROP (ret=%p, available=%d, error=%lu)", delayed, available ? 1 : 0,
       GetLastError()
   );
-  m_filePromiseFetch = std::move(fetch);
+  m_filePromiseProvider = std::move(provider);
   m_filePromiseActive = true;
   m_filePromiseRendering = false;
   m_ownClipboard = true;
@@ -638,7 +644,7 @@ void MSWindowsComputer::fileClipClearPromise()
 {
   m_filePromiseActive = false;
   m_filePromiseRendering = false;
-  m_filePromiseFetch = nullptr;
+  m_filePromiseProvider = nullptr;
   stopPasteGestureWatch();
 }
 
@@ -676,7 +682,7 @@ void MSWindowsComputer::onRenderFormat(UINT format)
   if (format != CF_HDROP) {
     return;
   }
-  if (m_filePromiseActive && m_filePromiseFetch && !pasteGesturePending()) {
+  if (m_filePromiseActive && m_filePromiseProvider != nullptr && !pasteGesturePending()) {
     // A clipboard helper asked for the files, not the user. Windows keeps the
     // delayed format available when the owner does not render it, so the real
     // paste will ask again.
@@ -687,9 +693,25 @@ void MSWindowsComputer::onRenderFormat(UINT format)
     return;
   }
   std::vector<std::string> paths;
-  if (m_filePromiseActive && m_filePromiseFetch) {
+  if (m_filePromiseActive && m_filePromiseProvider != nullptr) {
     m_filePromiseRendering = true;
-    paths = m_filePromiseFetch(-1);
+    bool fetchDone = false;
+    m_filePromiseProvider->fetchAsync(-1, [&](bool ok, std::vector<std::string> fetched) {
+      if (ok) {
+        paths = std::move(fetched);
+      }
+      fetchDone = true;
+    });
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(deskflow::fileclip::kInactivityTimeoutSeconds);
+    while (!fetchDone && std::chrono::steady_clock::now() < deadline) {
+      Event event;
+      if (!m_events->getEvent(event, 0.05)) {
+        continue;
+      }
+    }
+    if (!fetchDone) {
+      LOG_WARN("file promise: timed out waiting for async file paths in WM_RENDERFORMAT");
+    }
     m_filePromiseRendering = false;
   }
   if (paths.empty()) {
@@ -704,7 +726,7 @@ void MSWindowsComputer::onRenderFormat(UINT format)
     }
   }
   m_filePromiseActive = false;
-  m_filePromiseFetch = nullptr;
+  m_filePromiseProvider = nullptr;
   stopPasteGestureWatch();
 }
 
@@ -1244,7 +1266,7 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
   case WM_DESTROYCLIPBOARD:
     m_filePromiseActive = false;
     m_filePromiseRendering = false;
-    m_filePromiseFetch = nullptr;
+    m_filePromiseProvider = nullptr;
     stopPasteGestureWatch();
     *result = 0;
     return true;
@@ -1675,7 +1697,7 @@ void MSWindowsComputer::onClipboardChange()
     // Another application replaced the clipboard: any lazy file offer is gone.
     m_filePromiseActive = false;
     m_filePromiseRendering = false;
-    m_filePromiseFetch = nullptr;
+    m_filePromiseProvider = nullptr;
     stopPasteGestureWatch();
     if (m_ownClipboard) {
       LOG_DEBUG("clipboard changed: lost ownership");

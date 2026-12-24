@@ -13,6 +13,7 @@
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/clipboard/FilePromiseSyncFetchAdapter.h"
 #include "deskflow/ipc/MeshOutboundFileRelay.h"
 #include "io/IStream.h"
 
@@ -134,9 +135,11 @@ bool ServerProxy1_9::recvFileOfferFromServer()
     return true;
   }
 
-  const bool ok = client()->setFilePromise(names, [this, id, seq](int itemIndex) {
-    return fetchFilePathsFor(id, seq, itemIndex);
-  });
+  const auto provider = deskflow::clipboard::filePromiseProviderOnEventThread(
+      events(), client()->getEventTarget(),
+      [this, id, seq](int itemIndex) { return fetchFilePathsFor(id, seq, itemIndex); }
+  );
+  const bool ok = client()->setFilePromise(names, provider);
   if (!ok) {
     LOG_WARN("file offer: this computer cannot install a lazy file clipboard promise");
   }

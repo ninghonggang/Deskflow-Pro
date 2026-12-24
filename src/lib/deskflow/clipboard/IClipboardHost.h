@@ -12,12 +12,12 @@
 #include "deskflow/IClipboard.h"
 #include "deskflow/platform/IPlatformEventPump.h"
 
+#include "deskflow/clipboard/IFilePromiseProvider.h"
+
 #include <QString>
 
 #include <chrono>
-#include <condition_variable>
 #include <functional>
-#include <chrono>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -39,13 +39,13 @@ class Sender;
 namespace deskflow::clipboard {
 
 struct ClipboardFileFetchState {
-  std::mutex mutex;
-  std::condition_variable cv;
   ClipboardID id = 0;
   uint32_t seq = 0;
+  int itemIndex = -1;
   bool finished = false;
   bool ok = false;
   std::vector<std::string> paths;
+  IFilePromiseProvider::FetchDone pendingDone;
   std::chrono::steady_clock::time_point lastActivity{std::chrono::steady_clock::now()};
 };
 
@@ -53,7 +53,13 @@ struct ClipboardFileFetchEventData {
   ClipboardID id = 0;
   uint32_t seq = 0;
   int itemIndex = -1;
-  std::shared_ptr<ClipboardFileFetchState> state;
+  IFilePromiseProvider::FetchDone done;
+};
+
+struct ClipboardFileFetchCompleteData {
+  IFilePromiseProvider::FetchDone done;
+  bool ok = false;
+  std::vector<std::string> paths;
 };
 
 //! Mutable view of one server clipboard slot (file-offer fields + eager cache).
@@ -130,8 +136,9 @@ public:
   virtual std::shared_ptr<ClipboardFileFetchState> primaryFetchState() = 0;
   virtual void setPrimaryFetchState(std::shared_ptr<ClipboardFileFetchState> state) = 0;
   virtual void postFileFetchEvent(ClipboardFileFetchEventData *request) = 0;
+  virtual void postFileFetchComplete(ClipboardFileFetchCompleteData *data) = 0;
   virtual bool setPrimaryFilePromise(
-      const std::vector<std::string> &names, std::function<std::vector<std::string>(int itemIndex)> provider
+      const std::vector<std::string> &names, std::shared_ptr<IFilePromiseProvider> provider
   ) = 0;
 
   virtual void storeFileSender(BaseClientProxy *client, std::unique_ptr<deskflow::fileclip::Sender> sender) = 0;

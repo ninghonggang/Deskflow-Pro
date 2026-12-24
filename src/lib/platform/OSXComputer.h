@@ -95,7 +95,9 @@ public:
   void leave() override;
   bool setClipboard(ClipboardID, const IClipboard *) override;
   bool getClipboardFilePaths(ClipboardID, std::vector<std::string> &paths) const override;
-  bool setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch) override;
+  bool setFilePromise(
+      const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+  ) override;
   void clearFilePromise() override;
   bool fileClipboardPromiseActive() const override;
   void markOwnPasteboardWriteCompleted();

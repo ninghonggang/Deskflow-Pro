@@ -25,6 +25,8 @@
 #include "deskflow/FileClipboard.h"
 #include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/ClipboardOrchestrator.h"
+#include "deskflow/clipboard/FilePromiseSyncFetchAdapter.h"
+#include "base/EventTypes.h"
 #include "deskflow/clipboard/PlatformClipboardModule.h"
 #include "deskflow/IPlatformComputer.h"
 #include "deskflow/PacketStreamFilter.h"
@@ -75,6 +77,9 @@ Client::Client(
   assert(m_computer != nullptr);
 
   // register suspend/resume event handlers
+  m_events->addHandler(EventTypes::ClipboardDeferredFileFetch, getEventTarget(), [](const Event &event) {
+    deskflow::clipboard::dispatchClipboardDeferredFileFetch(event);
+  });
   m_events->addHandler(EventTypes::ComputerSuspend, getEventTarget(), [this](const auto &) { handleSuspend(); });
   m_events->addHandler(EventTypes::ComputerResume, getEventTarget(), [this](const auto &) { handleResume(); });
 }
@@ -231,9 +236,11 @@ bool Client::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &pat
   return m_computer->getClipboardFilePaths(id, paths);
 }
 
-bool Client::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
+bool Client::setFilePromise(
+    const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+)
 {
-  return m_computer->setFilePromise(itemNames, std::move(fetch));
+  return m_computer->setFilePromise(itemNames, std::move(provider));
 }
 
 void Client::clearFilePromise()

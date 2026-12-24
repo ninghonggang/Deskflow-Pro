@@ -12,14 +12,46 @@
 #include "deskflow/FileClipboard.h"
 #include "deskflow/clipboard/ClipboardMarshalling.h"
 
+#include "deskflow/clipboard/IFilePromiseProvider.h"
+
 #include <chrono>
-#include <future>
+#include <memory>
 #include <thread>
 #include <utility>
 
 namespace deskflow::clipboard {
 
 namespace {
+
+std::vector<std::string> pickFilePathsForItem(const std::vector<std::string> &itemPaths, int itemIndex)
+{
+  if (itemIndex < 0) {
+    return itemPaths;
+  }
+  if (static_cast<size_t>(itemIndex) < itemPaths.size()) {
+    return {itemPaths[static_cast<size_t>(itemIndex)]};
+  }
+  return {};
+}
+
+class OrchestratorPrimaryFilePromiseProvider final : public IFilePromiseProvider
+{
+public:
+  OrchestratorPrimaryFilePromiseProvider(ClipboardOrchestrator &orchestrator, ClipboardID id, uint32_t seq)
+      : m_orchestrator(orchestrator), m_id(id), m_seq(seq)
+  {
+  }
+
+  void fetchAsync(int itemIndex, FetchDone done) override
+  {
+    m_orchestrator.enqueuePrimaryFileFetch(m_id, m_seq, itemIndex, std::move(done));
+  }
+
+private:
+  ClipboardOrchestrator &m_orchestrator;
+  ClipboardID m_id;
+  uint32_t m_seq;
+};
 
 void clearFileOfferFields(ServerClipboardSlot &slot)
 {
@@ -120,59 +152,40 @@ void ClipboardOrchestrator::installPrimaryFilePromise(ClipboardID id)
   LOG_INFO(
       "file clip: installing lazy promise on the primary (%zu item(s), seq=%u)", names.size(), seq
   );
-  const bool ok = m_host.setPrimaryFilePromise(names, [this, id, seq](int itemIndex) -> std::vector<std::string> {
-    auto pick = [itemIndex](const std::vector<std::string> &itemPaths) -> std::vector<std::string> {
-      if (itemIndex < 0) {
-        return itemPaths;
-      }
-      if (static_cast<size_t>(itemIndex) < itemPaths.size()) {
-        return {itemPaths[static_cast<size_t>(itemIndex)]};
-      }
-      return {};
-    };
-
-    {
-      std::scoped_lock lock(m_host.primaryFetchMutex());
-      const auto fetch = m_host.primaryFetchState();
-      if (fetch && fetch->id == id && fetch->seq == seq && fetch->finished && fetch->ok) {
-        return pick(fetch->paths);
-      }
-    }
-
-    auto state = std::make_shared<ClipboardFileFetchState>();
-    state->id = id;
-    state->seq = seq;
-    {
-      std::scoped_lock lock(m_host.primaryFetchMutex());
-      m_host.setPrimaryFetchState(state);
-    }
-    auto *request = new ClipboardFileFetchEventData{id, seq, itemIndex, state};
-    m_host.postFileFetchEvent(request);
-
-    std::unique_lock lock(state->mutex);
-    while (!state->finished) {
-      if (state->cv.wait_for(lock, std::chrono::milliseconds(20), [&] { return state->finished; })) {
-        break;
-      }
-      const auto idle = std::chrono::steady_clock::now() - state->lastActivity;
-      if (idle >= std::chrono::seconds(deskflow::fileclip::kInactivityTimeoutSeconds)) {
-        break;
-      }
-      lock.unlock();
-      if (auto *pump = m_host.platformEventPump(); pump != nullptr) {
-        pump->pumpOnce(20);
-      }
-      lock.lock();
-    }
-    if (!state->finished || !state->ok) {
-      LOG_WARN("file clip: paste fetch failed or timed out (id=%d seq=%u)", static_cast<int>(id), seq);
-      return {};
-    }
-    return pick(state->paths);
-  });
+  const auto provider = std::make_shared<OrchestratorPrimaryFilePromiseProvider>(*this, id, seq);
+  const bool ok = m_host.setPrimaryFilePromise(names, provider);
   if (!ok) {
     LOG_WARN("file clip: this computer cannot carry a lazy clipboard promise");
   }
+}
+
+void ClipboardOrchestrator::enqueuePrimaryFileFetch(
+    ClipboardID id, uint32_t seq, int itemIndex, IFilePromiseProvider::FetchDone done
+)
+{
+  {
+    std::scoped_lock lock(m_host.primaryFetchMutex());
+    const auto fetch = m_host.primaryFetchState();
+    if (fetch && fetch->id == id && fetch->seq == seq && fetch->finished) {
+      if (fetch->ok && done) {
+        done(true, pickFilePathsForItem(fetch->paths, itemIndex));
+      } else if (done) {
+        done(false, {});
+      }
+      return;
+    }
+  }
+  auto *request = new ClipboardFileFetchEventData{id, seq, itemIndex, std::move(done)};
+  m_host.postFileFetchEvent(request);
+}
+
+void ClipboardOrchestrator::handleFileFetchComplete(const Event &event)
+{
+  const auto *data = static_cast<const ClipboardFileFetchCompleteData *>(event.getData());
+  if (data == nullptr || !data->done) {
+    return;
+  }
+  data->done(data->ok, data->paths);
 }
 
 bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
@@ -239,16 +252,10 @@ bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
 void ClipboardOrchestrator::handleFileFetchRequest(const Event &event)
 {
   const auto *req = static_cast<const ClipboardFileFetchEventData *>(event.getData());
-  if (req == nullptr || !req->state) {
+  if (req == nullptr || !req->done) {
     return;
   }
-  auto state = req->state;
-  auto fail = [state] {
-    std::scoped_lock lock(state->mutex);
-    state->finished = true;
-    state->ok = false;
-    state->cv.notify_all();
-  };
+  auto fail = [done = req->done] { done(false, {}); };
 
   if (req->id >= kClipboardEnd) {
     fail();
@@ -256,42 +263,49 @@ void ClipboardOrchestrator::handleFileFetchRequest(const Event &event)
   }
   ServerClipboardSlot slot = m_host.clipboardSlot(req->id);
   const std::string primaryName = m_host.primaryClientName();
-  if (!slot.fileOfferActive || slot.clipboardOwner == primaryName || slot.clipboardSeqNum != req->seq) {
+  if (!slot.fileOfferActive || slot.clipboardSeqNum != req->seq) {
     LOG_WARN(
         "file clip: primary fetch for stale offer id=%d seq=%u", static_cast<int>(req->id), req->seq
     );
     fail();
     return;
   }
-  if (slot.fileOfferMeshOutboundRelay) {
-    auto pathsFuture = std::async(std::launch::async, [this, req] {
-      return m_host.fetchMeshOutboundRelayedFilePaths(req->id, req->seq, req->itemIndex);
-    });
-    std::vector<std::string> paths;
-    for (;;) {
-      if (pathsFuture.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) {
-        paths = pathsFuture.get();
-        break;
-      }
-      if (auto *pump = m_host.platformEventPump(); pump != nullptr) {
-        pump->pumpOnce(20);
-      } else {
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
-      }
-    }
-    {
-      std::scoped_lock lock(state->mutex);
-      state->paths = paths;
-      state->finished = true;
-      state->ok = !paths.empty();
-      state->cv.notify_all();
-    }
-    if (paths.empty()) {
-      LOG_WARN("file clip: mesh-outbound relay paste fetch returned no paths");
-    } else {
-      LOG_INFO("file clip: received %zu path(s) via mesh-outbound relay", paths.size());
-    }
+  if (!slot.fileOfferPaths.empty()) {
+    req->done(true, pickFilePathsForItem(slot.fileOfferPaths, req->itemIndex));
     return;
+  }
+  if (slot.clipboardOwner == primaryName) {
+    LOG_WARN("file clip: primary fetch for primary-owned offer without staged paths id=%d", static_cast<int>(req->id));
+    fail();
+    return;
+  }
+  if (slot.fileOfferMeshOutboundRelay) {
+    auto *complete = new ClipboardFileFetchCompleteData{req->done, false, {}};
+    IClipboardHost &host = m_host;
+    const ClipboardID id = req->id;
+    const uint32_t seq = req->seq;
+    const int itemIndex = req->itemIndex;
+    std::thread([id, seq, itemIndex, complete, &host] {
+      auto paths = host.fetchMeshOutboundRelayedFilePaths(id, seq, itemIndex);
+      complete->paths = std::move(paths);
+      complete->ok = !complete->paths.empty();
+      if (complete->paths.empty()) {
+        LOG_WARN("file clip: mesh-outbound relay paste fetch returned no paths");
+      } else {
+        LOG_INFO("file clip: received %zu path(s) via mesh-outbound relay", complete->paths.size());
+      }
+      host.postFileFetchComplete(complete);
+    }).detach();
+    return;
+  }
+  auto state = std::make_shared<ClipboardFileFetchState>();
+  state->id = req->id;
+  state->seq = req->seq;
+  state->itemIndex = req->itemIndex;
+  state->pendingDone = req->done;
+  {
+    std::scoped_lock lock(m_host.primaryFetchMutex());
+    m_host.setPrimaryFetchState(state);
   }
   BaseClientProxy *owner = m_host.findClientByName(slot.clipboardOwner);
   if (owner == nullptr || owner == m_host.primaryClientProxy()) {
@@ -530,7 +544,6 @@ void ClipboardOrchestrator::onFileClipboardChunk(
     return;
   }
   if (auto state = m_host.primaryReceiveState()) {
-    std::scoped_lock lock(state->mutex);
     state->lastActivity = std::chrono::steady_clock::now();
   }
   const ServerClipboardSlot slot = m_host.clipboardSlot(id);
@@ -580,11 +593,14 @@ void ClipboardOrchestrator::onFileClipboardFinish(
     std::scoped_lock lock(m_host.primaryFetchMutex());
     const auto fetch = m_host.primaryFetchState();
     if (fetch && fetch->id == id && fetch->seq == seq) {
-      std::scoped_lock stateLock(fetch->mutex);
       fetch->paths = staged;
       fetch->ok = true;
       fetch->finished = true;
-      fetch->cv.notify_all();
+      if (fetch->pendingDone) {
+        auto done = std::move(fetch->pendingDone);
+        done(true, pickFilePathsForItem(staged, fetch->itemIndex));
+      }
+      m_host.setPrimaryFetchState(nullptr);
     }
   }
   m_host.sendIpc(QStringLiteral("clipboardReceived"), peer);

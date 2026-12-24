@@ -65,9 +65,8 @@ public:
   std::shared_ptr<ClipboardFileFetchState> primaryFetchState() override { return nullptr; }
   void setPrimaryFetchState(std::shared_ptr<ClipboardFileFetchState>) override {}
   void postFileFetchEvent(ClipboardFileFetchEventData *) override {}
-  bool setPrimaryFilePromise(
-      const std::vector<std::string> &, std::function<std::vector<std::string>(int)>
-  ) override
+  void postFileFetchComplete(ClipboardFileFetchCompleteData *) override {}
+  bool setPrimaryFilePromise(const std::vector<std::string> &, std::shared_ptr<IFilePromiseProvider>) override
   {
     return false;
   }

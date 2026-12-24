@@ -16,10 +16,15 @@
 #include "deskflow/OptionTypes.h"
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
 class IClipboard;
+
+namespace deskflow::clipboard {
+class IFilePromiseProvider;
+}
 
 //! Computer interface
 /*!
@@ -153,11 +158,12 @@ public:
   the transfer failed. The call blocks until the file is available.
   Returns false when the platform does not support lazy offers.
   */
-  using FilePromiseFetch = std::function<std::vector<std::string>(int)>;
-  virtual bool setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
+  virtual bool setFilePromise(
+      const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+  )
   {
     (void)itemNames;
-    (void)fetch;
+    (void)provider;
     return false;
   }
 

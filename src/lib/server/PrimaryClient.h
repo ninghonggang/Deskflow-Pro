@@ -10,11 +10,15 @@
 #include "server/BaseClientProxy.h"
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace deskflow {
 class Computer;
+}
+namespace deskflow::clipboard {
+class IFilePromiseProvider;
 }
 
 //! Primary computer as pseudo-client
@@ -122,8 +126,9 @@ public:
   //! Absolute paths of files on the primary clipboard (no content read).
   bool getClipboardFilePaths(ClipboardID id, std::vector<std::string> &paths) const;
   //! Install/remove a lazy file offer on the primary clipboard (protocol 1.9).
-  using FilePromiseFetch = std::function<std::vector<std::string>(int)>;
-  bool setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch);
+  bool setFilePromise(
+      const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+  );
   void clearFilePromise();
   void keyDown(KeyID, KeyModifierMask, KeyButton, const std::string &) override;
   void keyRepeat(KeyID, KeyModifierMask, int32_t count, KeyButton, const std::string &) override;

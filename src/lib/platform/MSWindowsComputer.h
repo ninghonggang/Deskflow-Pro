@@ -126,7 +126,9 @@ public:
   void leave() override;
   bool setClipboard(ClipboardID, const IClipboard *) override;
   bool getClipboardFilePaths(ClipboardID, std::vector<std::string> &paths) const override;
-  bool setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch) override;
+  bool setFilePromise(
+      const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+  ) override;
   void clearFilePromise() override;
   bool fileClipboardPromiseActive() const override
   {
@@ -143,7 +145,9 @@ public:
   std::string getSecureInputApp() const override;
 
   bool fileClipGetPaths(ClipboardID id, std::vector<std::string> &paths) const;
-  bool fileClipSetPromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch);
+  bool fileClipSetPromise(
+      const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+  );
   void fileClipClearPromise();
 
 protected:
@@ -343,7 +347,7 @@ private:
   //! Lazy file offer: CF_HDROP is registered for delayed rendering
   bool m_filePromiseActive = false;
   bool m_filePromiseRendering = false;
-  FilePromiseFetch m_filePromiseFetch;
+  std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> m_filePromiseProvider;
   void onRenderFormat(UINT format);
   void startPasteGestureWatch();
   void stopPasteGestureWatch();

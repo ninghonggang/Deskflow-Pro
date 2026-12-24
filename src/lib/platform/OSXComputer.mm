@@ -935,9 +935,11 @@ void OSXComputer::markOwnPasteboardWriteCompleted()
   }
 }
 
-bool OSXComputer::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
+bool OSXComputer::setFilePromise(
+    const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+)
 {
-  return m_fileClipAdapter != nullptr && m_fileClipAdapter->setFilePromise(itemNames, std::move(fetch));
+  return m_fileClipAdapter != nullptr && m_fileClipAdapter->setFilePromise(itemNames, std::move(provider));
 }
 
 void OSXComputer::clearFilePromise()

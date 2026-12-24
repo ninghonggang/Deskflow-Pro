@@ -249,12 +249,14 @@ bool Computer::getClipboardFilePaths(ClipboardID id, std::vector<std::string> &p
   return m_fileClipPort->getFilePaths(id, paths);
 }
 
-bool Computer::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
+bool Computer::setFilePromise(
+    const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+)
 {
   if (m_fileClipPort == nullptr) {
     return false;
   }
-  return m_fileClipPort->setFilePromise(itemNames, std::move(fetch));
+  return m_fileClipPort->setFilePromise(itemNames, std::move(provider));
 }
 
 void Computer::clearFilePromise()

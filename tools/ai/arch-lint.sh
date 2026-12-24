@@ -135,9 +135,9 @@ orch_wait=$(
     src/lib/deskflow/clipboard/IClipboardFilePort.h 2>/dev/null || true
 )
 if [[ -n "$orch_wait" ]]; then
-  echo "[WARN] Phase 1.1: sync wait patterns still in orchestrator/file port (target: fetchAsync only):"
+  echo "[FAIL] Phase 1.1: sync wait patterns in orchestrator/file port (use fetchAsync only):"
   echo "$orch_wait"
-  warn=1
+  fail=1
 fi
 
 host_virt=$(grep -cE '^\s*virtual\s' src/lib/deskflow/clipboard/IClipboardHost.h 2>/dev/null || echo 0)

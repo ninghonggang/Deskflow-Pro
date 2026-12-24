@@ -24,6 +24,7 @@ class IPlatformComputer;
 
 namespace deskflow::clipboard {
 class IClipboardFilePort;
+class IFilePromiseProvider;
 }
 class IEventQueue;
 
@@ -109,8 +110,9 @@ public:
   bool getClipboardFilePaths(ClipboardID, std::vector<std::string> &paths) const;
 
   //! Install/remove a lazy file offer (protocol 1.9).
-  using FilePromiseFetch = std::function<std::vector<std::string>(int)>;
-  bool setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch);
+  bool setFilePromise(
+      const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+  );
   void clearFilePromise();
 
   //! Capabilities of the isolated file clipboard port (0 when extension absent or broken).

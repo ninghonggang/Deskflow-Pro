@@ -65,14 +65,16 @@ bool SafeClipboardFilePort::getFilePaths(ClipboardID id, std::vector<std::string
   }
 }
 
-bool SafeClipboardFilePort::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
+bool SafeClipboardFilePort::setFilePromise(
+    const std::vector<std::string> &itemNames, std::shared_ptr<IFilePromiseProvider> provider
+)
 {
   try {
     if (!hasAll(m_inner->capabilities(), kPlatformFilePromise)) {
       LOG_VERBOSE("clipboard file port: setFilePromise not advertised by module");
       return false;
     }
-    return m_inner->setFilePromise(itemNames, std::move(fetch));
+    return m_inner->setFilePromise(itemNames, std::move(provider));
   } catch (const std::exception &e) {
     LOG_WARN("clipboard file port: setFilePromise threw: %s", e.what());
     return false;

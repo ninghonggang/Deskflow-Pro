@@ -144,9 +144,11 @@ bool PrimaryClient::getClipboardFilePaths(ClipboardID id, std::vector<std::strin
   return m_computer->getClipboardFilePaths(id, paths);
 }
 
-bool PrimaryClient::setFilePromise(const std::vector<std::string> &itemNames, FilePromiseFetch fetch)
+bool PrimaryClient::setFilePromise(
+    const std::vector<std::string> &itemNames, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
+)
 {
-  return m_computer->setFilePromise(itemNames, std::move(fetch));
+  return m_computer->setFilePromise(itemNames, std::move(provider));
 }
 
 void PrimaryClient::clearFilePromise()
