@@ -13,6 +13,8 @@
 #include "deskflow/clipboard/ClipboardMarshalling.h"
 
 #include <chrono>
+#include <future>
+#include <thread>
 #include <utility>
 
 namespace deskflow::clipboard {
@@ -262,8 +264,21 @@ void ClipboardOrchestrator::handleFileFetchRequest(const Event &event)
     return;
   }
   if (slot.fileOfferMeshOutboundRelay) {
-    const std::vector<std::string> paths =
-        m_host.fetchMeshOutboundRelayedFilePaths(req->id, req->seq, req->itemIndex);
+    auto pathsFuture = std::async(std::launch::async, [this, req] {
+      return m_host.fetchMeshOutboundRelayedFilePaths(req->id, req->seq, req->itemIndex);
+    });
+    std::vector<std::string> paths;
+    for (;;) {
+      if (pathsFuture.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) {
+        paths = pathsFuture.get();
+        break;
+      }
+      if (auto *pump = m_host.platformEventPump(); pump != nullptr) {
+        pump->pumpOnce(20);
+      } else {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      }
+    }
     {
       std::scoped_lock lock(state->mutex);
       state->paths = paths;
@@ -387,6 +402,10 @@ void ClipboardOrchestrator::adoptMeshOutboundRelayedFileOffer(
 )
 {
   if (!m_host.clipboardEnabled() || m_host.maximumClipboardSizeKb() == 0 || id >= kClipboardEnd) {
+    return;
+  }
+  ServerClipboardSlot existing = m_host.clipboardSlot(id);
+  if (existing.fileOfferActive && existing.fileOfferMeshOutboundRelay && existing.clipboardSeqNum == seq) {
     return;
   }
   const auto manifest = deskflow::fileclip::decodeDescriptor(descriptor);

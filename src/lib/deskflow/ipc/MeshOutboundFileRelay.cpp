@@ -76,7 +76,21 @@ std::vector<std::string> ipcMeshOutboundFilePasteFetch(ClipboardID id, uint32_t 
           .arg(seq)
           .arg(itemIndex);
   socket.write(line.toUtf8());
-  if (!socket.waitForBytesWritten(1500) || !socket.waitForReadyRead(300000)) {
+  if (!socket.waitForBytesWritten(1500)) {
+    LOG_WARN("mesh file relay: paste fetch ipc write timed out");
+    return {};
+  }
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::minutes(3);
+  while (std::chrono::steady_clock::now() < deadline) {
+    if (socket.waitForReadyRead(200)) {
+      break;
+    }
+    if (socket.state() != QLocalSocket::ConnectedState) {
+      LOG_WARN("mesh file relay: paste fetch ipc disconnected");
+      return {};
+    }
+  }
+  if (socket.bytesAvailable() == 0 && socket.state() == QLocalSocket::ConnectedState) {
     LOG_WARN("mesh file relay: paste fetch ipc timed out");
     return {};
   }
