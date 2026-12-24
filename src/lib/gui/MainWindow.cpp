@@ -1012,6 +1012,7 @@ void MainWindow::startCore()
 {
   deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
   deskflow::gui::usecases::SymmetricMeshUseCase::prepareSymmetricStart(m_coreProcess, m_serverConfig);
+  applyMeshAuthorityLayoutNotify();
   if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
     QSignalBlocker serverBlocker(ui->rbModeServer);
     QSignalBlocker clientBlocker(ui->rbModeClient);
@@ -1285,6 +1286,7 @@ void MainWindow::open()
   if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() &&
       m_coreProcess.mode() == Settings::CoreMode::Client) {
     deskflow::gui::usecases::SymmetricMeshUseCase::prepareSymmetricStart(m_coreProcess, m_serverConfig);
+    applyMeshAuthorityLayoutNotify();
     QSignalBlocker serverBlocker(ui->rbModeServer);
     QSignalBlocker clientBlocker(ui->rbModeClient);
     ui->rbModeServer->setChecked(true);
@@ -1365,6 +1367,7 @@ void MainWindow::applyConfig()
   }
 
   deskflow::gui::usecases::SymmetricMeshUseCase::prepareSymmetricStart(m_coreProcess, m_serverConfig);
+  applyMeshAuthorityLayoutNotify();
   if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
     QSignalBlocker serverBlocker(ui->rbModeServer);
     QSignalBlocker clientBlocker(ui->rbModeClient);

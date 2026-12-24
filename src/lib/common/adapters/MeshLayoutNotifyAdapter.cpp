@@ -24,17 +24,24 @@ constexpr auto kNotifyFileName = "mesh-layout-notify";
 QString mainSettingsPathAdjacentToCurrent()
 {
   const auto current = Settings::settingsFile();
-  if (current.endsWith(QLatin1String(kOutboundSettingsName))) {
-    const QDir dir = QFileInfo(current).absoluteDir();
-    const QStringList entries = dir.entryList({QStringLiteral("*.ini"), QStringLiteral("*.conf")}, QDir::Files);
-    for (const auto &name : entries) {
-      if (name == QLatin1String(kOutboundSettingsName)) {
-        continue;
-      }
-      return dir.absoluteFilePath(name);
-    }
+  if (!current.endsWith(QLatin1String(kOutboundSettingsName))) {
+    return current;
   }
-  return current;
+#if defined(Q_OS_WIN)
+  // Mesh-outbound ini lives in %USERPROFILE%; GUI settings are under AppData\Roaming\Deskflow Pro.
+  if (QFile::exists(Settings::UserSettingFile)) {
+    return Settings::UserSettingFile;
+  }
+#endif
+  const QDir dir = QFileInfo(current).absoluteDir();
+  const QStringList entries = dir.entryList({QStringLiteral("*.ini"), QStringLiteral("*.conf")}, QDir::Files);
+  for (const auto &name : entries) {
+    if (name == QLatin1String(kOutboundSettingsName)) {
+      continue;
+    }
+    return dir.absoluteFilePath(name);
+  }
+  return Settings::UserSettingFile;
 }
 
 void writeNotifyStamp(quint64 revision)

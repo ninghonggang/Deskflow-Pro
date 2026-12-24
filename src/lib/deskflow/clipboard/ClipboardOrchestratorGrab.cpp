@@ -29,7 +29,8 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
   const std::string primaryName = m_host.primaryClientName();
   constexpr auto kOfferEchoIgnoreWindow = std::chrono::seconds(2);
   if (grabber != primary && slot.clipboardOwner == primaryName && slot.fileOfferActive &&
-      slot.fileOfferSentTo == grabber && slot.fileOfferSentAtSet &&
+      slot.fileOfferSentTo == grabber && slot.fileOfferSentSeq == slot.clipboardSeqNum &&
+      seqNum <= slot.clipboardSeqNum && slot.fileOfferSentAtSet &&
       std::chrono::steady_clock::now() - slot.fileOfferSentAt < kOfferEchoIgnoreWindow) {
     LOG_DEBUG(
         "ignored computer \"%s\" echo grab of clipboard %d shortly after primary file offer",
