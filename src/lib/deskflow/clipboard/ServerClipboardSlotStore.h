@@ -33,6 +33,13 @@ struct ClipboardFileOffer {
 struct ServerClipboardSlotEntity {
   Clipboard m_clipboard;
   std::string m_clipboardData;
+  Clipboard m_textClipboard;
+  std::string m_textClipboardData;
+  uint32_t m_textSeqNum = 0;
+  Clipboard m_imageClipboard;
+  std::string m_imageClipboardData;
+  uint32_t m_imageSeqNum = 0;
+  uint32_t m_fileSeqNum = 0;
   std::string m_clipboardOwner;
   uint32_t m_clipboardSeqNum = 0;
   ClipboardOwnershipOrigin m_ownershipOrigin = ClipboardOwnershipOrigin::Unknown;

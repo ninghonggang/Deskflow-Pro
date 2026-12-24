@@ -27,12 +27,18 @@ public:
   bool knowsClient(const BaseClientProxy *) const override { return false; }
   BaseClientProxy *findClientByName(const std::string &) override { return nullptr; }
   void markAllClipboardsDirtyExceptPrimary(ClipboardID) override {}
+  uint32_t bumpFileClipboardSeq(ClipboardID) override
+  {
+    return 0;
+  }
+  void applyEagerLanesFromClipboard(ClipboardID, const Clipboard &) override {}
+
   ServerClipboardSlot clipboardSlot(ClipboardID id) override;
 
   void sendIpc(const QString &, const QString &) override {}
   void notifyClipboardFailed(const QString &, const char *, const char *) override {}
   void sendClipboardProgress(const QString &, qint64, qint64, const QString &) override {}
-  void scheduleSyncWhenMouseIdle() override {}
+  void syncClipboardsToActive() override {}
   void resyncPrimaryClipboardAfterGrab(ClipboardID, uint32_t) override {}
   void propagateClipboardGrabOwnership(BaseClientProxy *, ClipboardID) override {}
   bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *) override { return false; }

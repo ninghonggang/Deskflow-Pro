@@ -70,6 +70,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/ClipboardOrchestratorGrab.cpp
   clipboard/ClipboardOrchestratorContentChanged.cpp
   clipboard/ClipboardOrchestratorPeerLifecycle.cpp
+  clipboard/ClipboardLaneSlotUpdate.cpp
+  clipboard/ClipboardLaneSlotUpdate.h
   clipboard/IClipboardHost.h
   clipboard/IClipboardPeerView.h
   clipboard/IClipboardPolicyView.h

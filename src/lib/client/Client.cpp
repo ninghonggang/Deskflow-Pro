@@ -80,6 +80,9 @@ Client::Client(
   m_events->addHandler(EventTypes::ClipboardDeferredFileFetch, getEventTarget(), [](const Event &event) {
     deskflow::clipboard::dispatchClipboardDeferredFileFetch(event);
   });
+  m_events->addHandler(EventTypes::ClipboardDeferredFileFetchComplete, getEventTarget(), [](const Event &event) {
+    deskflow::clipboard::dispatchClipboardDeferredFileFetchComplete(event);
+  });
   m_events->addHandler(EventTypes::ComputerSuspend, getEventTarget(), [this](const auto &) { handleSuspend(); });
   m_events->addHandler(EventTypes::ComputerResume, getEventTarget(), [this](const auto &) { handleResume(); });
 }

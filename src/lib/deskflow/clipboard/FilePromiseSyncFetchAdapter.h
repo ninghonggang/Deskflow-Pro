@@ -25,4 +25,6 @@ namespace deskflow::clipboard {
 
 void dispatchClipboardDeferredFileFetch(const Event &event);
 
+void dispatchClipboardDeferredFileFetchComplete(const Event &event);
+
 } // namespace deskflow::clipboard

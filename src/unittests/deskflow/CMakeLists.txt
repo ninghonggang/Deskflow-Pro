@@ -190,6 +190,14 @@ create_test(
 )
 
 create_test(
+  NAME ClipboardLaneSlotUpdateTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE ClipboardLaneSlotUpdateTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME ClipboardCapabilityTests
   DEPENDS app
   LIBS arch base io ${extra_libs}

@@ -161,6 +161,8 @@ enum class EventTypes : uint32_t
   ServerFileFetchComplete,
   /** Client-side deferred sync fetch for IFilePromiseProvider adapter. */
   ClipboardDeferredFileFetch,
+  /** Background thread finished deferred file fetch; data = DeferredFileFetchCompleteData. */
+  ClipboardDeferredFileFetchComplete,
 
   ServerAppReloadConfig,
   ServerAppForceReconnect,

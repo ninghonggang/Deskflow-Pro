@@ -105,7 +105,7 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
 
   if (m_host.markPrimaryClipboardStaleIfGrabbedWhileInactive(grabber)) {
     LOG_DEBUG("clipboard grabbed while active computer was changed, resending clipboard data");
-    m_host.scheduleSyncWhenMouseIdle();
+    m_host.syncClipboardsToActive();
   }
 
   return true;

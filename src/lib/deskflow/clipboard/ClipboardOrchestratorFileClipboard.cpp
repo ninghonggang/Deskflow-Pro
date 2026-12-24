@@ -114,11 +114,12 @@ bool ClipboardOrchestrator::tryHandlePrimaryFileOffer(ClipboardID id, uint32_t s
   slot.fileOfferPaths = paths;
   slot.fileOfferItemNames = topLevelItemNames(*manifest);
   slot.clipboardData = slot.fileOfferDescriptor;
-  slot.clipboardSeqNum = seqNum;
+  const uint32_t fileSeq = m_host.bumpFileClipboardSeq(id);
+  slot.clipboardSeqNum = fileSeq;
 
   LOG_INFO(
       "file clip: primary offered %u file(s), %llu byte(s) in %zu item(s), seq=%u", manifest->fileCount(),
-      static_cast<unsigned long long>(total), slot.fileOfferItemNames.size(), seqNum
+      static_cast<unsigned long long>(total), slot.fileOfferItemNames.size(), fileSeq
   );
 
   slot.ownershipOrigin = ClipboardOwnershipOrigin::LocalUserCopy;
@@ -415,7 +416,7 @@ void ClipboardOrchestrator::onFileClipboardOffer(
   );
   slot.ownershipOrigin = ClipboardOwnershipOrigin::RemoteOfferInstall;
   slot.pathResolution = ClipboardPathResolution::Ready;
-  m_host.scheduleSyncWhenMouseIdle();
+  m_host.syncClipboardsToActive();
 }
 
 void ClipboardOrchestrator::adoptMeshOutboundRelayedFileOffer(
@@ -448,7 +449,9 @@ void ClipboardOrchestrator::adoptMeshOutboundRelayedFileOffer(
   const std::string owner = ownerScreen.empty() ? std::string("mesh-peer") : ownerScreen;
 
   slot.clipboardOwner = owner;
-  slot.clipboardSeqNum = seq;
+  const uint32_t fileSeq = m_host.bumpFileClipboardSeq(id);
+  slot.clipboardSeqNum = fileSeq;
+  Q_UNUSED(seq);
   slot.fileOfferActive = true;
   slot.fileOfferMeshOutboundRelay = true;
   slot.fileOfferDescriptor = descriptor;
@@ -461,9 +464,9 @@ void ClipboardOrchestrator::adoptMeshOutboundRelayedFileOffer(
 
   LOG_INFO(
       "file offer: mesh-outbound relay adopted \"%s\" id=%d seq=%u (%u file(s), %llu bytes)", owner.c_str(),
-      static_cast<int>(id), seq, manifest->fileCount(), static_cast<unsigned long long>(total)
+      static_cast<int>(id), fileSeq, manifest->fileCount(), static_cast<unsigned long long>(total)
   );
-  m_host.scheduleSyncWhenMouseIdle();
+  m_host.syncClipboardsToActive();
 }
 
 void ClipboardOrchestrator::onFileClipboardFetch(BaseClientProxy *client, ClipboardID id, uint32_t seq)

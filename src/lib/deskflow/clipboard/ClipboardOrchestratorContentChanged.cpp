@@ -121,6 +121,7 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
   LOG_INFO("computer \"%s\" updated clipboard %d", slot.clipboardOwner.c_str(), static_cast<int>(id));
   Clipboard::copy(&slot.clipboard, &clipboard);
   slot.clipboardData = data;
+  m_host.applyEagerLanesFromClipboard(id, clipboard);
   slot.fileOfferActive = false;
   slot.fileOfferMeshOutboundRelay = false;
   slot.fileOfferDescriptor.clear();
@@ -139,6 +140,7 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
   m_host.stopAllFileSenders("superseded");
 
   m_host.markClipboardDirtyExceptSender(sender, id);
+  m_host.clearPrimaryFilePromise();
   m_host.primaryMirrorClipboard(id, clipboard);
   slot.ownershipOrigin = ClipboardOwnershipOrigin::LocalUserCopy;
   return true;

@@ -27,11 +27,13 @@ public:
   BaseClientProxy *findClientByName(const std::string &name) override;
   void markAllClipboardsDirtyExceptPrimary(ClipboardID id) override;
   deskflow::clipboard::ServerClipboardSlot clipboardSlot(ClipboardID id) override;
+  uint32_t bumpFileClipboardSeq(ClipboardID id) override;
+  void applyEagerLanesFromClipboard(ClipboardID id, const Clipboard &source) override;
 
   void sendIpc(const QString &tag, const QString &payload) override;
   void notifyClipboardFailed(const QString &peer, const char *direction, const char *reason) override;
   void sendClipboardProgress(const QString &phase, qint64 done, qint64 total, const QString &peer) override;
-  void scheduleSyncWhenMouseIdle() override;
+  void syncClipboardsToActive() override;
   void resyncPrimaryClipboardAfterGrab(ClipboardID id, uint32_t seqNum) override;
   void propagateClipboardGrabOwnership(BaseClientProxy *grabber, ClipboardID id) override;
   bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *grabber) override;

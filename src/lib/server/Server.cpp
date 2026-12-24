@@ -27,6 +27,7 @@
 #include "deskflow/mesh/input/MeshInputOwnership.h"
 #include "deskflow/clipboard/BarrierClipboardImageSync.h"
 #include "deskflow/clipboard/BarrierClipboardTextSync.h"
+#include "deskflow/clipboard/ClipboardLaneSlotUpdate.h"
 #include "deskflow/input/ForegroundWindowSwitchProbe.h"
 #include "deskflow/input/InputSwitchHintCodec.h"
 #include "common/Settings.h"
@@ -127,6 +128,7 @@ Server::Server(
       clipboard.m_clipboard.close();
     }
     clipboard.m_clipboardData = clipboard.m_clipboard.marshall();
+    deskflow::clipboard::applyEagerLanesFromClipboard(clipboard, clipboard.m_clipboard);
   }
 
   // install event handlers
@@ -1576,8 +1578,9 @@ void Server::syncClipboards()
   for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
     const auto &clipboard = m_clipboardSlots.slot(id);
     // Phase 1: three independent lanes — file offer must not skip eager text/image (`ARCH_REVIEW` §2.3).
-    deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(m_active, id, clipboard.m_clipboard, maxKb);
-    deskflow::clipboard::defaultClipboardImageSync().pushToActive(m_active, id, clipboard.m_clipboard, maxKb);
+    const auto &slotEntity = m_clipboardSlots.slot(id);
+    deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(m_active, id, slotEntity.m_textClipboard, maxKb);
+    deskflow::clipboard::defaultClipboardImageSync().pushToActive(m_active, id, slotEntity.m_imageClipboard, maxKb);
     m_clipboardOrchestrator.syncClipboardFileOffer(id);
   }
 }

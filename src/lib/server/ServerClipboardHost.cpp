@@ -16,6 +16,7 @@
 #include "deskflow/ipc/MeshOutboundFileRelay.h"
 #include "server/BaseClientProxy.h"
 #include "server/PrimaryClient.h"
+#include "deskflow/clipboard/ClipboardLaneSlotUpdate.h"
 #include "server/Server.h"
 
 ServerClipboardHost::ServerClipboardHost(Server &server) : m_server(server)
@@ -83,6 +84,16 @@ deskflow::clipboard::ServerClipboardSlot ServerClipboardHost::clipboardSlot(Clip
   return deskflow::clipboard::ServerClipboardSlotStore::asMutableView(m_server.m_clipboardSlots.slot(id));
 }
 
+uint32_t ServerClipboardHost::bumpFileClipboardSeq(ClipboardID id)
+{
+  return deskflow::clipboard::bumpFileClipboardSeq(m_server.m_clipboardSlots.slot(id));
+}
+
+void ServerClipboardHost::applyEagerLanesFromClipboard(ClipboardID id, const Clipboard &source)
+{
+  deskflow::clipboard::applyEagerLanesFromClipboard(m_server.m_clipboardSlots.slot(id), source);
+}
+
 void ServerClipboardHost::sendIpc(const QString &tag, const QString &payload)
 {
   ipcSendToClient(tag, payload);
@@ -102,9 +113,9 @@ void ServerClipboardHost::sendClipboardProgress(const QString &phase, qint64 don
   ipcSendClipboardProgress(phase, done, total, peer);
 }
 
-void ServerClipboardHost::scheduleSyncWhenMouseIdle()
+void ServerClipboardHost::syncClipboardsToActive()
 {
-  m_server.syncClipboardsWhenMouseIdle();
+  m_server.syncClipboards();
 }
 
 void ServerClipboardHost::resyncPrimaryClipboardAfterGrab(ClipboardID id, uint32_t seqNum)

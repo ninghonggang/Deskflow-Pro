@@ -182,6 +182,23 @@ if grep -q 'm_primaryReceiver' src/lib/server/Server.h src/lib/server/Server.cpp
   fail=1
 fi
 
+sched_idle_hits=$(grep -rn 'scheduleSyncWhenMouseIdle' src/lib --include='*.cpp' --include='*.h' 2>/dev/null || true)
+if [[ -n "$sched_idle_hits" ]]; then
+  echo "[FAIL] scheduleSyncWhenMouseIdle removed (use syncClipboardsToActive + NeedsResolution):"
+  echo "$sched_idle_hits"
+  fail=1
+fi
+
+if grep -q 'syncFetch(data->itemIndex)' src/lib/deskflow/clipboard/FilePromiseSyncFetchAdapter.cpp 2>/dev/null; then
+  echo "[FAIL] FilePromiseSyncFetchAdapter must not run syncFetch on the event thread"
+  fail=1
+fi
+
+if ! grep -q 'm_textSeqNum' src/lib/deskflow/clipboard/ServerClipboardSlotStore.h 2>/dev/null; then
+  echo "[FAIL] ServerClipboardSlotStore must declare per-lane sequence fields (text/image/file)"
+  fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then
   exit 1
 fi
