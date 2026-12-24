@@ -48,7 +48,8 @@ ClientProxyUnknown::ClientProxyUnknown(deskflow::IStream *stream, double timeout
 
   LOG_INFO("saying hello as %s, protocol v%d.%d", protocol.c_str(), kProtocolMajorVersion, kProtocolMinorVersion);
   ProtocolUtil::writef(m_stream, helloMessage.c_str(), kProtocolMajorVersion, kProtocolMinorVersion);
-  m_stream->flush();
+  // Do not call IStream::flush() here — TCPSocket::flush blocks the event thread until doWrite
+  // runs, which can stall TLS app data right after accept (mesh Win→Mac hello hang).
 }
 
 ClientProxyUnknown::~ClientProxyUnknown()
