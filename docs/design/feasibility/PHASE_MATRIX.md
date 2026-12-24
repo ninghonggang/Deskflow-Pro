@@ -26,7 +26,7 @@
 | 长密钥配对 | 🟡 GUI ✅ | 🟡 core | 🟡 | **USER_GOALS G5**；core 组密钥校验可后补，不挡 G1 |
 | 主界面「设备拓扑」 | ✅ UI-1b | — | — | **USER_GOALS G3** |
 | 任意机作键鼠 primary | 🔧 | 🔧 | 🔧 | **G1**；`IInputRouter`/`SwitchCondition` 已接；R1 越界验收 |
-| client↔client 文件中继 | 📋 | 📋 | 🔴 | `clipboard_lazy_transfer` 未定义 |
+| client↔client 文件中继 | 🔧 | 🔧 | 🔧 | `bf0c313` 已实现 D-01 出站 file offer 中继；三路隔离待 `ARCH_REVIEW_2026-12-24.md` Phase 1 收口 |
 | Linux 文件端口 | 🟡 Phase 2 | 🟡 | 🟡 | 独立 Phase 2 |
 
 ## 主界面重设计（Qt）
@@ -35,7 +35,7 @@
 |----|----------|------|
 | 在现有 `MainWindow.ui` 上增量改版 | ✅ | 971×197 扁条 → 可扩高度，不必须 QML |
 | 新增「拓扑/连接」区 | 🟡 | 需冻结线框；数据来自 `CoreProcess` 已有信号 |
-| 配对向导（6 位码） | 🔴 | 依赖 3a 协议/设置项 **[DECISION]** |
+| 配对向导（长密钥 G5） | 🟡 GUI ✅ | 长密钥已冻；core 组密钥校验可后补，不挡 G1/G2（见 `USER_GOALS.md` §4 不做 6 位码） |
 | HTML 效果图 → Qt 像素级 | 🟡 | 效果图仅对齐布局；实现用 Qt 样式表/图标 |
 | 替换全盘 Settings 对话框 | 🔴 | 非首期； **[DECISION]** 范围 |
 
@@ -46,7 +46,7 @@
 - 控制协议：**TCP 24800**（线协议沿用）
 - 发现：**UDP 24801**（`ServerDiscovery.h`）
 
-## 建议施工顺序（待用户确认后执行）
+## 建议施工顺序（Agent 默认执行，无须再问；见 `USER_GOALS.md` §6）
 
 ```mermaid
 flowchart LR

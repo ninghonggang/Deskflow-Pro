@@ -21,7 +21,7 @@
 | G4 | **屏幕布局** | 独立「屏幕布局」页见 `screen-layout-preview.html`；多机相对位置可配（逻辑可继续 `ComputerSetupView`） |
 | G5 | **长密钥入组** | MWB 式：共享密钥 + 主机名 + TLS 指纹；向导可用（`LongKeyPairingStrategy`） |
 | G6 | **品牌 B** | `#2563EB` 等 Pro 皮（`ProBrandTheme`） |
-| G7 | **剪贴板** | 保持懒传等行为；改 mesh 时 **回归 Mac↔Win 文本/文件**，不故意砍能力 |
+| G7 | **剪贴板** | 保持懒传等行为；改 mesh 时 **回归 Mac↔Win 文本/图片/文件**，不故意砍能力；**三路（文本/图片/文件）数据、序号、开关、故障域相互隔离**，改一路不得影响另两路（见 `PRO_TARGET_ARCHITECTURE.md` §3.4.1、`ARCH_REVIEW_2026-12-24.md`）；端口契约异步不阻塞（零 `wait_for`/`pumpOnce`/`sleep`） |
 | G8 | **构建线** | 仅 `build-pro/`；不覆盖 `/Applications/Deskflow-TIS.app` |
 
 ---
@@ -73,7 +73,7 @@
 
 ---
 
-## 8. 实现状态（as-built · 随开发更新）
+## 7. 实现状态（as-built · 随开发更新）
 
 | 项 | 状态 |
 |----|------|
@@ -82,14 +82,14 @@
 | G4 布局 | `MeshLayoutUseCase` 镜像相邻格；配对/启动自动 `addClientAdjacent` |
 | G5 密钥 | GUI 长密钥；`PairingGroupKey` 读 settings；入组写入 `pairing/groupKey` |
 | G3 | 对称开启时隐藏「编辑」降级菜单；Pro **入站/出站** 双徽章（见 `MESH_PRODUCT_SPEC.md` §6） |
-| G7 | 自动化：`tools/ai/pro-test.sh`（含剪贴板 + mesh 单测）；**A1–A15 真机** 仍建议双机抽测 |
+| G7 | 自动化：`tools/ai/pro-test.sh`（含剪贴板 + mesh 单测）；**A1–A15 真机** 仍建议双机抽测；**三路隔离未收口**（`ARCH_STATUS.md`：`ClipboardOrchestrator` 仍 `partial`），按 `docs/dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md` 执行 Phase 1 |
 | 架构 §8 core 编排器 | `MeshOrchestrator` 在 **plan 层** + GUI 执行；未合并为单进程双角色 |
 | **G1/G2 真机闭环** | **进行中**：`MESH_DEVELOPMENT_TRACKER.md` §Release R1、Epic **M0** |
-| **架构（DDD/策略/插件）** | **MB 进行中（一次到位）**：`docs/architecture/PRO_TARGET_ARCHITECTURE.md` · `MESH_DEVELOPMENT_TRACKER.md` §Epic MB |
+| **架构（DDD/策略/插件）** | **整改执行中（非终态）**：真源 `docs/architecture/ARCH_RECTIFY_2026-12-22.md` + `ARCH_REVIEW_2026-12-24.md` + `PRO_TARGET_ARCHITECTURE.md`（§3.4.1 三路隔离）；当前为「DDD 骨架 + 共享内核 + 同步端口」中间态，先完成剪贴板 Phase 1（`CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md`）再去 `partial`；`MESH_DEVELOPMENT_TRACKER.md` §Epic MB |
 | **ShareMouse 对齐** | `MESH_GLOBAL_PLAN.md` / `MESH_PRODUCT_SPEC.md`（情报：WorkBuddy `ShareMouse-Intel/`，非运行时） |
 | **任务状态** | **只维护** [`MESH_DEVELOPMENT_TRACKER.md`](./MESH_DEVELOPMENT_TRACKER.md) |
 
-## 7. 效果图与线框（视觉真源）
+## 8. 效果图与线框（视觉真源）
 
 - `docs/design/prototypes/main-window-preview.html`
 - `docs/design/prototypes/screen-layout-preview.html`

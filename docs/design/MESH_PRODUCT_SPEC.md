@@ -56,7 +56,7 @@
 1. **入站**：每台 Server 日志出现对端屏名 **`has connected`**，且 **长时间不抖落**（无 B-02/B-03 循环）。
 2. **出站**：每台 mesh-outbound 日志 **`connected to server`**，UI **「出站已连接」**。
 3. **越界**：在 **任意一侧** 桌前，鼠标越过布局邻接边，日志 `switch` / `activeComputer` 变化，对端有输入注入。
-4. **剪贴板**：越界成功后 **文本** 双向粘贴不退化（回归 `clipboard_lazy_transfer.md` 子集）。
+4. **剪贴板**：越界成功后 **文本 / 图片 / 文件** 三路双向粘贴不退化（回归 `clipboard_lazy_transfer.md` 子集），且三路故障隔离（改一路不影响另两路，见 `PRO_TARGET_ARCHITECTURE.md` §3.4.1 / `ARCH_REVIEW_2026-12-24.md`）。
 5. **可运维**：`pro-mac-start.sh`、`win-deploy.sh`、`logs.sh --errors` 可复现诊断。
 
 首期 **不要求** ShareMouse 全 40 命令；**要求** 上列 5 条在双机稳定复现。
@@ -228,7 +228,7 @@ ILayoutStore    { layouts(), upsert(), remove(), applyAuthorityLayout() }
 | **A·Win 注入** | `LLMHF_INJECTED` 经 hook 传入 `MotionInfo.m_fromInjected`，与 mesh 标志双保险。 |
 | **A·注入辨识** | reclaim 仅响应 **本地物理** 事件：macOS `CGEventSourceUnixProcessID`≠本进程；Windows 侧同机注入在过渡期由 outbound 连接态与 hook 纪律兜底。 |
 | **边界稳定** | 切换后短窗（`kMeshBorderSwitchGraceMs`）内抑制对端边界立即回跳；reclaim 回本机时 **nudge** 光标离开 jump zone，避免落点贴在右缘（如 3711）触发下一帧越界。 |
-| **剪贴板（同源）** | 仅 server core 抓取/广播；outbound `EnableClipboard=false` + `Client::sendClipboard`/`grab` 早退；策略在 `SymmetricMeshUseCase::writeOutboundClientSettings`。 |
+| **剪贴板（同源）** | 仅 server core 抓取/广播；outbound `EnableClipboard=false` + `Client::sendClipboard`/`grab` 早退；策略在 `SymmetricMeshUseCase::writeOutboundClientSettings`。**注意**：`5535297` 在 `Client::setOptions` 用本地 `EnableClipboard` 覆盖 server hello 是 D-01 过渡约束，不替代文本/图片/文件三路隔离（`PRO_TARGET_ARCHITECTURE.md` §3.4.1）。 |
 | **验收** | 见 `MESH_DEVELOPMENT_TRACKER.md` § **G1 签收标准（D-01）**。 |
 
 #### 5.2.3 输入所有权（D-01b · 交叉态）
@@ -286,7 +286,7 @@ D-01 抑制 reclaim 振荡后仍可能出现 **双 server 同时 active 在对�
 |------|------|
 | 自动 | `bash tools/ai/pro-test.sh`（含 `MeshOrchestratorTests` + 新增 layout/identity 单测） |
 | 双机 M0 | `MESH_IMPLEMENTATION_TASKS.md` → **M0 关门清单** |
-| 剪贴板 | 跨屏成功后 Mac↔Win 文本；文件 lazy 抽测 |
+| 剪贴板 | 跨屏成功后 Mac↔Win 文本 / 图片 / 文件三路双向；文件 lazy 抽测 + 三路故障隔离专项（`ARCH_RECTIFY_2026-12-22.md` §5 G5） |
 | 部署 | `pro-deploy.sh` 或 Mac 本地 + `win-deploy.sh` |
 
 ---

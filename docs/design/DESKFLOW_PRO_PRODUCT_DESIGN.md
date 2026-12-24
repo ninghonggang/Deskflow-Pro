@@ -1,7 +1,7 @@
 # Deskflow-Pro 产品设计总览（AI 可开发草案）
 
-版本：**0.1 草案** · 2026-12-17  
-治理：关键点标 `[DECISION: 待用户确认]`，**用户确认前不得冻结**。
+版本：**0.2 修订** · 2026-12-24  
+治理：**`USER_GOALS.md` 为唯一实施真源**；本文为产品背景/流程图参考，冲突一律以 `USER_GOALS.md` 为准。原文 `[DECISION: 待用户确认]` /「未冻结」已于 2026-12-17 随 G1–G8 定案，仅作历史留痕，对 Agent 无效（见 `.cursor/rules/deskflow-pro-design-governance.mdc`）。
 
 ---
 
@@ -38,7 +38,7 @@ flowchart TB
   CORE_S -.-> DISC
 ```
 
-### 2.2 目标（Phase 3 — 逻辑视图，**未冻结**）
+### 2.2 目标（对称 mesh — 逻辑视图，已按 G2 定案）
 
 ```mermaid
 flowchart TB
@@ -49,7 +49,7 @@ flowchart TB
   end
   N1 <--> N2
   N2 <--> N3
-  ORCH["MeshOrchestrator\n[DECISION: hub 选举]"]
+  ORCH["MeshOrchestrator\nhub=stableId 字典序最小"]
   N1 --> ORCH
   N2 --> ORCH
   CLIP["ClipboardOrchestrator"]
@@ -88,11 +88,11 @@ sequenceDiagram
 sequenceDiagram
   participant A as 机器 A GUI
   participant B as 机器 B GUI
-  A->>A: 生成配对码 [DECISION]
-  B->>B: 输入 pairing code + 主机名
-  A->>B: 握手 TLS + 登记拓扑
+  A->>A: 生成长密钥 + 主机名（G5，非 6 位码）
+  B->>B: 输入长密钥 + 主机名
+  A->>B: 握手 TLS + 校验指纹 + 登记拓扑
   Note over A,B: 24800/24801 扩展或沿用配置同步
-  A->>B: 布局矩阵同步 [DECISION: MWB式?]
+  A->>B: 布局矩阵同步（W-02，stableId 最小为权威）
 ```
 
 ### 3.3 主界面用户旅程（重设计）
@@ -103,7 +103,7 @@ flowchart LR
   H -->|否| W[欢迎/配对向导\nPhase 3a]
   H -->|是| M[主仪表盘]
   M --> C[连接/重连]
-  M --> T[拓扑编辑\nDECISION]
+  M --> T[拓扑编辑\n屏幕布局页]
   M --> S[设置]
   M --> Log[日志/诊断]
   C --> R[越界控制就绪]
@@ -156,4 +156,4 @@ flowchart LR
 5. **视觉** — **方案 B** 品牌色  
 6. **实现** — DDD + 策略 + **可替换静态插件**（`docs/design/ui/UI_PLUGIN_ARCHITECTURE.md`）
 
-未冻结：密钥轮换是否首版、布局多 profile 是否首版。
+首期不做（USER_GOALS §4 Out of scope，勿再问用户）：密钥轮换 / New Key、布局多 profile、6 位配对码。

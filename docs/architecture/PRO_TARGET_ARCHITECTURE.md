@@ -86,6 +86,22 @@ GUI：`src/lib/gui/usecases/*` **只**调应用服务；`ports/*` 注入 core �
 
 **禁止**：`Server.cpp` 内同时判断 lazy、1.9、平台宏；**禁止**文件逻辑进 `INonFileClipboardSync`。
 
+#### 3.4.1 三路隔离硬约束（2026-12-24 补 · 根治「改一个坏一片」）
+
+背景：`ARCH_REVIEW_2026-12-24.md` 实证，代码里文本/图片/文件共用同一个 `Clipboard` 槽位、同一个 `ServerClipboardSlot`、同一个 57 虚函数 `IClipboardHost` 与同步 `FilePromiseFetch`，导致连接/粘贴/文件/图片的修改沿共享状态级联传导。下列约束为**强制**，与 `docs/dev/clipboard_lazy_transfer.md` §0 决策 3 一致：
+
+| 约束 | 要求 | 反例（禁止） |
+|------|------|--------------|
+| **独立数据模型** | 文本、图片、文件三路各自拥有 marshall/unmarshall 与槽位状态，互不覆盖 | `IClipboard.h` 一个 `Format` 枚举 + `Clipboard::m_data[TotalFormats]` 一槽装全格式；`ServerClipboardSlot` 三路共用 |
+| **独立端口与实现** | `INonFileClipboardSync`（文本）、`IClipboardImageSync`（图片）、`IClipboardFilePort`（文件）三条独立端口，各有独立实现 | `using IClipboardImageSync = INonFileClipboardSync;`；`BarrierClipboardImageSync::pushToActive` 转发 `BarrierClipboardTextSync` |
+| **独立序号与所有权** | 三路各自编号与所有权状态，一路的内容变更/清空/grab 不得推进或重置另两路的 seq | `clipboardSeqNum` 三路共用；一次 `onClipboardContentChanged` 同时清空全格式与全部 `fileOffer*` |
+| **独立开关与故障域** | 三路各有启用开关与失败通知；一路失败/超限/被拒不影响另两路 | `Server::syncClipboards` 中 `syncClipboardFileOffer(id)` 命中即 `continue` 跳过 eager 文本/图片 |
+| **独立同步入口** | `Server::syncClipboards` 拆为三路独立调用，任一路的同步决策不得跳过另两路 | 文件 offer 与 eager 同步在同一循环内互斥 | 
+
+**端口契约**：文件拉取必须异步 `IFilePromiseProvider::fetchAsync`（零 `wait_for`/`pumpOnce`/`sleep`）；文本/图片 eager 同步不得阻塞事件循环。  
+**宿主边界**：`IClipboardHost` 57 虚函数按角色拆为 `IClipboardSlotStore`、`IPrimaryTransferPort`、`IPeerClipboardTransport`、`IClipboardPolicyView`、`IClipboardUiPort`，禁止恢复单体肥宿主。  
+**验收**：`ARCH_RECTIFY_2026-12-22.md` §5 G5 + 三路故障隔离专项（人为禁用/失败一路，另两路仍双向可用）；执行单 `docs/dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md`。
+
 ### 3.5 Discovery & Pairing
 
 | 端口 | 职责 | 实现 |

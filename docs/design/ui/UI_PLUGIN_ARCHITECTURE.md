@@ -146,7 +146,7 @@ sequenceDiagram
 
 ---
 
-## 6. 开发顺序（建议，可调整须用户确认）
+## 6. 开发顺序（Agent 默认执行，见 `USER_GOALS.md` §6）
 
 1. **UI-1**：`ProBrandTheme` + 主窗布局 +「屏幕布局…」入口（逻辑仍 `ComputerSetupView`）
 2. **Phase 1**：`pro-test` / A1–A15（与 UI-1 并行时 UI 不改 wire）

@@ -8,7 +8,7 @@
 | 文档 | 内容 | 状态 |
 |------|------|------|
 | **[USER_GOALS.md](./USER_GOALS.md)** | **用户 P0 目标 + 首期不做 + 实施顺序** | **真源** |
-| [DESKFLOW_PRO_PRODUCT_DESIGN.md](./DESKFLOW_PRO_PRODUCT_DESIGN.md) | 产品背景、流程图（次要） | 草案，冲突以 USER_GOALS 为准 |
+| [DESKFLOW_PRO_PRODUCT_DESIGN.md](./DESKFLOW_PRO_PRODUCT_DESIGN.md) | 产品背景、流程图（次要） | 0.2 修订；已清 `[DECISION]`/「未冻结」冲突口径，以 USER_GOALS 为准 |
 | [../architecture/DESKFLOW_PRO_ARCHITECTURE.md](../architecture/DESKFLOW_PRO_ARCHITECTURE.md) | 技术架构、剪贴板端口、§6 多机 mesh | §1–4/7–8 草案；§3.2/§6 标 partial；状态见 [ARCH_STATUS](../architecture/ARCH_STATUS.md) |
 | [ui/MAIN_WINDOW_REDESIGN.md](./ui/MAIN_WINDOW_REDESIGN.md) | 主窗口信息架构、线框、Qt 映射 | **已冻结 · UI-1b 已施工** |
 | [ui/UI-1b_VERIFICATION.md](./ui/UI-1b_VERIFICATION.md) | 主窗验收与自动化命令 | 2026-12-17 |
@@ -29,7 +29,9 @@
 | [../dev/CURSOR_PROMPT_TLS_FIX_2026-12-23.md](../dev/CURSOR_PROMPT_TLS_FIX_2026-12-23.md) | Cursor 止血修复提示词：TLS 握手自旋导致双机链路全断 | 2026-12-23 |
 | [../dev/CURSOR_PROMPT_HELLO_GUI_DOCK_2026-12-23.md](../dev/CURSOR_PROMPT_HELLO_GUI_DOCK_2026-12-23.md) | Cursor 第二轮修复提示词：Barrier hello 断流 / GUI 转圈 / Dock 不可见 | **2026-12-23 · 止血优先** |
 | [../dev/CURSOR_PROMPT_REVIEW_SKILL_ALIGN_2026-12-23.md](../dev/CURSOR_PROMPT_REVIEW_SKILL_ALIGN_2026-12-23.md) | Cursor 只读复核提示词：按更新后的 skill/技术 guard 复核架构与三个止血 commit | 2026-12-23 |
-| [../dev/CURSOR_PROMPT_GUI_DNS_BLOCK_2026-12-23.md](../dev/CURSOR_PROMPT_GUI_DNS_BLOCK_2026-12-23.md) | Cursor 修复提示词：Mac GUI 主线程同步 DNS/mDNS 反查卡死（beachball） | **2026-12-23 · 根因已定位** |
+| [../dev/CURSOR_PROMPT_GUI_DNS_BLOCK_2026-12-23.md](../dev/CURSOR_PROMPT_GUI_DNS_BLOCK_2026-12-23.md) | Cursor 修复提示词：Mac GUI 主线程同步 DNS/mDNS 反查卡死（beachball） | **2026-12-23 · 根因已定位（`e47a764` 已修）** |
+| [../architecture/ARCH_REVIEW_2026-12-24.md](../architecture/ARCH_REVIEW_2026-12-24.md) | 整体架构/DDD 审核：规划 vs 落地、级联故障传导链（文件:行）、设计文档缺陷清单 | **2026-12-24** |
+| [../dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md](../dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md) | Cursor Phase 1 强化执行单：文本/图片/文件三路真分路 + 异步端口 + 拆 57 虚函数宿主 | **2026-12-24 · 待执行** |
 
 ## 行为真源（非 redesign）
 

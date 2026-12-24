@@ -16,6 +16,15 @@
 | 3 | **文本/图片保持改造前的原有同步方式**，不与文件走同一路径，不弹窗；文件单独走“粘贴才传输” |
 | 4 | 失败提示：**状态栏 + 弹窗标红** |
 
+### 0.1 三路隔离契约（2026-12-24 补，落实决策 3）
+
+决策 3 的「不与文件走同一路径」必须是**可验证的数据与控制隔离**，而非仅端口命名分开。`ARCH_REVIEW_2026-12-24.md` 实证当前代码违背了该决策：文本/图片/文件共用 `Clipboard` 槽位与 `ServerClipboardSlot`、`IClipboardImageSync` 只是 `INonFileClipboardSync` 别名、`Server::syncClipboards` 中文件 offer 命中即跳过 eager 文本/图片。因此明确：
+
+1. **数据隔离**：文本、图片、文件三路各自持有 marshall/unmarshall 与槽位状态，禁止一槽装全格式（`IClipboard.h` 的 `Format` 枚举 + `Clipboard::m_data[TotalFormats]` 需按路拆分），禁止一次内容变更同时清空全格式与全部 `fileOffer*`。
+2. **控制隔离**：三路各自序号与所有权；`Server::syncClipboards` 拆为三路独立调用，文件 offer 的存在/拉取/失败**不得**导致文本或图片被 `continue` 跳过。
+3. **故障隔离**：三路各自启用开关与失败通知；文件 lazy 传输失败（含 `path read failed`、超时、取消）不得阻塞或覆盖文本/图片同步；一路禁用时另两路仍双向可用。
+4. **契约落地**：见 `docs/architecture/PRO_TARGET_ARCHITECTURE.md` §3.4.1；执行单 `docs/dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md`；验收见 `ARCH_RECTIFY_2026-12-22.md` §5 G5 + 三路故障隔离专项。
+
 ---
 
 ## 1. 调研：GitHub 同类开源项目怎么做的

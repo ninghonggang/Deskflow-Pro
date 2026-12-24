@@ -37,6 +37,6 @@ Layout（屏幕怎么摆）是另一步，在 Monitor Manager 里拖拽。
 - 默认：**长密钥** + 对端 **主机名/screen 名**；TLS + 指纹不变。
 - UI：**PairingWizardDialog** + `LongKeyPairingStrategy`（可替换实现，见 `UI_PLUGIN_ARCHITECTURE.md`）。
 
-## 仍须后续确认（非阻断 UI-1）
+## 首期不做（USER_GOALS §4 Out of scope，勿再问用户）
 
-- 密钥 **轮换（New Key）** 是否首版就做（MWB 会断开全部连接）— 未冻结，实现前问你。
+- 密钥 **轮换（New Key）**：首版不做（MWB 会断开全部连接）；6 位配对码亦不做，已选定长密钥。
