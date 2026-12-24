@@ -9,16 +9,21 @@
 #   bash tools/ai/logs.sh --mac              # Mac server core + GUI logs, last 80
 #
 # Env overrides: DESKFLOW_WIN_HOST, DESKFLOW_WIN_USER, DESKFLOW_WIN_PASS,
-#                MAC_CORE_LOG (default ~/deskflow.log), MAC_GUI_LOG (/tmp/gui-m4.log)
+#                MAC_CORE_LOG (default ~/deskflow.log), MAC_GUI_LOG (/tmp/gui-launch.log)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-eval "$(bash "$ROOT/tools/ai/resolve-win-host.sh")"
+# Always set DESKFLOW_WIN_HOST (eval can no-op if resolve script had nothing to export).
+eval "$(bash "$ROOT/tools/ai/resolve-win-host.sh" 2>/dev/null)" || true
+if [ -z "${DESKFLOW_WIN_HOST:-}" ]; then
+  DESKFLOW_WIN_HOST="$(bash "$ROOT/tools/ai/resolve-win-host.sh" --print 2>/dev/null || echo 192.168.0.20)"
+  export DESKFLOW_WIN_HOST
+fi
 WIN_HOST="${DESKFLOW_WIN_HOST}"
 WIN_USER="${DESKFLOW_WIN_USER:-nhg}"
 WIN_PASS="${DESKFLOW_WIN_PASS:-nhg211981}"
 MAC_CORE_LOG="${MAC_CORE_LOG:-$HOME/deskflow.log}"
-MAC_GUI_LOG="${MAC_GUI_LOG:-/tmp/gui-m4.log}"
+MAC_GUI_LOG="${MAC_GUI_LOG:-/tmp/gui-launch.log}"
 
 MODE="win"
 ERRORS=0

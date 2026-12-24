@@ -9,13 +9,26 @@ alwaysApply: true
 
 - **双端部署**：改动 `src/` 影响运行时后，Agent **自行** Mac 构建/安装/起 Pro、**自行** `win-deploy`（或 `pro-deploy`），不得说「请你运行某某脚本」。
 - **Win 主机**：优先 `DESKFLOW_WIN_HOST` / `resolve-win-host.sh`；DHCP 变更后 Agent 自行探测或更新配置并重部署。
-- **连通与验收**：Agent 自行查 Mac `~/deskflow.log`、远程 Win 日志，核对 `has connected` / mesh 出站；仅当缺 TCC、物理操作、账号密码不可代劳时才请用户动手。
+- **连通与验收**：Agent **自行**查日志并下结论，**禁止**对用户说「请贴日志」「你看一下 log」。用 `bash tools/ai/logs.sh`（部署/改连通/mesh 后必跑）；Win SSH 主机用 `eval "$(bash tools/ai/resolve-win-host.sh)"` 或 `--print`（勿记死 IP）。
+- **汇报**：只报结论（指纹、双向是否成立、根因一句），可带**时间窗**与**单行摘录**；不要整段日志轰炸，也不要把查日志步骤推给用户。
 - **Git**：为让 CI 与 Win 包一致，部署前 **自行 commit**（不含 `translations/*.ts`、`*.dmg`、`.workbuddy-ai/`），push 后再 `win-deploy`；用户未要求时勿 force push / amend。
 
 ## 对用户怎么说
 
 - 汇报 **结果**（版本指纹、是否连上、日志时间窗），不罗列运维命令让用户复制。
 - 做不到的事（如无 Win 网络、gh 未登录、CI 失败）**尽早说明**，不要假装已验收。
+
+## 日志指纹（Agent 自取，勿让用户复制）
+
+| 现象 | 查法 | 含义 |
+|------|------|------|
+| Mac 出站 OK | `logs.sh --mac --grep 'mesh outbound peer connected'` | Mac→对端 mesh-outbound 已 TLS |
+| Mac 入站被拒 | `logs.sh --mac --grep 'fingerprint does not match\|disconnected client before accept'` | 对端证书未进 `trusted-clients`（与 ROAM/IP 无关） |
+| ROAM 反拨 | `logs.sh --mac --grep 'mesh ROAM: inbound peer'`（core）或 GUI `mesh peer` | 入站 TCP 地址已推 GUI |
+| Win 版本 | `DESKFLOW_WIN_HOST=$(resolve --print)` 不通时设已知 peer；`logs.sh -n 30` 看 `version: …+SHA` | 部署是否落到目标 commit |
+| Win 部署未连上 | `logs.sh --deploy-out` 的 `NO_CONNECTION` | 远程进程已换包，mesh 可能需托盘 Start；仍由 Agent SSH 复查 |
+
+常用组合：`bash tools/ai/logs.sh --mac -n 120`、`bash tools/ai/logs.sh --errors`、`bash tools/ai/logs.sh --grep 'has connected|ROAM|outbound|fingerprint'`。
 
 ## 交叉引用
 

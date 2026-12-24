@@ -1546,6 +1546,19 @@ void MainWindow::handlePeerFingerprint(const QString &fingerprint)
     return;
   }
 
+  if (deskflow::gui::usecases::SymmetricMeshUseCase::tryAutoTrustMeshPeerFingerprint(
+          sha256, trustedFingerprintDatabase())) {
+    if (isClient) {
+      m_checkedServers.removeAll(sha256Text);
+      if (!m_coreProcess.isStarted()) {
+        m_coreProcess.start();
+      }
+    } else {
+      m_checkedClients.removeAll(sha256Text);
+    }
+    return;
+  }
+
   if (isClient) {
     m_checkedServers.append(sha256Text);
     m_coreProcess.stop();
@@ -1562,6 +1575,10 @@ void MainWindow::handlePeerFingerprint(const QString &fingerprint)
       qCritical().noquote() << "unable to write fingerprint to db:" << trustedFingerprintDatabase();
       m_coreProcess.stop();
       return;
+    }
+    if (!isClient && deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
+      deskflow::gui::usecases::SymmetricMeshUseCase::writeOutboundClientSettings(
+          Settings::value(Settings::Pairing::LastPeerHost).toString());
     }
     if (isClient) {
       m_checkedServers.removeAll(sha256Text);

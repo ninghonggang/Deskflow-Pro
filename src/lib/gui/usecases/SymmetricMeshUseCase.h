@@ -7,6 +7,7 @@
 
 #include "config/ServerConfig.h"
 #include "deskflow/mesh/MeshTypes.h"
+#include "net/Fingerprint.h"
 
 #include <QString>
 
@@ -39,6 +40,12 @@ public:
   //! Ensures outbound client process is running toward the planned peer (re-dial after drop).
   static void ensureOutboundRunning(deskflow::gui::CoreProcess &primaryCore, deskflow::gui::MeshOutboundProcess &outbound,
                                     MeshPeerRediscoveryUseCase *peerRediscovery = nullptr);
+
+  /**
+   * G5 mesh group: auto-trust peer TLS fingerprint (no modal) when group key is configured.
+   * @param trustedDbPath @ref Settings::tlsTrustedClientsDb or tlsTrustedServersDb
+   */
+  [[nodiscard]] static bool tryAutoTrustMeshPeerFingerprint(const Fingerprint &peer, const QString &trustedDbPath);
 };
 
 } // namespace deskflow::gui::usecases

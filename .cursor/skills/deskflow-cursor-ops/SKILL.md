@@ -39,10 +39,18 @@ WorkBuddy 等价物是 BashTool **后台任务** `exec`（见 `~/.workbuddy/skil
 ```bash
 bash tools/ai/pro-deploy.sh          # Mac 构建+测试+起 Pro server + Win 部署（推荐）
 # 或仅 Win：bash tools/ai/win-deploy.sh   # 默认 push origin main → Deskflow-Pro CI
+eval "$(bash tools/ai/resolve-win-host.sh)"   # DHCP：从 :24800 ESTABLISHED 解析 Win SSH 主机
 bash tools/ai/logs.sh --errors
 bash tools/ai/logs.sh --grep 'file clip'
 bash tools/ai/logs.sh --mac
 ```
+
+**日志纪律（用户约定 · 2026-12-24）**：部署、mesh/ROAM、连通类任务结束时 Agent **必须自己**跑上面日志命令并写入回复结论；**不得**要求用户粘贴 `deskflow.log`。Mac core 默认 `~/deskflow.log`，GUI 默认 `/tmp/gui-launch.log`（与 `pro-mac-start.sh` 一致）。Win 主机：`logs.sh` 内部会 `resolve-win-host`；无 ESTABLISHED 时 fallback `192.168.0.20`，若 SSH 失败先用 `lsof -nP -iTCP:24800 -sTCP:ESTABLISHED` 或 `DESKFLOW_WIN_HOST=<peer>` 再拉日志。
+
+**mesh 连通速查**（详见 `.cursor/rules/deskflow-pro-agent-delivery.mdc` §日志指纹）：
+- `mesh outbound peer connected` — 本机出站 mesh 已连上。
+- `fingerprint does not match` + `disconnected client before accept` — 入站 TLS 信任问题（例：Win mesh-outbound 指纹 `76D97691…` 未写入 Mac `Library/Deskflow Pro/tls/trusted-clients`）。
+- `mesh ROAM: inbound peer` — 入站反拨地址已上报 GUI。
 
 `win-deploy.sh` 默认 **Deskflow-Pro / main**；`pro-deploy.sh` 会设 `DESKFLOW_SKIP_WIN_DEPLOY=1` 可跳过 Windows。
 
