@@ -138,10 +138,6 @@ bool ServerClipboardHost::fileClipPortSupportsPromise() const
   return m_server.m_computer != nullptr && m_server.m_computer->fileClipPortSupportsPromise();
 }
 
-deskflow::platform::IPlatformEventPump *ServerClipboardHost::platformEventPump()
-{
-  return m_server.m_platformEventPump.get();
-}
 
 IEventQueue *ServerClipboardHost::eventQueue()
 {

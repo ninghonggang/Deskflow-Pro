@@ -150,11 +150,23 @@ if [[ -n "$orch_wait" ]]; then
   fail=1
 fi
 
-host_virt=$(grep -cE '^\s*virtual\s' src/lib/deskflow/clipboard/IClipboardHost.h 2>/dev/null || echo 0)
-if [[ "$host_virt" -gt 40 ]]; then
-  echo "[WARN] IClipboardHost has ${host_virt} virtual methods (>40); split per ARCH_RECTIFY Phase 1.3"
-  warn=1
+host_virt=$(grep -cE '^\s*virtual\s' src/lib/deskflow/clipboard/IClipboardHost.h 2>/dev/null || true)
+host_virt=${host_virt:-0}
+if [[ "$host_virt" -gt 2 ]]; then
+  echo "[FAIL] IClipboardHost must be a thin composite (≤2 virtual methods); found ${host_virt}"
+  fail=1
 fi
+for role_header in \
+  IClipboardSlotStore.h IClipboardPolicyView.h IClipboardPeerView.h IClipboardUiPort.h \
+  IPrimaryClipboardPort.h IPeerClipboardTransport.h IPrimaryTransferPort.h; do
+  role_path="src/lib/deskflow/clipboard/${role_header}"
+  role_virt=$(grep -cE '^\s*virtual\s' "$role_path" 2>/dev/null | head -1 || true)
+  role_virt=${role_virt:-0}
+  if [[ "$role_virt" -gt 40 ]]; then
+    echo "[FAIL] ${role_header} has ${role_virt} virtual methods (>40)"
+    fail=1
+  fi
+done
 
 if grep -qE 'fileClipboardPromiseActive\(\)[^{]*\{[[:space:]]*return' src/lib/platform/*.h 2>/dev/null; then
   :

@@ -37,7 +37,6 @@ public:
   bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *grabber) override;
 
   bool fileClipPortSupportsPromise() const override;
-  deskflow::platform::IPlatformEventPump *platformEventPump() override;
   IEventQueue *eventQueue() override;
 
   void failPrimaryReceive() override;

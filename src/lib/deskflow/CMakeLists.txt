@@ -69,6 +69,14 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/ClipboardOrchestratorContentChanged.cpp
   clipboard/ClipboardOrchestratorPeerLifecycle.cpp
   clipboard/IClipboardHost.h
+  clipboard/IClipboardPeerView.h
+  clipboard/IClipboardPolicyView.h
+  clipboard/IClipboardSlotStore.h
+  clipboard/IClipboardUiPort.h
+  clipboard/IPeerClipboardTransport.h
+  clipboard/IPrimaryClipboardPort.h
+  clipboard/IPrimaryTransferPort.h
+  clipboard/ServerClipboardSlotView.h
   clipboard/NullClipboardHost.cpp
   clipboard/NullClipboardHost.h
   clipboard/ICapabilityRegistry.h
