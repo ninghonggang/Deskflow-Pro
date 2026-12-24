@@ -1577,7 +1577,7 @@ void MainWindow::handlePeerFingerprint(const QString &fingerprint)
       return;
     }
     if (!isClient && deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
-      deskflow::gui::usecases::SymmetricMeshUseCase::writeOutboundClientSettings(
+      (void)deskflow::gui::usecases::SymmetricMeshUseCase::writeOutboundClientSettings(
           Settings::value(Settings::Pairing::LastPeerHost).toString());
     }
     if (isClient) {
