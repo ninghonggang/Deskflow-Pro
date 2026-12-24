@@ -42,14 +42,29 @@ ClientProxyUnknown::ClientProxyUnknown(deskflow::IStream *stream, double timeout
   m_events->addHandler(EventTypes::Timer, this, [this](const auto &) { handleTimeout(); });
   m_timer = m_events->newOneShotTimer(timeout, this);
   addStreamHandlers();
+  scheduleBarrierHello();
+}
 
+void ClientProxyUnknown::sendBarrierHello()
+{
   const auto protocol = m_server->protocolString();
   const auto helloMessage = protocol + kMsgHelloArgs;
 
   LOG_INFO("saying hello as %s, protocol v%d.%d", protocol.c_str(), kProtocolMajorVersion, kProtocolMinorVersion);
   ProtocolUtil::writef(m_stream, helloMessage.c_str(), kProtocolMajorVersion, kProtocolMinorVersion);
-  // Do not call IStream::flush() here — TCPSocket::flush blocks the event thread until doWrite
-  // runs, which can stall TLS app data right after accept (mesh Win→Mac hello hang).
+}
+
+void ClientProxyUnknown::scheduleBarrierHello()
+{
+  EventQueueTimer *timer = m_events->newOneShotTimer(0.0, nullptr);
+  m_events->addHandler(EventTypes::Timer, timer, [this, timer](const auto &) {
+    m_events->removeHandler(EventTypes::Timer, timer);
+    m_events->deleteTimer(timer);
+    if (m_stream == nullptr) {
+      return;
+    }
+    sendBarrierHello();
+  });
 }
 
 ClientProxyUnknown::~ClientProxyUnknown()

@@ -46,6 +46,8 @@ enableClipboard=false
 
 [log]
 level=Info
+toFile=true
+file=C:/Users/nhg/mesh-outbound-core.log
 "@
 Set-Content -Path $meshIni -Value $meshBody -Encoding UTF8
 $macServerFp = 'v2:sha256:057dd339bb3ca1e47f7db94c45a1894e77c1838be44b5f1ce0b04393c51bd41c'

@@ -51,6 +51,8 @@ public:
 private:
   void sendSuccess();
   void sendFailure();
+  void sendBarrierHello();
+  void scheduleBarrierHello();
   void addStreamHandlers();
   void addProxyHandlers();
   void removeHandlers();
