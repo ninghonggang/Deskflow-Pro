@@ -821,8 +821,10 @@ void Client::handleHello()
   // as `readf` eats bytes (advances the stream position reference).
   std::string protocolName;
   if (!ProtocolUtil::readf(m_stream, kMsgHello, &protocolName, &serverMajor, &serverMinor)) {
+    LOG_DEBUG("server hello not complete yet");
     return;
   }
+  LOG_INFO("received server hello, sending hello back");
 
   if (const auto proto = networkProtocolFromString(QString::fromStdString(protocolName));
       proto == NetworkProtocol::Unknown) {
