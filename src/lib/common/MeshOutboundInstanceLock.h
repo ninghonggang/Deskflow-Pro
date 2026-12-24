@@ -14,4 +14,7 @@ QString outboundInstanceLockPath(const QString &settingsFilePath);
 
 bool isOutboundInstanceLockHeld(const QString &settingsFilePath);
 
+/** True when `-s` path is the symmetric mesh outbound client ini (not the primary GUI core). */
+bool isMeshOutboundSettingsFile(const QString &settingsFilePath);
+
 } // namespace deskflow::mesh

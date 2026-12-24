@@ -1575,10 +1575,19 @@ void Server::syncClipboards()
   }
 
   const auto maxKb = static_cast<std::size_t>(m_maximumClipboardSize);
+  const std::string primaryName = getName(m_primaryClient);
   for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-    const auto &clipboard = m_clipboardSlots.slot(id);
-    // Phase 1: three independent lanes — file offer must not skip eager text/image (`ARCH_REVIEW` §2.3).
     const auto &slotEntity = m_clipboardSlots.slot(id);
+    // When the pointer is on the primary screen, mirror the owning peer into the OS clipboard
+    // so paste (Cmd+V) uses remote copy (Win→Mac) instead of stale local data.
+    if (m_active == m_primaryClient && slotEntity.m_clipboardOwner != primaryName &&
+        !slotEntity.m_clipboardOwner.empty()) {
+      if (slotEntity.m_clipboard.open(0)) {
+        m_primaryClient->setClipboard(id, &slotEntity.m_clipboard);
+        slotEntity.m_clipboard.close();
+      }
+    }
+    // Phase 1: three independent lanes — file offer must not skip eager text/image (`ARCH_REVIEW` §2.3).
     deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(m_active, id, slotEntity.m_textClipboard, maxKb);
     deskflow::clipboard::defaultClipboardImageSync().pushToActive(m_active, id, slotEntity.m_imageClipboard, maxKb);
     m_clipboardOrchestrator.syncClipboardFileOffer(id);

@@ -63,7 +63,7 @@ keySize=2048
 tlsEnabled=true
 
 [server]
-enableClipboard=false
+enableClipboard=true
 
 [log]
 level=Info

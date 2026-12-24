@@ -34,6 +34,7 @@
 #include "common/MeshWireHooks.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ProtocolTypes.h"
+#include "common/MeshOutboundInstanceLock.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "net/IDataSocket.h"
 #include "net/ISocketFactory.h"
@@ -414,11 +415,12 @@ void Client::setOptions(const OptionsList &options)
     LOG_INFO("clipboard sharing is disabled because the server set the maximum clipboard size to 0");
   }
 
-  // D-01: mesh-outbound ini sets server/enableClipboard=false; server hello may still
-  // advertise sharing — local settings must win so COFR relays to the primary core.
-  if (!Settings::value(Settings::Server::EnableClipboard).toBool()) {
+  // D-01: only the mesh-outbound `-s mesh-outbound-client.ini` core may opt out of grab/sync.
+  // Primary GUI client must not inherit `[server] enableClipboard=false` from that ini.
+  if (deskflow::mesh::isMeshOutboundSettingsFile(Settings::settingsFile()) &&
+      !Settings::value(Settings::Server::EnableClipboard).toBool()) {
     if (m_enableClipboard) {
-      LOG_INFO("clipboard grab/sync disabled by local settings (mesh outbound D-01)");
+      LOG_INFO("clipboard grab/sync disabled by mesh-outbound settings (D-01)");
     }
     m_enableClipboard = false;
   }
