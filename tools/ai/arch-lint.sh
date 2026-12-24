@@ -134,6 +134,16 @@ orch_wait=$(
     src/lib/deskflow/clipboard/ClipboardOrchestrator*.cpp \
     src/lib/deskflow/clipboard/IClipboardFilePort.h 2>/dev/null || true
 )
+if grep -rq 'kOfferEchoIgnoreWindow' src/lib/deskflow/clipboard/ClipboardOrchestratorGrab.cpp 2>/dev/null; then
+  echo "[FAIL] ClipboardOrchestratorGrab must not use kOfferEchoIgnoreWindow (use ClipboardOwnership)"
+  fail=1
+fi
+if grep -rqE 'fileOfferSentAt(Set)?|m_offerSentAt' src/lib 2>/dev/null; then
+  echo "[FAIL] fileOfferSentAt timestamp fields removed (Phase 1.2 ownership state machine)"
+  grep -rnE 'fileOfferSentAt(Set)?|m_offerSentAt' src/lib || true
+  fail=1
+fi
+
 if [[ -n "$orch_wait" ]]; then
   echo "[FAIL] Phase 1.1: sync wait patterns in orchestrator/file port (use fetchAsync only):"
   echo "$orch_wait"

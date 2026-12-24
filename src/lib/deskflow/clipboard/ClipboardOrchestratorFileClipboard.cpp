@@ -11,6 +11,7 @@
 #include "base/Log.h"
 #include "deskflow/FileClipboard.h"
 #include "deskflow/clipboard/ClipboardMarshalling.h"
+#include "deskflow/clipboard/ClipboardOwnership.h"
 
 #include "deskflow/clipboard/IFilePromiseProvider.h"
 
@@ -63,7 +64,7 @@ void clearFileOfferFields(ServerClipboardSlot &slot)
   slot.fileOfferItemNames.clear();
   slot.fileOfferSentTo = nullptr;
   slot.fileOfferSentSeq = 0;
-  slot.fileOfferSentAtSet = false;
+  slot.pathResolution = ClipboardPathResolution::Ready;
 }
 
 } // namespace
@@ -120,6 +121,9 @@ bool ClipboardOrchestrator::tryHandlePrimaryFileOffer(ClipboardID id, uint32_t s
       static_cast<unsigned long long>(total), slot.fileOfferItemNames.size(), seqNum
   );
 
+  slot.ownershipOrigin = ClipboardOwnershipOrigin::LocalUserCopy;
+  slot.pathResolution = ClipboardPathResolution::Ready;
+
   m_host.markAllClipboardsDirtyExceptPrimary(id);
 
   BaseClientProxy *active = m_host.activeClient();
@@ -156,7 +160,10 @@ void ClipboardOrchestrator::installPrimaryFilePromise(ClipboardID id)
   const bool ok = m_host.setPrimaryFilePromise(names, provider);
   if (!ok) {
     LOG_WARN("file clip: this computer cannot carry a lazy clipboard promise");
+    return;
   }
+  ServerClipboardSlot after = m_host.clipboardSlot(id);
+  after.ownershipOrigin = ClipboardOwnershipOrigin::RemoteOfferInstall;
 }
 
 void ClipboardOrchestrator::enqueuePrimaryFileFetch(
@@ -225,8 +232,7 @@ bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
         m_host.peerSendFileClipboardOffer(active, id, slot.clipboardSeqNum, slot.fileOfferDescriptor);
         slot.fileOfferSentTo = active;
         slot.fileOfferSentSeq = slot.clipboardSeqNum;
-        slot.fileOfferSentAt = std::chrono::steady_clock::now();
-        slot.fileOfferSentAtSet = true;
+        slot.ownershipOrigin = ClipboardOwnershipOrigin::RemoteOfferInstall;
       }
     } else if (m_host.primaryGetClipboard(id, &slot.clipboard)) {
       slot.clipboardData = slot.clipboard.marshall();
@@ -242,8 +248,7 @@ bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
       m_host.peerSendFileClipboardOffer(active, id, slot.clipboardSeqNum, slot.fileOfferDescriptor);
       slot.fileOfferSentTo = active;
       slot.fileOfferSentSeq = slot.clipboardSeqNum;
-      slot.fileOfferSentAt = std::chrono::steady_clock::now();
-      slot.fileOfferSentAtSet = true;
+      slot.ownershipOrigin = ClipboardOwnershipOrigin::RemoteOfferInstall;
     }
   }
   return true;
@@ -408,6 +413,8 @@ void ClipboardOrchestrator::onFileClipboardOffer(
       "file offer: \"%s\" offered %u file(s), %llu byte(s) in %zu item(s), seq=%u", m_host.clientName(sender).c_str(),
       manifest->fileCount(), static_cast<unsigned long long>(total), slot.fileOfferItemNames.size(), seq
   );
+  slot.ownershipOrigin = ClipboardOwnershipOrigin::RemoteOfferInstall;
+  slot.pathResolution = ClipboardPathResolution::Ready;
   m_host.scheduleSyncWhenMouseIdle();
 }
 

@@ -816,8 +816,7 @@ void Client::handleClipboardGrabbed(const Event &event)
       return;
     }
     if (m_computer->fileClipboardPromiseActive()) {
-      // Installing the server's lazy offer owns the clipboard locally; reporting a
-      // grab would steal primary ownership on the server and invalidate seq.
+      // ClipboardOwnership: only LocalUserCopy may report grab; lazy server offer is RemoteOfferInstall.
       LOG_DEBUG("file clip: deferred server grab while lazy file promise is active");
       return;
     }

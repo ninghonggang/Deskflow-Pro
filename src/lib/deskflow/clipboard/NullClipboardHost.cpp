@@ -27,8 +27,8 @@ ServerClipboardSlot NullClipboardHost::clipboardSlot(ClipboardID /*id*/)
       m_dummyNames,
       m_dummySentTo,
       m_dummySentSeq,
-      m_dummyOfferSentAt,
-      m_dummyOfferSentAtSet,
+      m_dummyOwnershipOrigin,
+      m_dummyPathResolution,
   };
 }
 

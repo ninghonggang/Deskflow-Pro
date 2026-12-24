@@ -85,6 +85,9 @@ public:
 
   void onPeerDisconnected(BaseClientProxy *client);
 
+  //! Retries primary delayed-rendering file path reads (no timer/heuristic).
+  void tryResolvePrimaryDelayedFilePaths(ClipboardID id);
+
 private:
   void installPrimaryFilePromise(ClipboardID id);
 

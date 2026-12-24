@@ -14,7 +14,8 @@
 | `IClipboardFilePort` | `deskflow/clipboard/` | as-built | `Computer::m_fileClipPort` | — |
 | `SafeClipboardFilePort` | `deskflow/clipboard/` | as-built | 全 override try/catch + `Throwing*` 单测（WP-3） | — |
 | `PlatformClipboardModuleRegistry` | `deskflow/clipboard/` | as-built | 工厂返回 `OSX`/`Win` 真适配器（WP-2） | — |
-| `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | WP-4b 已迁入；**eager 三路 sync 循环互斥已打断**（`Server::syncClipboards` 不再 file-offer `continue`）；仍缺 `fetchAsync`、所有权状态机、拆 `IClipboardHost` | Phase 1.1–1.3 |
+| `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | 三路 eager 互斥已打断；`fetchAsync` 已落地；`ClipboardOwnership` + `NeedsResolution` 替代 2s 回声窗/`fileOfferSentAt`；仍缺拆 `IClipboardHost` | Phase 1.3–1.4 |
+| `ClipboardOwnership` | `deskflow/clipboard/` | as-built | `ownershipOrigin` / `pathResolution` 槽位字段 + echo grab 判定单测 | — |
 | `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
 | `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |
 | `INonFileClipboardSync` | `deskflow/clipboard/` | as-built | `BarrierClipboardTextSync` + `ClipboardEagerLanes::fillTextLaneView`（仅 Text/HTML/RTF）→ `Server::syncClipboards` 独立调用；槽位实体仍为共享 `Clipboard`，序号未分路 | Phase 1 槽位分路待续 |

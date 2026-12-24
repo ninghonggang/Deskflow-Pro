@@ -32,8 +32,8 @@ ServerClipboardSlot ServerClipboardSlotStore::asMutableView(ServerClipboardSlotE
       entity.m_fileOffer.m_itemNames,
       entity.m_fileOfferSentTo,
       entity.m_fileOfferSentSeq,
-      entity.m_fileOffer.m_offerSentAt,
-      entity.m_fileOffer.m_offerSentAtSet,
+      entity.m_ownershipOrigin,
+      entity.m_pathResolution,
   };
 }
 
@@ -43,7 +43,7 @@ void ServerClipboardSlotStore::clearFileOffer(ClipboardID id)
   entity.m_fileOffer = ClipboardFileOffer{};
   entity.m_fileOfferSentTo = nullptr;
   entity.m_fileOfferSentSeq = 0;
-  entity.m_fileOffer.m_offerSentAtSet = false;
+  entity.m_pathResolution = ClipboardPathResolution::Ready;
 }
 
 } // namespace deskflow::clipboard

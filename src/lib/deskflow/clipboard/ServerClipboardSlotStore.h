@@ -7,10 +7,10 @@
 
 #include "deskflow/Clipboard.h"
 #include "deskflow/ClipboardTypes.h"
+#include "deskflow/clipboard/ClipboardOwnership.h"
 #include "deskflow/clipboard/IClipboardHost.h"
 #include "deskflow/FileDrag.h"
 
-#include <chrono>
 #include <string>
 #include <vector>
 
@@ -27,8 +27,6 @@ struct ClipboardFileOffer {
   deskflow::filedrag::Manifest m_manifest;
   std::vector<std::string> m_paths;
   std::vector<std::string> m_itemNames;
-  std::chrono::steady_clock::time_point m_offerSentAt{};
-  bool m_offerSentAtSet = false;
 };
 
 //! One server clipboard slot (eager cache + file-offer sidecar).
@@ -37,6 +35,8 @@ struct ServerClipboardSlotEntity {
   std::string m_clipboardData;
   std::string m_clipboardOwner;
   uint32_t m_clipboardSeqNum = 0;
+  ClipboardOwnershipOrigin m_ownershipOrigin = ClipboardOwnershipOrigin::Unknown;
+  ClipboardPathResolution m_pathResolution = ClipboardPathResolution::Ready;
   ClipboardFileOffer m_fileOffer;
   BaseClientProxy *m_fileOfferSentTo = nullptr;
   uint32_t m_fileOfferSentSeq = 0;

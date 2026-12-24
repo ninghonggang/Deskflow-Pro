@@ -1573,6 +1573,10 @@ void Server::syncClipboards()
     }
   }
 
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    m_clipboardOrchestrator.tryResolvePrimaryDelayedFilePaths(id);
+  }
+
   const auto maxKb = static_cast<std::size_t>(m_maximumClipboardSize);
   for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
     const auto &clipboard = m_clipboardSlots.slot(id);

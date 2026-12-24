@@ -10,6 +10,7 @@
 #include "deskflow/Clipboard.h"
 #include "deskflow/IClipboard.h"
 #include "deskflow/clipboard/ClipboardMarshalling.h"
+#include "deskflow/clipboard/ClipboardOwnership.h"
 
 #include <QString>
 
@@ -27,7 +28,7 @@ void clearFileOfferFields(ServerClipboardSlot &slot)
   slot.fileOfferItemNames.clear();
   slot.fileOfferSentTo = nullptr;
   slot.fileOfferSentSeq = 0;
-  slot.fileOfferSentAtSet = false;
+  slot.pathResolution = ClipboardPathResolution::Ready;
 }
 
 } // namespace
@@ -56,6 +57,14 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
   }
 
   if (sender == m_host.primaryClientProxy()) {
+    if (slot.pathResolution == ClipboardPathResolution::NeedsResolution) {
+      std::vector<std::string> paths;
+      if (m_host.primaryGetClipboardFilePaths(id, paths) && tryHandlePrimaryFileOffer(id, seqNum, paths)) {
+        slot.pathResolution = ClipboardPathResolution::Ready;
+        slot.ownershipOrigin = ClipboardOwnershipOrigin::LocalUserCopy;
+        return true;
+      }
+    }
     std::vector<std::string> paths;
     if (m_host.primaryGetClipboardFilePaths(id, paths)) {
       if (tryHandlePrimaryFileOffer(id, seqNum, paths)) {
@@ -67,11 +76,14 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
       const std::string probeData = probe.marshall();
       if (!clipboardMarshalledWithoutFiles(probeData)) {
         LOG_DEBUG(
-            "computer \"%s\" clipboard %d has files but path read failed (may be delayed rendering); will resync",
+            "computer \"%s\" clipboard %d has files but path read failed; marked NeedsResolution (delayed rendering)",
             m_host.clientName(sender).c_str(), static_cast<int>(id)
         );
-        m_host.scheduleSyncWhenMouseIdle();
-        return true;
+        slot.pathResolution = ClipboardPathResolution::NeedsResolution;
+        if (seqNum >= slot.clipboardSeqNum) {
+          slot.clipboardSeqNum = seqNum;
+        }
+        return false;
       }
     }
   }
@@ -128,7 +140,24 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
 
   m_host.markClipboardDirtyExceptSender(sender, id);
   m_host.primaryMirrorClipboard(id, clipboard);
+  slot.ownershipOrigin = ClipboardOwnershipOrigin::LocalUserCopy;
   return true;
+}
+
+void ClipboardOrchestrator::tryResolvePrimaryDelayedFilePaths(ClipboardID id)
+{
+  ServerClipboardSlot slot = m_host.clipboardSlot(id);
+  if (slot.pathResolution != ClipboardPathResolution::NeedsResolution) {
+    return;
+  }
+  std::vector<std::string> paths;
+  if (!m_host.primaryGetClipboardFilePaths(id, paths)) {
+    return;
+  }
+  if (!tryHandlePrimaryFileOffer(id, slot.clipboardSeqNum, paths)) {
+    return;
+  }
+  slot.pathResolution = ClipboardPathResolution::Ready;
 }
 
 } // namespace deskflow::clipboard

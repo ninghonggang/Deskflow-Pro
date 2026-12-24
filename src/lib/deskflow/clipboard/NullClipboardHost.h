@@ -97,8 +97,8 @@ private:
   std::vector<std::string> m_dummyNames;
   BaseClientProxy *m_dummySentTo = nullptr;
   uint32_t m_dummySentSeq = 0;
-  std::chrono::steady_clock::time_point m_dummyOfferSentAt{};
-  bool m_dummyOfferSentAtSet = false;
+  ClipboardOwnershipOrigin m_dummyOwnershipOrigin = ClipboardOwnershipOrigin::Unknown;
+  ClipboardPathResolution m_dummyPathResolution = ClipboardPathResolution::Ready;
   std::mutex m_mutex;
 };
 

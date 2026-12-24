@@ -155,6 +155,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/BarrierClipboardTextSync.h
   clipboard/BarrierClipboardImageSync.cpp
   clipboard/BarrierClipboardImageSync.h
+  clipboard/ClipboardOwnership.cpp
+  clipboard/ClipboardOwnership.h
   clipboard/ClipboardEagerLanes.cpp
   clipboard/ClipboardEagerLanes.h
   clipboard/ClipboardThreeWayContract.h

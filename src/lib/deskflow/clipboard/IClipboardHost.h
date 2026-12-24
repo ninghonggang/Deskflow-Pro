@@ -12,6 +12,7 @@
 #include "deskflow/IClipboard.h"
 #include "deskflow/platform/IPlatformEventPump.h"
 
+#include "deskflow/clipboard/ClipboardOwnership.h"
 #include "deskflow/clipboard/IFilePromiseProvider.h"
 
 #include <QString>
@@ -76,8 +77,8 @@ struct ServerClipboardSlot {
   std::vector<std::string> &fileOfferItemNames;
   BaseClientProxy *&fileOfferSentTo;
   uint32_t &fileOfferSentSeq;
-  std::chrono::steady_clock::time_point &fileOfferSentAt;
-  bool &fileOfferSentAtSet;
+  ClipboardOwnershipOrigin &ownershipOrigin;
+  ClipboardPathResolution &pathResolution;
 };
 
 //! Server-side clipboard/file-clip callbacks (adapter implements; no Server.h in orchestrator).
