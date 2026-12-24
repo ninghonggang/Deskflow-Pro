@@ -653,18 +653,23 @@ void MainWindow::connectSlots()
         const auto conn = std::make_shared<QMetaObject::Connection>();
         *conn = connect(&m_meshPeerRediscovery,
                         &deskflow::gui::usecases::MeshPeerRediscoveryUseCase::refreshFinished, this,
-                        [this, conn](bool /*settingsChanged*/) {
+                        [this, conn](bool settingsChanged) {
                           QObject::disconnect(*conn);
                           if (!deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() || !m_coreProcess.isStarted() ||
                               m_meshOutbound.isPeerConnected()) {
                             return;
                           }
-                          if (m_meshOutbound.isRunning()) {
-                            deskflow::gui::usecases::SymmetricMeshUseCase::stopOutbound(m_meshOutbound);
+                          if (settingsChanged) {
+                            deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
+                            if (m_meshOutbound.isRunning()) {
+                              deskflow::gui::usecases::SymmetricMeshUseCase::stopOutbound(m_meshOutbound);
+                            }
+                            deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(
+                                m_coreProcess, m_meshOutbound, &m_meshPeerRediscovery);
+                          } else {
+                            deskflow::gui::usecases::SymmetricMeshUseCase::ensureOutboundRunning(
+                                m_coreProcess, m_meshOutbound, &m_meshPeerRediscovery);
                           }
-                          deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
-                          deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(
-                              m_coreProcess, m_meshOutbound, &m_meshPeerRediscovery);
                         });
         m_meshPeerRediscovery.requestRefresh();
       });
@@ -690,9 +695,14 @@ void MainWindow::connectSlots()
   auto *meshOutboundMaintain = new QTimer(this);
   meshOutboundMaintain->setInterval(10000);
   connect(meshOutboundMaintain, &QTimer::timeout, this, [this] {
-    if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() && m_coreProcess.isStarted()) {
-      m_meshPeerRediscovery.requestRefresh();
+    if (!deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled() || !m_coreProcess.isStarted()) {
+      return;
     }
+    // ROAM while outbound TLS is up causes refreshFinished churn and intentional SIGTERM (exit 15).
+    if (m_meshOutbound.isPeerConnected()) {
+      return;
+    }
+    m_meshPeerRediscovery.requestRefresh();
   });
   meshOutboundMaintain->start();
   auto *meshTcpEstablishedProbe = new QTimer(this);
