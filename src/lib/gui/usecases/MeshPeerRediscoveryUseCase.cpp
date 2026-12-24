@@ -4,6 +4,7 @@
 
 #include "usecases/MeshPeerRediscoveryUseCase.h"
 
+#include "usecases/MeshPeerRediscoveryPolicy.h"
 #include "common/Settings.h"
 #include "common/adapters/MeshPeerDiscoveryDnsResolve.h"
 #include "common/adapters/QtLocalAddressProbe.h"
@@ -21,6 +22,9 @@
 namespace deskflow::gui::usecases {
 
 namespace {
+
+constexpr int kBroadcastDiscoveryMs = 2500;
+constexpr int kDirectedDiscoveryMs = 1500;
 
 bool discoveryAllowed()
 {
@@ -83,22 +87,39 @@ QString MeshPeerRediscoveryUseCase::probePeerHostViaDiscoveryOnWorker()
   const auto hostTokens = collectConfiguredHostTokens();
   const auto hints = discoveryHintsOnWorker(hostTokens);
 
-  deskflow::discovery::Result result;
-  if (!hints.isEmpty()) {
-    result = deskflow::discovery::findServer(localName, 2500, deskflow::discovery::kDiscoveryPort, hints);
-  }
-  if (result.status != deskflow::discovery::Result::Status::Found) {
-    result = deskflow::discovery::findServer(localName, 2500);
+  deskflow::discovery::Result result{deskflow::discovery::Result::Status::NotFound, {}, 0};
+  if (preferBroadcastBeforeDirectedHints()) {
+    result = deskflow::discovery::findServer(localName, kBroadcastDiscoveryMs);
+    if (result.status != deskflow::discovery::Result::Status::Found && !hints.isEmpty()) {
+      result = deskflow::discovery::findServer(
+          localName, kDirectedDiscoveryMs, deskflow::discovery::kDiscoveryPort, hints
+      );
+    }
+  } else if (!hints.isEmpty()) {
+    result = deskflow::discovery::findServer(
+        localName, kBroadcastDiscoveryMs, deskflow::discovery::kDiscoveryPort, hints
+    );
+    if (result.status != deskflow::discovery::Result::Status::Found) {
+      result = deskflow::discovery::findServer(localName, kBroadcastDiscoveryMs);
+    }
+  } else {
+    result = deskflow::discovery::findServer(localName, kBroadcastDiscoveryMs);
   }
   if (result.status != deskflow::discovery::Result::Status::Found) {
     return {};
   }
   const QString host = result.address.toString();
+  qInfo("mesh ROAM: discovery found peer server at %s", qPrintable(host));
   static const deskflow::common::adapters::QtLocalAddressProbe kLocalProbe;
   if (kLocalProbe.isLocalHost(host)) {
     return {};
   }
   return host;
+}
+
+void MeshPeerRediscoveryUseCase::notifyPeerReachabilityFailed()
+{
+  m_stalePeerReachability.store(true);
 }
 
 void MeshPeerRediscoveryUseCase::requestRefresh()
@@ -126,6 +147,9 @@ void MeshPeerRediscoveryUseCase::requestRefresh()
       bool changed = false;
       if (!host.isEmpty()) {
         changed = refreshPeerHostFromDiscoveryOnMain(host);
+      }
+      if (changed) {
+        self->m_stalePeerReachability.store(false);
       }
       self->finishRefresh(changed);
     });

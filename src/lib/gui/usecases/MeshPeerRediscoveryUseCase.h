@@ -27,6 +27,9 @@ public:
   /** Non-blocking; skipped while a previous probe is in flight. */
   void requestRefresh();
 
+  /** LastPeerHost TCP :24800 failed — discovery runs broadcast-first; outbound may defer dial. */
+  void notifyPeerReachabilityFailed();
+
   /**
    * Persist peer endpoint when \a screenName matches paired peer.
    * @return true if host changed and settings were saved. Main thread only.
@@ -44,6 +47,7 @@ private:
   static bool refreshPeerHostFromDiscoveryOnMain(const QString &host);
 
   std::atomic<bool> m_probeInFlight{false};
+  std::atomic<bool> m_stalePeerReachability{false};
 };
 
 } // namespace deskflow::gui::usecases

@@ -137,7 +137,7 @@
 | ID | 任务 | 状态 | 验收 | 更新 |
 |----|------|------|------|------|
 | ROAM-1 | 生产路径：UDP 24801 + hint + 本机过滤 | `done` | 代码 `2301a8a` | 2026-12-23 |
-| ROAM-2 | **真机**：只改 Win IP，90s 内双向恢复 | `todo` | A 日志 B `has connected` + UI 出站已连接 | 2026-12-23 |
+| ROAM-2 | **真机**：只改 Win IP，90s 内双向恢复 | `partial` | 广播优先+TCP 失败发现+即时 announce；待 verified | 2026-12-24 |
 | ROAM-3 | `resolve-win-host` / pairing 列表 stale IP 清理 | `done` | Pro 连接列表用 plan/LastPeerHost | 2026-12-23 |
 
 ---

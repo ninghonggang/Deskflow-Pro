@@ -148,6 +148,8 @@ add_library(${target} STATIC
   usecases/MeshPeerDiscoveryHints.h
   usecases/MeshPeerRediscoveryUseCase.cpp
   usecases/MeshPeerRediscoveryUseCase.h
+  usecases/MeshPeerRediscoveryPolicy.cpp
+  usecases/MeshPeerRediscoveryPolicy.h
   pairing/IPairingStrategy.h
   pairing/PairingKeyFormat.cpp
   pairing/PairingKeyFormat.h

@@ -13,6 +13,17 @@ PRINT=0
 if [ -n "${DESKFLOW_WIN_HOST:-}" ]; then
   HOST="$DESKFLOW_WIN_HOST"
   SRC="env DESKFLOW_WIN_HOST"
+  # ROAM: stale env should not mask an active mesh TCP peer on another DHCP address.
+  if ! nc -z -G 2 "$HOST" 24800 2>/dev/null; then
+    AUTO=""
+    AUTO="$(lsof -nP -iTCP:24800 -sTCP:ESTABLISHED 2>/dev/null \
+      | sed -n 's/.*->\([0-9][0-9.]*\):24800.*/\1/p' \
+      | grep -v '^127\.' | head -1)"
+    if [ -n "$AUTO" ] && [ "$AUTO" != "$HOST" ]; then
+      HOST="$AUTO"
+      SRC="lsof peer (env $DESKFLOW_WIN_HOST :24800 closed)"
+    fi
+  fi
 else
   HOST=""
   # Any deskflow 24800 session: inbound client or mesh-outbound dial to peer :24800.

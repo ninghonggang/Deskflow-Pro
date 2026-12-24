@@ -6,6 +6,7 @@
 #include "usecases/SymmetricMeshUseCase.h"
 
 #include "usecases/MeshPeerRediscoveryUseCase.h"
+#include "usecases/MeshPeerRediscoveryPolicy.h"
 #include "common/Settings.h"
 #include "config/ServerConfig.h"
 #include "usecases/LayoutSyncUseCase.h"
@@ -262,21 +263,34 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
   }
 
   const auto probeOpts = meshProbeOptions(host);
+  const quint16 peerPort = probeOpts.port;
   qInfo(
-      "mesh outbound: probing peer %s:%u (optional ping=%d)", qPrintable(host), probeOpts.port,
+      "mesh outbound: probing peer %s:%u (optional ping=%d)", qPrintable(host), peerPort,
       probeOpts.tryPing ? 1 : 0
   );
 
   QObject *context = QCoreApplication::instance();
   deskflow::common::adapters::PeerReachabilityProbe::probeAsync(
       probeOpts, context,
-      [&outbound, path, host](const deskflow::common::adapters::PeerReachabilityResult &result) {
+      [peerRediscovery, &outbound, path, host, peerPort](
+          const deskflow::common::adapters::PeerReachabilityResult &result) {
         s_outboundProbeActive = false;
-        if (!result.reachable) {
+        if (!result.tcpOk) {
           qWarning(
-              "mesh outbound: reachability probe failed (ping tried=%d ok=%d tcp=%d), dialing %s anyway",
-              result.pingAttempted ? 1 : 0, result.pingOk ? 1 : 0, result.tcpOk ? 1 : 0,
-              qPrintable(host)
+              "mesh outbound: peer %s:%u tcp unreachable (ping tried=%d ok=%d), running ROAM discovery",
+              qPrintable(host), peerPort, result.pingAttempted ? 1 : 0, result.pingOk ? 1 : 0
+          );
+          if (peerRediscovery != nullptr) {
+            peerRediscovery->notifyPeerReachabilityFailed();
+            QMetaObject::invokeMethod(peerRediscovery, &MeshPeerRediscoveryUseCase::requestRefresh,
+                                      Qt::QueuedConnection);
+          }
+          if (!deskflow::gui::usecases::shouldLaunchOutboundToPeer(result.tcpOk)) {
+            return;
+          }
+        } else if (!result.reachable) {
+          qWarning(
+              "mesh outbound: reachability probe partial failure on %s, dialing anyway", qPrintable(host)
           );
         }
         launchOutboundProcess(outbound, path, host);

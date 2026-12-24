@@ -28,7 +28,7 @@ const QByteArray kQuery = QByteArrayLiteral("DeskflowDiscover/1");
 const QByteArray kReply = QByteArrayLiteral("DeskflowServer/1");
 const QByteArray kAnnounce = QByteArrayLiteral("DeskflowAnnounce/1");
 constexpr qint64 kMaxPacket = 1024;
-constexpr int kAnnounceIntervalMs = 45'000;
+constexpr int kAnnounceIntervalMs = 20'000;
 
 QList<QHostAddress> broadcastAddresses()
 {
@@ -114,6 +114,7 @@ void Responder::run()
   }
 
   const QString localScreen = Settings::value(Settings::Core::ComputerName).toString().trimmed();
+  sendServerAnnounce(socket, m_servicePort, localScreen, m_discoveryPort);
   QElapsedTimer announceTimer;
   announceTimer.start();
 

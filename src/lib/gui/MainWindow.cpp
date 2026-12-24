@@ -639,6 +639,7 @@ void MainWindow::connectSlots()
             m_meshOutbound.isPeerConnected()) {
           return;
         }
+        m_meshPeerRediscovery.notifyPeerReachabilityFailed();
         m_meshPeerRediscovery.requestRefresh();
       });
       QTimer::singleShot(12000, this, [this] {
