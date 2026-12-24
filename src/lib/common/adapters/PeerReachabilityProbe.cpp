@@ -58,6 +58,16 @@ PeerReachabilityResult PeerReachabilityProbe::probeBlocking(const PeerReachabili
 {
   PeerReachabilityResult result;
 
+  if (!options.usePlainTcpProbe) {
+    if (options.tryPing) {
+      result.pingAttempted = true;
+      result.pingOk = icmpPing(options.host, options.pingTimeoutMs);
+    }
+    result.tcpOk = true;
+    result.reachable = true;
+    return result;
+  }
+
   if (options.tryPing) {
     result.pingAttempted = true;
     result.pingOk = icmpPing(options.host, options.pingTimeoutMs);

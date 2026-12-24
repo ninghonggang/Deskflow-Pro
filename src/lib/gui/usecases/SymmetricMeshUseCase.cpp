@@ -44,6 +44,7 @@ deskflow::common::adapters::PeerReachabilityOptions meshProbeOptions(const QStri
   const auto port = Settings::value(Settings::Core::Port).toUInt();
   opts.port = port > 0 ? static_cast<quint16>(port) : 24800;
   opts.tryPing = Settings::value(Settings::Pairing::MeshProbeUsePing).toBool();
+  opts.usePlainTcpProbe = false;
   return opts;
 }
 

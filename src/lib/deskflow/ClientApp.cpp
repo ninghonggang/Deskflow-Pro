@@ -238,6 +238,9 @@ void ClientApp::handleClientRestart(const Event &, EventQueueTimer *timer)
   const auto port = Settings::value(Settings::Core::Port).toUInt();
   opts.port = port > 0 ? static_cast<quint16>(port) : 24800;
   opts.tryPing = Settings::value(Settings::Pairing::MeshProbeUsePing).toBool();
+  if (!Settings::value(Settings::Pairing::GroupKey).toString().trimmed().isEmpty()) {
+    opts.usePlainTcpProbe = false;
+  }
 
   QObject *context = QCoreApplication::instance();
   deskflow::common::adapters::PeerReachabilityProbe::probeAsync(
