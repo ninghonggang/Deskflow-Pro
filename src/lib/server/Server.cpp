@@ -25,6 +25,7 @@
 #include "deskflow/ipc/CoreIpc.h"
 #include "net/ClientStreamPeerHost.h"
 #include "deskflow/mesh/input/MeshInputOwnership.h"
+#include "deskflow/clipboard/BarrierClipboardImageSync.h"
 #include "deskflow/clipboard/BarrierClipboardTextSync.h"
 #include "deskflow/input/ForegroundWindowSwitchProbe.h"
 #include "deskflow/input/InputSwitchHintCodec.h"
@@ -1569,14 +1570,13 @@ void Server::syncClipboards()
     }
   }
 
+  const auto maxKb = static_cast<std::size_t>(m_maximumClipboardSize);
   for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-    auto &clipboard = m_clipboardSlots.slot(id);
-    if (m_clipboardOrchestrator.syncClipboardFileOffer(id)) {
-      continue;
-    }
-    deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(
-        m_active, id, clipboard.m_clipboard, static_cast<std::size_t>(m_maximumClipboardSize)
-    );
+    const auto &clipboard = m_clipboardSlots.slot(id);
+    // Phase 1: three independent lanes — file offer must not skip eager text/image (`ARCH_REVIEW` §2.3).
+    deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(m_active, id, clipboard.m_clipboard, maxKb);
+    deskflow::clipboard::defaultClipboardImageSync().pushToActive(m_active, id, clipboard.m_clipboard, maxKb);
+    m_clipboardOrchestrator.syncClipboardFileOffer(id);
   }
 }
 

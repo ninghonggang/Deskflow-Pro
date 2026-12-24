@@ -14,11 +14,12 @@
 | `IClipboardFilePort` | `deskflow/clipboard/` | as-built | `Computer::m_fileClipPort` | — |
 | `SafeClipboardFilePort` | `deskflow/clipboard/` | as-built | 全 override try/catch + `Throwing*` 单测（WP-3） | — |
 | `PlatformClipboardModuleRegistry` | `deskflow/clipboard/` | as-built | 工厂返回 `OSX`/`Win` 真适配器（WP-2） | — |
-| `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | WP-4b：**grab + owner 内容变更 + peer 断连** 已迁入；槽位在 `ServerClipboardSlotStore`；primary receive / senders 仍经 `IClipboardHost` | — |
+| `ClipboardOrchestrator` | `deskflow/clipboard/` | partial | WP-4b 已迁入；**eager 三路 sync 循环互斥已打断**（`Server::syncClipboards` 不再 file-offer `continue`）；仍缺 `fetchAsync`、所有权状态机、拆 `IClipboardHost` | Phase 1.1–1.3 |
 | `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
 | `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |
-| `INonFileClipboardSync` | `deskflow/clipboard/` | as-built | `BarrierClipboardTextSync`（marshalled 槽位含 Text/Image）→ `Server::syncClipboards` | — |
-| `IClipboardImageSync` | — | removed (WP-1) | 同上 | — |
+| `INonFileClipboardSync` | `deskflow/clipboard/` | as-built | `BarrierClipboardTextSync` + `ClipboardEagerLanes::fillTextLaneView`（仅 Text/HTML/RTF）→ `Server::syncClipboards` 独立调用；槽位实体仍为共享 `Clipboard`，序号未分路 | Phase 1 槽位分路待续 |
+| `IClipboardImageSync` | `deskflow/clipboard/` | as-built | 独立虚接口 + `BarrierClipboardImageSync`（`fillImageLaneView`，不转发文本端口）；`Server::syncClipboards` 第二路 `pushToActive` | Phase 1 槽位分路待续 |
+| `ClipboardEagerLanes` / `ClipboardThreeWayContract` | `deskflow/clipboard/` | as-built | 三路格式契约与 lane 填充；单测 `ClipboardThreeWayIsolationTests` | — |
 | `FileClipSession` / `FileDescriptor` | — | to-be | 现状 `fileclip::Receiver/Sender/Manifest` | — |
 | `IFileTransferUI` | — | to-be | 现状 progress dialog 在基础设施 | — |
 | `LazyFileTransport` / `EagerFileTransport` | — | to-be | 现状 Proxy + `fileclip` | — |
@@ -84,3 +85,4 @@
 | 2026-12-19 | 全屏/最大化：`ForegroundWindowSwitchProbe`（Mac/Win）；client 消费 `HSTA` |
 | 2026-12-20 | WP-4b 内容变更、INSW 中继 IPC、恐慌键 Settings、D-11 磁盘预检、X11 前台探测 |
 | 2026-12-22 | 整改总纲 `ARCH_RECTIFY_2026-12-22.md` + Cursor 提示词：止血补丁收口 → 剪贴板异步端口/所有权状态机/host 瘦身 → 输入所有权单一状态机/O-25 单进程双角色 → 策略注入与端口完整性 → 清理与产品验收（目标：无 `partial`） |
+| 2026-12-24 | `ARCH_REVIEW_2026-12-24.md` 整体架构/DDD 审核 + `CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md`（Phase 1 三路隔离强化执行单）；据实修正 `IClipboardImageSync` / `INonFileClipboardSync` 状态为 `partial` |

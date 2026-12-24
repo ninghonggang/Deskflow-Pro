@@ -1,5 +1,5 @@
 /*
- * Deskflow-Pro — Barrier marshalled clipboard (text + bitmap in one blob)
+ * Deskflow-Pro — Barrier image-lane clipboard (bitmap / PNG / … only)
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  */
 

@@ -110,6 +110,50 @@ if [[ -n "$gui_fromname_hits" ]]; then
   fail=1
 fi
 
+# 4) Phase 1 — three-way clipboard isolation (ARCH_RECTIFY §3.4 + ARCH_REVIEW §2.3)
+if grep -qE 'using[[:space:]]+IClipboardImageSync[[:space:]]*=[[:space:]]*INonFileClipboardSync' \
+  src/lib/deskflow/clipboard/IClipboardImageSync.h 2>/dev/null; then
+  echo "[FAIL] IClipboardImageSync must not alias INonFileClipboardSync"
+  fail=1
+fi
+
+if grep -qn 'defaultNonFileClipboardSync' src/lib/deskflow/clipboard/BarrierClipboardImageSync.cpp; then
+  echo "[FAIL] BarrierClipboardImageSync must not delegate to defaultNonFileClipboardSync"
+  fail=1
+fi
+
+if awk '/void Server::syncClipboards\(\)/,/^}/' src/lib/server/Server.cpp | grep -q 'if (m_clipboardOrchestrator.syncClipboardFileOffer'; then
+  if awk '/void Server::syncClipboards\(\)/,/^}/' src/lib/server/Server.cpp | grep -A1 'syncClipboardFileOffer' | grep -q 'continue'; then
+    echo "[FAIL] Server::syncClipboards: syncClipboardFileOffer must not be followed by continue (skips eager lanes)"
+    fail=1
+  fi
+fi
+
+orch_wait=$(
+  grep -rnE 'wait_for|sleep_for|pumpOnce|condition_variable' \
+    src/lib/deskflow/clipboard/ClipboardOrchestrator*.cpp \
+    src/lib/deskflow/clipboard/IClipboardFilePort.h 2>/dev/null || true
+)
+if [[ -n "$orch_wait" ]]; then
+  echo "[WARN] Phase 1.1: sync wait patterns still in orchestrator/file port (target: fetchAsync only):"
+  echo "$orch_wait"
+  warn=1
+fi
+
+host_virt=$(grep -cE '^\s*virtual\s' src/lib/deskflow/clipboard/IClipboardHost.h 2>/dev/null || echo 0)
+if [[ "$host_virt" -gt 40 ]]; then
+  echo "[WARN] IClipboardHost has ${host_virt} virtual methods (>40); split per ARCH_RECTIFY Phase 1.3"
+  warn=1
+fi
+
+if grep -qE 'fileClipboardPromiseActive\(\)[^{]*\{[[:space:]]*return' src/lib/platform/*.h 2>/dev/null; then
+  :
+fi
+if grep -rn 'fileClipboardPromiseActive()' src/lib --include='*.h' | grep -v pure | grep -q 'return false'; then
+  echo "[WARN] fileClipboardPromiseActive() may still have default body (Phase 1.4)"
+  warn=1
+fi
+
 if [[ $fail -ne 0 ]]; then
   exit 1
 fi
