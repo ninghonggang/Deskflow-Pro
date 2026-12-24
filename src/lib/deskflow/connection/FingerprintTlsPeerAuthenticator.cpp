@@ -8,6 +8,7 @@
 #include "base/Log.h"
 #include "net/FingerprintDatabase.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/pairing/PairingGroupKey.h"
 #include "net/SecureUtils.h"
 
 #include <QCryptographicHash>
@@ -44,6 +45,11 @@ bool FingerprintTlsPeerAuthenticator::verifyPeerFingerprint(SSL *ssl, const QStr
   const auto fingerprint = deskflow::formatSSLFingerprint(sha256.data, false);
   LOG_DEBUG("peer fingerprint: %s", qPrintable(fingerprint));
   ipcSendToClient("peerFingerprint", fingerprint);
+
+  if (deskflow::pairing::meshGroupKeyTrustsPeerCertificate()) {
+    LOG_INFO("mesh group key: trusting peer tls certificate");
+    return true;
+  }
 
   QFile file(trustedFingerprintsPath);
 

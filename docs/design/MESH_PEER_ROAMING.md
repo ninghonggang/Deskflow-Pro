@@ -7,6 +7,7 @@
 - **优先级 2**：UDP `peerAnnounce` / 主动 24801 发现（DHCP 且尚无入站时：stale 时广播优先，否则 hint 优先再广播）。
 - **兜底**：`lastPeerHost` 上 TCP :24800 不可达时不拨 stale IP，触发发现。
 - **禁止**手改 ini；mesh-outbound 的 host 由 GUI 上述路径维护。
+- **组密钥即信**：`pairing/groupKey` 非空且对称 mesh 已配置时，入/出站 TLS **仍加密**，但**不再**要求对端证书指纹预先写入 `trusted-clients`/`trusted-servers`（等同「两侧同一入网口令」）。
 - **本机过滤**：发现结果经 `QtLocalAddressProbe` / `isLocalPeerHost` 丢弃，避免对称 listen 误连自己。
 
 ## 实现落点

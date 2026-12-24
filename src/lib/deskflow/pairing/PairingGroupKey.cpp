@@ -6,6 +6,7 @@
 #include "deskflow/pairing/PairingGroupKey.h"
 
 #include "common/Settings.h"
+#include "deskflow/MeshRuntimeAccess.h"
 
 namespace deskflow::pairing {
 
@@ -17,6 +18,11 @@ QString normalizedGroupKeyFromSettings()
 bool hasConfiguredGroupKey()
 {
   return !normalizedGroupKeyFromSettings().isEmpty();
+}
+
+bool meshGroupKeyTrustsPeerCertificate()
+{
+  return hasConfiguredGroupKey() && deskflow::mesh::MeshRuntimeAccess::isMeshGroupConfigured();
 }
 
 } // namespace deskflow::pairing

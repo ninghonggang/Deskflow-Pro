@@ -12,4 +12,7 @@ namespace deskflow::pairing {
 [[nodiscard]] QString normalizedGroupKeyFromSettings();
 [[nodiscard]] bool hasConfiguredGroupKey();
 
+/** G2: same non-empty group key ⇒ trust peer TLS cert (encryption stays on; no per-machine fingerprint list). */
+[[nodiscard]] bool meshGroupKeyTrustsPeerCertificate();
+
 } // namespace deskflow::pairing
