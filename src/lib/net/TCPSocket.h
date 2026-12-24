@@ -14,6 +14,8 @@
 #include "mt/Mutex.h"
 #include "net/IDataSocket.h"
 
+#include <string>
+
 class Mutex;
 class Thread;
 class ISocketMultiplexerJob;
@@ -56,6 +58,9 @@ public:
 
   // IDataSocket overrides
   void connect(const NetworkAddress &) override;
+
+  //! Remote peer IPv4 (dotted-quad) when connected; empty otherwise.
+  [[nodiscard]] std::string peerIpv4Host() const;
 
   virtual ISocketMultiplexerJob *newJob();
 

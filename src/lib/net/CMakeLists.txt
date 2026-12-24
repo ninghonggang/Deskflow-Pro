@@ -43,6 +43,8 @@ add_library(net STATIC
   TCPListenSocket.h
   TCPSocket.cpp
   TCPSocket.h
+  ClientStreamPeerHost.cpp
+  ClientStreamPeerHost.h
   TCPSocketFactory.cpp
   TCPSocketFactory.h
   TSocketMultiplexerMethodJob.h

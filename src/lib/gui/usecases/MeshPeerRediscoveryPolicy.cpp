@@ -12,9 +12,9 @@ bool shouldLaunchOutboundToPeer(bool tcpPortReachable)
   return tcpPortReachable;
 }
 
-bool preferBroadcastBeforeDirectedHints()
+bool preferBroadcastBeforeDirectedHints(bool stalePeerReachability)
 {
-  return true;
+  return stalePeerReachability;
 }
 
 } // namespace deskflow::gui::usecases

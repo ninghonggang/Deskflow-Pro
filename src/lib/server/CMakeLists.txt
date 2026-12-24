@@ -51,4 +51,4 @@ add_library(server STATIC
   ServerPlatformStartupDefaults.cpp
 )
 
-target_link_libraries(server PUBLIC common app platform)
+target_link_libraries(server PUBLIC common app platform net)

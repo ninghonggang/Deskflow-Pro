@@ -10,7 +10,10 @@ namespace deskflow::gui::usecases {
 /** When false, defer mesh-outbound launch and run peer discovery first (stale DHCP). */
 bool shouldLaunchOutboundToPeer(bool tcpPortReachable);
 
-/** Broadcast LAN query before directed hint unicast (ROAM-2). */
-bool preferBroadcastBeforeDirectedHints();
+/**
+ * DHCP stale path: broadcast before directed hints.
+ * Stable path: directed hints first, then broadcast.
+ */
+bool preferBroadcastBeforeDirectedHints(bool stalePeerReachability);
 
 } // namespace deskflow::gui::usecases

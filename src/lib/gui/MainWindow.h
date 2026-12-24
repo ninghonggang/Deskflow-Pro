@@ -154,6 +154,7 @@ private:
   void showHostNameEditor();
   void setHostName();
   void daemonIpcClientConnectionFailed();
+  void onMeshPeerEndpointFromCore(const QString &args);
   void toggleCanRunCore(bool enableButtons);
   void remoteHostChanged(const QString &newRemoteHost);
   void updateIpLabel(const QStringList &addresses);

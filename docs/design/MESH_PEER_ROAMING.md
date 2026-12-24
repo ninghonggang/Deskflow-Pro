@@ -3,8 +3,10 @@
 ## 产品行为
 
 - 组内任一节点 **DHCP / 换网段** 后，在 **同组密钥 + TLS 指纹** 前提下，对端应在 **≤90s** 内恢复双向 mesh（入站 `has connected` + 出站 `connected to server`）。
-- **生产路径**：UDP 24801 **先广播**再定向 hint（避免 stale `lastPeerHost` 挡住 DHCP）；服务端启动即发 `DeskflowAnnounce` 且约 20s 周期；`lastPeerHost` TCP 不可达时不拨 stale IP，改跑发现后重写出站 ini。
-- **禁止**依赖手改 ini 或关 `autoServerDiscovery`（mesh-outbound 仍显式 host，由 GUI 发现更新）。
+- **优先级 1（反向拨号）**：入站 mesh 客户端 `has connected` 时，server 从 **TCP 对端地址** 经 IPC `meshPeerEndpoint` 更新 `lastPeerHost` 并立即重拉 mesh-outbound（对面连上来就知道往哪拨回去）。
+- **优先级 2**：UDP `peerAnnounce` / 主动 24801 发现（DHCP 且尚无入站时：stale 时广播优先，否则 hint 优先再广播）。
+- **兜底**：`lastPeerHost` 上 TCP :24800 不可达时不拨 stale IP，触发发现。
+- **禁止**手改 ini；mesh-outbound 的 host 由 GUI 上述路径维护。
 - **本机过滤**：发现结果经 `QtLocalAddressProbe` / `isLocalPeerHost` 丢弃，避免对称 listen 误连自己。
 
 ## 实现落点

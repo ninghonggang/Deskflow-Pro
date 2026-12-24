@@ -103,6 +103,8 @@ Q_SIGNALS:
   void serverDiscoveryStatus(const QString &status);
   /** screenName,host,port from core UDP peerAnnounce. */
   void peerAnnounceReceived(const QString &args);
+  /** screenName,host,port from inbound TCP mesh client (reverse dial). */
+  void meshPeerEndpointReceived(const QString &args);
   void peerFingerprint(const QString &fingerprint);
   void missingKeyboardLayouts(const QString &layouts);
   void clipboardSending(qint64 bytes, const QString &peer);

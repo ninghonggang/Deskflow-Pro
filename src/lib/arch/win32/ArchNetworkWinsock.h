@@ -87,6 +87,7 @@ public:
   void setAddrPort(ArchNetAddress, int port) override;
   int getAddrPort(ArchNetAddress) override;
   bool isAnyAddr(ArchNetAddress) override;
+  std::string getSocketPeerIpv4(ArchSocket s) override;
   bool isEqualAddr(ArchNetAddress, ArchNetAddress) override;
 
 private:

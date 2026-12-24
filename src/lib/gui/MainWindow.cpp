@@ -785,33 +785,8 @@ void MainWindow::connectSlots()
       m_meshPeerRediscovery.requestRefresh();
     }
   });
-  connect(&m_coreProcess, &CoreProcess::peerAnnounceReceived, this, [this](const QString &args) {
-    if (!deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
-      return;
-    }
-    const QStringList parts = args.split(QLatin1Char(','));
-    if (parts.size() < 3) {
-      return;
-    }
-    bool portOk = false;
-    const quint16 port = parts.at(2).toUShort(&portOk);
-    if (!portOk) {
-      return;
-    }
-    if (!deskflow::gui::usecases::MeshPeerRediscoveryUseCase::applyPeerEndpoint(parts.at(0), parts.at(1), port)) {
-      return;
-    }
-    m_lastDiscoveredHost = parts.at(1);
-    QSignalBlocker hostnameBlocker(ui->cbHostname);
-    if (ui->cbHostname->findText(parts.at(1)) < 0) {
-      ui->cbHostname->addItem(parts.at(1));
-    }
-    ui->cbHostname->setCurrentText(parts.at(1));
-    deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
-    deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound,
-                                                                           &m_meshPeerRediscovery);
-    refreshProConnectionUi();
-  });
+  connect(&m_coreProcess, &CoreProcess::peerAnnounceReceived, this, &MainWindow::onMeshPeerEndpointFromCore);
+  connect(&m_coreProcess, &CoreProcess::meshPeerEndpointReceived, this, &MainWindow::onMeshPeerEndpointFromCore);
   connect(&m_coreProcess, &CoreProcess::secureSocket, this, &MainWindow::secureSocket);
   connect(
       &m_coreProcess, &CoreProcess::daemonIpcClientConnectionFailed, this, &MainWindow::daemonIpcClientConnectionFailed
@@ -2068,6 +2043,43 @@ void MainWindow::updateIpLabel(const QStringList &addresses)
 void MainWindow::updateTimeoutDelay(int newDelay)
 {
   m_statusBar->setConnectionInterval(newDelay);
+}
+
+void MainWindow::onMeshPeerEndpointFromCore(const QString &args)
+{
+  if (!deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
+    return;
+  }
+  const QStringList parts = args.split(QLatin1Char(','));
+  if (parts.size() < 3) {
+    return;
+  }
+  bool portOk = false;
+  const quint16 port = parts.at(2).toUShort(&portOk);
+  if (!portOk) {
+    return;
+  }
+  if (!deskflow::gui::usecases::MeshPeerRediscoveryUseCase::applyPeerEndpoint(parts.at(0), parts.at(1), port)) {
+    deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
+    deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound,
+                                                                           &m_meshPeerRediscovery);
+    refreshProConnectionUi();
+    return;
+  }
+  m_lastDiscoveredHost = parts.at(1);
+  m_meshPeerRediscovery.clearStalePeerReachability();
+  QSignalBlocker hostnameBlocker(ui->cbHostname);
+  if (ui->cbHostname->findText(parts.at(1)) < 0) {
+    ui->cbHostname->addItem(parts.at(1));
+  }
+  ui->cbHostname->setCurrentText(parts.at(1));
+  deskflow::gui::usecases::SymmetricMeshUseCase::invalidateOutboundLaunchCache();
+  if (m_meshOutbound.isRunning()) {
+    deskflow::gui::usecases::SymmetricMeshUseCase::stopOutbound(m_meshOutbound);
+  }
+  deskflow::gui::usecases::SymmetricMeshUseCase::startOutboundIfNeeded(m_coreProcess, m_meshOutbound,
+                                                                       &m_meshPeerRediscovery);
+  refreshProConnectionUi();
 }
 
 void MainWindow::serverDiscoveryStatus(const QString &status)

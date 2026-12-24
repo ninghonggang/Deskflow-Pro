@@ -285,6 +285,9 @@ public:
   */
   virtual bool isAnyAddr(ArchNetAddress addr) = 0;
 
+  /** Connected stream socket peer IPv4 dotted-quad, or empty if unknown. */
+  virtual std::string getSocketPeerIpv4(ArchSocket s) = 0;
+
   //@}
 
   virtual void init() = 0;

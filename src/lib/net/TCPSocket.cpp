@@ -554,3 +554,11 @@ ISocketMultiplexerJob *TCPSocket::serviceConnected(ISocketMultiplexerJob *job, b
 
   return job;
 }
+
+std::string TCPSocket::peerIpv4Host() const
+{
+  if (m_socket == nullptr) {
+    return {};
+  }
+  return ARCH->getSocketPeerIpv4(m_socket);
+}

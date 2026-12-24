@@ -22,13 +22,14 @@ public:
    * UDP 24801 probe on a worker thread; empty if not found.
    * @note Blocking — call only from a background thread.
    */
-  [[nodiscard]] static QString probePeerHostViaDiscoveryOnWorker();
+  [[nodiscard]] static QString probePeerHostViaDiscoveryOnWorker(bool stalePeerReachability);
 
   /** Non-blocking; skipped while a previous probe is in flight. */
   void requestRefresh();
 
   /** LastPeerHost TCP :24800 failed — discovery runs broadcast-first; outbound may defer dial. */
   void notifyPeerReachabilityFailed();
+  void clearStalePeerReachability();
 
   /**
    * Persist peer endpoint when \a screenName matches paired peer.

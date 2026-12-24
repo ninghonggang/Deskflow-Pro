@@ -828,6 +828,27 @@ bool ArchNetworkWinsock::isAnyAddr(ArchNetAddress addr)
   }
 }
 
+std::string ArchNetworkWinsock::getSocketPeerIpv4(ArchSocket s)
+{
+  if (s == nullptr) {
+    return {};
+  }
+  sockaddr_storage storage{};
+  int len = sizeof(storage);
+  if (getpeername(s->m_socket, reinterpret_cast<sockaddr *>(&storage), &len) == SOCKET_ERROR) {
+    return {};
+  }
+  if (storage.ss_family != AF_INET) {
+    return {};
+  }
+  char text[INET_ADDRSTRLEN];
+  const auto *ipv4 = reinterpret_cast<const sockaddr_in *>(&storage);
+  if (inet_ntop(AF_INET, &ipv4->sin_addr, text, sizeof(text)) == nullptr) {
+    return {};
+  }
+  return text;
+}
+
 bool ArchNetworkWinsock::isEqualAddr(ArchNetAddress a, ArchNetAddress b)
 {
   return (a == b || (a->m_len == b->m_len && memcmp(&a->m_addr, &b->m_addr, a->m_len) == 0));

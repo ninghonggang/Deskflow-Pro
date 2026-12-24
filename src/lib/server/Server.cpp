@@ -23,6 +23,7 @@
 #include "common/Settings.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "net/ClientStreamPeerHost.h"
 #include "deskflow/mesh/input/MeshInputOwnership.h"
 #include "deskflow/clipboard/BarrierClipboardTextSync.h"
 #include "deskflow/input/ForegroundWindowSwitchProbe.h"
@@ -349,6 +350,16 @@ void Server::adoptClient(BaseClientProxy *client)
   if (!meshStableId.empty()) {
     Settings::setValue(Settings::Pairing::LastPeerStableId, QString::fromStdString(meshStableId));
     Settings::save();
+  }
+  const std::string inboundPeerHost = peerIpv4FromClientStream(client->getStream());
+  if (!inboundPeerHost.empty()) {
+    const QString screen = QString::fromStdString(getName(client));
+    const quint16 servicePort = static_cast<quint16>(Settings::value(Settings::Core::Port).toUInt());
+    ipcSendToClient(
+        QStringLiteral("meshPeerEndpoint"),
+        QStringLiteral("%1,%2,%3").arg(screen, QString::fromStdString(inboundPeerHost), QString::number(servicePort))
+    );
+    LOG_INFO("mesh ROAM: inbound peer %s at %s (GUI dial-back)", qPrintable(screen), inboundPeerHost.c_str());
   }
   ipcSendConnectionState(deskflow::core::ConnectionState::Connected);
   sendConnectedClientsIpc();

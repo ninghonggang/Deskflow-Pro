@@ -75,7 +75,7 @@ MeshPeerRediscoveryUseCase::MeshPeerRediscoveryUseCase(QObject *parent) : QObjec
 {
 }
 
-QString MeshPeerRediscoveryUseCase::probePeerHostViaDiscoveryOnWorker()
+QString MeshPeerRediscoveryUseCase::probePeerHostViaDiscoveryOnWorker(bool stalePeerReachability)
 {
   if (!discoveryAllowed()) {
     return {};
@@ -88,7 +88,7 @@ QString MeshPeerRediscoveryUseCase::probePeerHostViaDiscoveryOnWorker()
   const auto hints = discoveryHintsOnWorker(hostTokens);
 
   deskflow::discovery::Result result{deskflow::discovery::Result::Status::NotFound, {}, 0};
-  if (preferBroadcastBeforeDirectedHints()) {
+  if (preferBroadcastBeforeDirectedHints(stalePeerReachability)) {
     result = deskflow::discovery::findServer(localName, kBroadcastDiscoveryMs);
     if (result.status != deskflow::discovery::Result::Status::Found && !hints.isEmpty()) {
       result = deskflow::discovery::findServer(
@@ -122,6 +122,11 @@ void MeshPeerRediscoveryUseCase::notifyPeerReachabilityFailed()
   m_stalePeerReachability.store(true);
 }
 
+void MeshPeerRediscoveryUseCase::clearStalePeerReachability()
+{
+  m_stalePeerReachability.store(false);
+}
+
 void MeshPeerRediscoveryUseCase::requestRefresh()
 {
   if (!discoveryAllowed()) {
@@ -135,8 +140,9 @@ void MeshPeerRediscoveryUseCase::requestRefresh()
   }
 
   QPointer<MeshPeerRediscoveryUseCase> self(this);
-  (void)QtConcurrent::run([self]() {
-    const QString host = self ? probePeerHostViaDiscoveryOnWorker() : QString{};
+  const bool staleReach = m_stalePeerReachability.load();
+  (void)QtConcurrent::run([self, staleReach]() {
+    const QString host = self ? probePeerHostViaDiscoveryOnWorker(staleReach) : QString{};
     if (!self) {
       return;
     }

@@ -19,9 +19,10 @@ private Q_SLOTS:
     QVERIFY(shouldLaunchOutboundToPeer(true));
   }
 
-  void broadcastBeforeHints()
+  void broadcastOnlyWhenStaleReachability()
   {
-    QVERIFY(preferBroadcastBeforeDirectedHints());
+    QVERIFY(!preferBroadcastBeforeDirectedHints(false));
+    QVERIFY(preferBroadcastBeforeDirectedHints(true));
   }
 };
 
