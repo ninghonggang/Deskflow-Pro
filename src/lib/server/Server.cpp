@@ -225,13 +225,8 @@ Server::~Server()
   m_events->removeHandler(PrimaryComputerFakeInputEnd, m_inputFilter);
   m_events->removeHandler(Timer, this);
   stopSwitch();
-  stopPrimaryReceiveWatchdog();
-  stopAllFileSenders();
+  m_clipboardOrchestrator.shutdownTransfer();
   m_primaryClient->clearFilePromise();
-  if (m_primaryReceiver) {
-    m_primaryReceiver->abort();
-    m_primaryReceiver.reset();
-  }
   if (m_clipboardSyncTimer != nullptr) {
     m_events->removeHandler(Timer, m_clipboardSyncTimer);
     m_events->deleteTimer(m_clipboardSyncTimer);
@@ -2343,7 +2338,7 @@ bool Server::addClient(BaseClientProxy *client)
   for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
     auto &clipboard = m_clipboardSlots.slot(id);
     if (clipboard.m_clipboardOwner == name) {
-      resetFileOffer(id);
+      m_clipboardOrchestrator.primaryTransfer().resetFileOffer(id);
       clipboard.m_clipboardSeqNum = 0;
     }
   }
@@ -2526,153 +2521,9 @@ void Server::forceLeaveClient(const BaseClientProxy *client)
 }
 
 
-//
-// Protocol 1.9 lazy file clipboard (paste-time transfer)
-//
-
-void Server::stopFileSender(BaseClientProxy *client, const char *failToken)
-{
-  const auto it = m_fileSenders.find(client);
-  if (it == m_fileSenders.end()) {
-    return;
-  }
-  auto sender = std::move(it->second);
-  m_fileSenders.erase(it);
-  if (sender) {
-    const bool wasActive = sender->active();
-    sender->setDone(nullptr);
-    sender->stop();
-    if (wasActive && failToken != nullptr) {
-      notifyClipboardFailed(QString::fromStdString(getName(client)), "sending", failToken);
-    }
-  }
-}
-
-void Server::stopAllFileSenders(const char *failToken)
-{
-  std::vector<BaseClientProxy *> clients;
-  clients.reserve(m_fileSenders.size());
-  for (const auto &[client, sender] : m_fileSenders) {
-    clients.push_back(client);
-  }
-  for (BaseClientProxy *client : clients) {
-    stopFileSender(client, failToken);
-  }
-}
-
-void Server::resetFileOffer(ClipboardID id)
-{
-  if (id >= kClipboardEnd) {
-    return;
-  }
-  m_clipboardSlots.clearFileOffer(id);
-  if (m_primaryReceiver && m_primaryReceiveId == id) {
-    failPrimaryReceive();
-  }
-  if (m_primaryPromiseId == id) {
-    m_primaryPromiseId = 0;
-    m_primaryPromiseSeq = 0;
-    std::scoped_lock lock(m_primaryFetchMutex);
-    m_primaryFetch.reset();
-    m_primaryClient->clearFilePromise();
-  }
-}
-
 void Server::cleanupFileClipboardForClient(BaseClientProxy *client)
 {
   m_clipboardOrchestrator.onPeerDisconnected(client);
-}
-
-void Server::startPrimaryReceiveWatchdog()
-{
-  if (m_receiveWatchdogTimer != nullptr) {
-    return;
-  }
-  m_lastTransferCancelSerial = deskflow::fileclip::transferCancelSerial();
-  m_receiveWatchdogTimer = m_events->newTimer(1.0, nullptr);
-  m_events->addHandler(EventTypes::Timer, m_receiveWatchdogTimer, [this](const Event &) { checkPrimaryReceiveTimeout(); });
-}
-
-void Server::stopPrimaryReceiveWatchdog()
-{
-  if (m_receiveWatchdogTimer == nullptr) {
-    return;
-  }
-  m_events->removeHandler(EventTypes::Timer, m_receiveWatchdogTimer);
-  m_events->deleteTimer(m_receiveWatchdogTimer);
-  m_receiveWatchdogTimer = nullptr;
-}
-
-void Server::checkPrimaryReceiveTimeout()
-{
-  if (!m_primaryReceiver && m_fileSenders.empty()) {
-    stopPrimaryReceiveWatchdog();
-    return;
-  }
-
-  const uint64_t serial = deskflow::fileclip::transferCancelSerial();
-  if (serial != m_lastTransferCancelSerial) {
-    m_lastTransferCancelSerial = serial;
-    LOG_INFO("file clip: cancel requested from the GUI on the primary");
-    stopAllFileSenders("cancelled");
-    if (m_primaryReceiver) {
-      const ClipboardID id = m_primaryReceiveId;
-      const uint32_t seq = m_primaryReceiveSeq;
-      const std::string owner = id < kClipboardEnd ? m_clipboardSlots.slot(id).m_clipboardOwner : std::string();
-      for (const auto &[name, client] : m_clients) {
-        if (client != m_primaryClient && name == owner) {
-          client->sendFileClipboardCancel(id, seq, static_cast<uint8_t>(deskflow::fileclip::CancelReason::User));
-          break;
-        }
-      }
-      notifyClipboardFailed(QString::fromStdString(owner), "receiving", "cancelled");
-      failPrimaryReceive();
-    }
-    if (!m_primaryReceiver && m_fileSenders.empty()) {
-      stopPrimaryReceiveWatchdog();
-    }
-    return;
-  }
-
-  if (!m_primaryReceiver) {
-    return;
-  }
-  if (!m_primaryReceiver->stalledFor(deskflow::fileclip::kInactivityTimeoutSeconds)) {
-    return;
-  }
-  const ClipboardID id = m_primaryReceiveId;
-  const uint32_t seq = m_primaryReceiveSeq;
-  const std::string owner = id < kClipboardEnd ? m_clipboardSlots.slot(id).m_clipboardOwner : std::string();
-  LOG_WARN(
-      "file clip: incoming transfer stalled for %d s id=%d seq=%u from \"%s\"",
-      deskflow::fileclip::kInactivityTimeoutSeconds, static_cast<int>(id), seq, owner.c_str()
-  );
-  for (const auto &[name, client] : m_clients) {
-    if (client != m_primaryClient && name == owner) {
-      client->sendFileClipboardCancel(id, seq, static_cast<uint8_t>(deskflow::fileclip::CancelReason::Timeout));
-      break;
-    }
-  }
-  notifyClipboardFailed(QString::fromStdString(owner), "receiving", "timeout");
-  failPrimaryReceive();
-}
-
-void Server::failPrimaryReceive()
-{
-  stopPrimaryReceiveWatchdog();
-  if (m_primaryReceiver) {
-    m_primaryReceiver->abort();
-    m_primaryReceiver.reset();
-  }
-  if (m_primaryReceiveState) {
-    if (m_primaryReceiveState->pendingDone) {
-      auto done = std::move(m_primaryReceiveState->pendingDone);
-      done(false, {});
-    }
-    m_primaryReceiveState->finished = true;
-    m_primaryReceiveState->ok = false;
-  }
-  m_primaryReceiveState.reset();
 }
 
 void Server::onFileClipboardOffer(BaseClientProxy *sender, ClipboardID id, uint32_t seq, const std::string &descriptor)

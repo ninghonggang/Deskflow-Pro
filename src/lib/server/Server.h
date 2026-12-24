@@ -372,15 +372,6 @@ private:
   // event processing
   void onClipboardChanged(const BaseClientProxy *sender, ClipboardID id, uint32_t seqNum);
 
-  // protocol 1.9 file clipboard helpers (receive/watchdog/senders stay on server)
-  void failPrimaryReceive();
-  void checkPrimaryReceiveTimeout();
-  void startPrimaryReceiveWatchdog();
-  void stopPrimaryReceiveWatchdog();
-  void resetFileOffer(ClipboardID id);
-  //! Stops streaming to \p client; a non-null token also reports a sending failure.
-  void stopFileSender(BaseClientProxy *client, const char *failToken = nullptr);
-  void stopAllFileSenders(const char *failToken = nullptr);
   void cleanupFileClipboardForClient(BaseClientProxy *client);
   void updateLazyFileClipboard();
   bool peerSupportsLazyFile(const BaseClientProxy *client) const;
@@ -432,7 +423,6 @@ private:
   bool meshConsumeSuppressedPointerUp(ButtonID id, bool localPhysical);
   void meshMarkSuppressedPointerDown(ButtonID id);
 
-  using FileFetchState = deskflow::clipboard::ClipboardFileFetchState;
   // Order suggested by clang
 
   // the Primary Computer Client
@@ -480,24 +470,9 @@ private:
 
   deskflow::clipboard::ServerClipboardSlotStore m_clipboardSlots;
 
-  // protocol 1.9 file clipboard transfers
-  std::unique_ptr<deskflow::fileclip::Receiver> m_primaryReceiver;
-  ClipboardID m_primaryReceiveId = 0;
-  uint32_t m_primaryReceiveSeq = 0;
-  std::shared_ptr<FileFetchState> m_primaryReceiveState;
-  std::mutex m_primaryFetchMutex;
-  std::shared_ptr<FileFetchState> m_primaryFetch;
-  ClipboardID m_primaryPromiseId = 0;
-  uint32_t m_primaryPromiseSeq = 0;
-  std::map<BaseClientProxy *, std::unique_ptr<deskflow::fileclip::Sender>> m_fileSenders;
-  //! Periodic check for a stalled incoming transfer on the primary.
-  EventQueueTimer *m_receiveWatchdogTimer = nullptr;
   deskflow::input::ForegroundWindowState m_cachedPrimaryForeground{};
   std::chrono::steady_clock::time_point m_cachedPrimaryForegroundAt{};
   std::string m_lastBorderBlockDetail;
-
-  //! Cancel requests seen so far (the GUI's Cancel bumps it in fileclip).
-  uint64_t m_lastTransferCancelSerial = 0;
 
   deskflow::clipboard::CapabilityRegistry m_clipboardCapabilities;
   ServerClipboardHost m_clipboardHost;

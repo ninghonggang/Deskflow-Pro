@@ -8,6 +8,7 @@
 
 #include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/CapabilityRegistry.h"
+#include "deskflow/clipboard/ClipboardPrimaryTransfer.h"
 #include "deskflow/clipboard/IClipboardHost.h"
 #include "deskflow/clipboard/IFilePromiseProvider.h"
 
@@ -88,6 +89,21 @@ public:
   //! Retries primary delayed-rendering file path reads (no timer/heuristic).
   void tryResolvePrimaryDelayedFilePaths(ClipboardID id);
 
+  ClipboardPrimaryTransfer &primaryTransfer()
+  {
+    return m_transfer;
+  }
+
+  const ClipboardPrimaryTransfer &primaryTransfer() const
+  {
+    return m_transfer;
+  }
+
+  void shutdownTransfer()
+  {
+    m_transfer.shutdown();
+  }
+
 private:
   void installPrimaryFilePromise(ClipboardID id);
 
@@ -95,6 +111,7 @@ private:
 
   CapabilityRegistry &m_registry;
   IClipboardHost &m_host;
+  ClipboardPrimaryTransfer m_transfer;
 };
 
 } // namespace deskflow::clipboard

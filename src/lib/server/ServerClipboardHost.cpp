@@ -146,126 +146,109 @@ IEventQueue *ServerClipboardHost::eventQueue()
 
 void ServerClipboardHost::failPrimaryReceive()
 {
-  m_server.failPrimaryReceive();
+  m_server.m_clipboardOrchestrator.primaryTransfer().failPrimaryReceive();
 }
 
 void ServerClipboardHost::stopAllFileSenders(const char *failToken)
 {
-  m_server.stopAllFileSenders(failToken);
+  m_server.m_clipboardOrchestrator.primaryTransfer().stopAllFileSenders(failToken);
 }
 
 void ServerClipboardHost::stopFileSender(BaseClientProxy *client, const char *failToken)
 {
-  m_server.stopFileSender(client, failToken);
+  m_server.m_clipboardOrchestrator.primaryTransfer().stopFileSender(client, failToken);
 }
 
 bool ServerClipboardHost::hasActiveFileSender(const BaseClientProxy *client) const
 {
-  return client != nullptr && m_server.m_fileSenders.contains(const_cast<BaseClientProxy *>(client));
+  return m_server.m_clipboardOrchestrator.primaryTransfer().hasActiveFileSender(client);
 }
 
 void ServerClipboardHost::resetFileOffer(ClipboardID id)
 {
-  m_server.resetFileOffer(id);
+  m_server.m_clipboardOrchestrator.primaryTransfer().resetFileOffer(id);
 }
 
 deskflow::fileclip::Receiver *ServerClipboardHost::primaryReceiver()
 {
-  return m_server.m_primaryReceiver.get();
+  return m_server.m_clipboardOrchestrator.primaryTransfer().primaryReceiver();
 }
 
 void ServerClipboardHost::setPrimaryReceiver(std::unique_ptr<deskflow::fileclip::Receiver> receiver)
 {
-  m_server.m_primaryReceiver = std::move(receiver);
+  m_server.m_clipboardOrchestrator.primaryTransfer().setPrimaryReceiver(std::move(receiver));
 }
 
 void ServerClipboardHost::abortAndClearPrimaryReceiver()
 {
-  if (!m_server.m_primaryReceiver) {
-    return;
-  }
-  if (m_server.m_primaryReceiver->done()) {
-    m_server.m_primaryReceiver->releaseKeptStaging();
-  } else {
-    m_server.m_primaryReceiver->abort();
-  }
-  m_server.m_primaryReceiver.reset();
+  m_server.m_clipboardOrchestrator.primaryTransfer().abortAndClearPrimaryReceiver();
 }
 
 ClipboardID ServerClipboardHost::primaryReceiveClipboardId() const
 {
-  return m_server.m_primaryReceiveId;
+  return m_server.m_clipboardOrchestrator.primaryTransfer().primaryReceiveClipboardId();
 }
 
 uint32_t ServerClipboardHost::primaryReceiveSeq() const
 {
-  return m_server.m_primaryReceiveSeq;
+  return m_server.m_clipboardOrchestrator.primaryTransfer().primaryReceiveSeq();
 }
 
 void ServerClipboardHost::setPrimaryReceiveContext(
     ClipboardID id, uint32_t seq, std::shared_ptr<deskflow::clipboard::ClipboardFileFetchState> state
 )
 {
-  m_server.m_primaryReceiveId = id;
-  m_server.m_primaryReceiveSeq = seq;
-  m_server.m_primaryReceiveState = std::move(state);
+  m_server.m_clipboardOrchestrator.primaryTransfer().setPrimaryReceiveContext(id, seq, std::move(state));
 }
 
 std::shared_ptr<deskflow::clipboard::ClipboardFileFetchState> ServerClipboardHost::primaryReceiveState()
 {
-  return m_server.m_primaryReceiveState;
+  return m_server.m_clipboardOrchestrator.primaryTransfer().primaryReceiveState();
 }
 
 void ServerClipboardHost::clearPrimaryReceiveState()
 {
-  m_server.m_primaryReceiveState.reset();
+  m_server.m_clipboardOrchestrator.primaryTransfer().clearPrimaryReceiveState();
 }
 
 void ServerClipboardHost::startPrimaryReceiveWatchdog()
 {
-  m_server.startPrimaryReceiveWatchdog();
+  m_server.m_clipboardOrchestrator.primaryTransfer().startPrimaryReceiveWatchdog();
 }
 
 void ServerClipboardHost::stopPrimaryReceiveWatchdog()
 {
-  m_server.stopPrimaryReceiveWatchdog();
+  m_server.m_clipboardOrchestrator.primaryTransfer().stopPrimaryReceiveWatchdog();
 }
 
 void ServerClipboardHost::setPrimaryPromiseContext(ClipboardID id, uint32_t seq)
 {
-  m_server.m_primaryPromiseId = id;
-  m_server.m_primaryPromiseSeq = seq;
+  m_server.m_clipboardOrchestrator.primaryTransfer().setPrimaryPromiseContext(id, seq);
 }
 
 void ServerClipboardHost::clearPrimaryPromiseContext(ClipboardID id)
 {
-  if (m_server.m_primaryPromiseId == id) {
-    m_server.m_primaryPromiseId = 0;
-    m_server.m_primaryPromiseSeq = 0;
-    std::scoped_lock lock(m_server.m_primaryFetchMutex);
-    m_server.m_primaryFetch.reset();
-    m_server.m_primaryClient->clearFilePromise();
-  }
+  m_server.m_clipboardOrchestrator.primaryTransfer().clearPrimaryPromiseContext(id);
 }
 
 std::pair<ClipboardID, uint32_t> ServerClipboardHost::primaryPromiseContext() const
 {
-  return {m_server.m_primaryPromiseId, m_server.m_primaryPromiseSeq};
+  return m_server.m_clipboardOrchestrator.primaryTransfer().primaryPromiseContext();
 }
 
 std::mutex &ServerClipboardHost::primaryFetchMutex()
 {
-  return m_server.m_primaryFetchMutex;
+  return m_server.m_clipboardOrchestrator.primaryTransfer().primaryFetchMutex();
 }
 
 std::shared_ptr<deskflow::clipboard::ClipboardFileFetchState> ServerClipboardHost::primaryFetchState()
 {
-  return m_server.m_primaryFetch;
+  return m_server.m_clipboardOrchestrator.primaryTransfer().primaryFetchState();
 }
 
 void ServerClipboardHost::setPrimaryFetchState(std::shared_ptr<deskflow::clipboard::ClipboardFileFetchState> state)
 {
-  m_server.m_primaryFetch = std::move(state);
+  m_server.m_clipboardOrchestrator.primaryTransfer().setPrimaryFetchState(std::move(state));
 }
 
 void ServerClipboardHost::postFileFetchEvent(deskflow::clipboard::ClipboardFileFetchEventData *request)
@@ -285,9 +268,14 @@ bool ServerClipboardHost::setPrimaryFilePromise(
   return m_server.m_primaryClient->setFilePromise(names, std::move(provider));
 }
 
+void ServerClipboardHost::clearPrimaryFilePromise()
+{
+  m_server.m_primaryClient->clearFilePromise();
+}
+
 void ServerClipboardHost::storeFileSender(BaseClientProxy *client, std::unique_ptr<deskflow::fileclip::Sender> sender)
 {
-  m_server.m_fileSenders[client] = std::move(sender);
+  m_server.m_clipboardOrchestrator.primaryTransfer().storeFileSender(client, std::move(sender));
 }
 
 void ServerClipboardHost::requestFileClipboardFetch(BaseClientProxy *owner, ClipboardID id, uint32_t seq)

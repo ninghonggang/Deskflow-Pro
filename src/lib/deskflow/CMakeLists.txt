@@ -64,6 +64,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/ServerClipboardSlotStore.h
   clipboard/ClipboardOrchestrator.cpp
   clipboard/ClipboardOrchestrator.h
+  clipboard/ClipboardPrimaryTransfer.cpp
+  clipboard/ClipboardPrimaryTransfer.h
   clipboard/ClipboardOrchestratorFileClipboard.cpp
   clipboard/ClipboardOrchestratorGrab.cpp
   clipboard/ClipboardOrchestratorContentChanged.cpp

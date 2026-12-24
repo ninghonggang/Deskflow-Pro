@@ -69,6 +69,7 @@ public:
   bool setPrimaryFilePromise(
       const std::vector<std::string> &names, std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> provider
   ) override;
+  void clearPrimaryFilePromise() override;
 
   void storeFileSender(BaseClientProxy *client, std::unique_ptr<deskflow::fileclip::Sender> sender) override;
   void requestFileClipboardFetch(BaseClientProxy *owner, ClipboardID id, uint32_t seq) override;

@@ -177,6 +177,11 @@ if ! grep -qE 'virtual bool promiseActive\(\) const = 0' src/lib/deskflow/clipbo
   fail=1
 fi
 
+if grep -q 'm_primaryReceiver' src/lib/server/Server.h src/lib/server/Server.cpp 2>/dev/null; then
+  echo "[FAIL] primary file receive state must live in ClipboardPrimaryTransfer, not Server"
+  fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then
   exit 1
 fi

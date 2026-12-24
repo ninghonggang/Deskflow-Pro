@@ -26,7 +26,8 @@ void setLazyFileClipboardEnabled(bool enabled)
 
 ClipboardOrchestrator::ClipboardOrchestrator(CapabilityRegistry &registry, IClipboardHost &host)
     : m_registry(registry),
-      m_host(host)
+      m_host(host),
+      m_transfer(host)
 {
 }
 

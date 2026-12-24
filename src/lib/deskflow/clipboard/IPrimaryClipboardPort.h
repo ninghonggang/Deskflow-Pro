@@ -27,6 +27,7 @@ public:
   virtual bool setPrimaryFilePromise(
       const std::vector<std::string> &names, std::shared_ptr<IFilePromiseProvider> provider
   ) = 0;
+  virtual void clearPrimaryFilePromise() = 0;
   virtual void resyncPrimaryClipboardAfterGrab(ClipboardID id, uint32_t seqNum) = 0;
   virtual void propagateClipboardGrabOwnership(BaseClientProxy *grabber, ClipboardID id) = 0;
   virtual bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *grabber) = 0;

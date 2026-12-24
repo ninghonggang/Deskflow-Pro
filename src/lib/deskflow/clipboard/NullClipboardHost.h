@@ -69,6 +69,7 @@ public:
   {
     return false;
   }
+  void clearPrimaryFilePromise() override {}
 
   void storeFileSender(BaseClientProxy *, std::unique_ptr<deskflow::fileclip::Sender> sender) override;
   void requestFileClipboardFetch(BaseClientProxy *, ClipboardID, uint32_t) override {}
