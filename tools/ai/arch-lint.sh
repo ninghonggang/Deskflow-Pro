@@ -132,7 +132,9 @@ fi
 orch_wait=$(
   grep -rnE 'wait_for|sleep_for|pumpOnce|condition_variable' \
     src/lib/deskflow/clipboard/ClipboardOrchestrator*.cpp \
-    src/lib/deskflow/clipboard/IClipboardFilePort.h 2>/dev/null || true
+    src/lib/deskflow/clipboard/IClipboardFilePort.h \
+    src/lib/deskflow/clipboard/FilePromiseSyncFetchAdapter.cpp \
+    src/lib/client/ServerProxy1_9.cpp 2>/dev/null || true
 )
 if grep -rq 'kOfferEchoIgnoreWindow' src/lib/deskflow/clipboard/ClipboardOrchestratorGrab.cpp 2>/dev/null; then
   echo "[FAIL] ClipboardOrchestratorGrab must not use kOfferEchoIgnoreWindow (use ClipboardOwnership)"
@@ -189,13 +191,53 @@ if [[ -n "$sched_idle_hits" ]]; then
   fail=1
 fi
 
-if grep -q 'syncFetch(data->itemIndex)' src/lib/deskflow/clipboard/FilePromiseSyncFetchAdapter.cpp 2>/dev/null; then
-  echo "[FAIL] FilePromiseSyncFetchAdapter must not run syncFetch on the event thread"
+if grep -qE 'std::thread|\.detach\(\)' src/lib/deskflow/clipboard/FilePromiseSyncFetchAdapter.cpp 2>/dev/null; then
+  echo "[FAIL] FilePromiseSyncFetchAdapter must not spawn detached threads"
+  fail=1
+fi
+if grep -qE 'for \(;;\)|sleep_for' src/lib/client/ServerProxy1_9.cpp 2>/dev/null; then
+  echo "[FAIL] ServerProxy1_9 must not use blocking poll loops (for(;;)/sleep_for)"
   fail=1
 fi
 
 if ! grep -q 'm_textSeqNum' src/lib/deskflow/clipboard/ServerClipboardSlotStore.h 2>/dev/null; then
   echo "[FAIL] ServerClipboardSlotStore must declare per-lane sequence fields (text/image/file)"
+  fail=1
+fi
+
+core_mesh_ini=$(
+  grep -rn 'mesh-outbound-client\.ini' src/lib/client src/lib/server src/lib/deskflow 2>/dev/null || true
+)
+if [[ -n "$core_mesh_ini" ]]; then
+  echo "[FAIL] core must not discriminate mesh role via mesh-outbound-client.ini filename:"
+  echo "$core_mesh_ini"
+  fail=1
+fi
+if grep -rq 'isMeshOutboundSettingsFile' src/lib 2>/dev/null; then
+  echo "[FAIL] isMeshOutboundSettingsFile removed (use Settings::Core::MeshOutboundSession)"
+  fail=1
+fi
+
+if grep -qE 'Settings::value\(' src/lib/server/Server.cpp 2>/dev/null; then
+  echo "[FAIL] Server.cpp must not call Settings::value (inject ServerBootstrapOptions)"
+  fail=1
+fi
+if grep -qE 'static const .*SwitchConditionRegistry' src/lib/server/Server.cpp 2>/dev/null; then
+  echo "[FAIL] Server.cpp must inject SwitchPolicy instead of static SwitchConditionRegistry"
+  fail=1
+fi
+
+lane_seq_reads=$(
+  grep -rn 'm_textSeqNum\|m_imageSeqNum\|m_fileSeqNum' src/lib/server src/lib/deskflow/clipboard \
+    --include='*.cpp' 2>/dev/null | grep -vE 'ServerClipboardSlotStore|ClipboardLaneSlotUpdate|ServerClipboardHost|\.h:' || true
+)
+if [[ -z "$lane_seq_reads" ]]; then
+  echo "[FAIL] per-lane seq must be read in production sync paths (not only declared/bumped)"
+  fail=1
+fi
+
+if grep -qE 'syncFetch\(|FilePromiseSyncFetchAdapter.*syncFetch' src/lib/deskflow/clipboard/FilePromiseSyncFetchAdapter.cpp 2>/dev/null; then
+  echo "[FAIL] FilePromiseSyncFetchAdapter must not call blocking syncFetch"
   fail=1
 fi
 

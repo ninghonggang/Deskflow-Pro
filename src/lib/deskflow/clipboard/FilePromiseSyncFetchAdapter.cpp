@@ -9,7 +9,6 @@
 #include "base/EventTypes.h"
 #include "base/IEventQueue.h"
 
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -17,82 +16,59 @@ namespace deskflow::clipboard {
 
 namespace {
 
-struct DeferredFileFetchData {
-  IEventQueue *eventQueue = nullptr;
-  void *eventTarget = nullptr;
-  std::function<std::vector<std::string>(int)> syncFetch;
+class DeferredFileFetchData final : public EventData
+{
+public:
+  std::function<void(int, IFilePromiseProvider::FetchDone)> asyncBegin;
   int itemIndex = -1;
   IFilePromiseProvider::FetchDone done;
-};
-
-struct DeferredFileFetchCompleteData {
-  IFilePromiseProvider::FetchDone done;
-  bool ok = false;
-  std::vector<std::string> paths;
 };
 
 class EventThreadFilePromiseProvider final : public IFilePromiseProvider
 {
 public:
   EventThreadFilePromiseProvider(
-      IEventQueue *eventQueue, void *eventTarget, std::function<std::vector<std::string>(int)> syncFetch
+      IEventQueue *eventQueue, void *eventTarget, std::function<void(int, FetchDone)> asyncBegin
   )
-      : m_eventQueue(eventQueue), m_eventTarget(eventTarget), m_syncFetch(std::move(syncFetch))
+      : m_eventQueue(eventQueue), m_eventTarget(eventTarget), m_asyncBegin(std::move(asyncBegin))
   {
   }
 
   void fetchAsync(int itemIndex, FetchDone done) override
   {
-    auto *data = new DeferredFileFetchData{
-        m_eventQueue, m_eventTarget, m_syncFetch, itemIndex, std::move(done)
-    };
+    auto *data = new DeferredFileFetchData();
+    data->asyncBegin = m_asyncBegin;
+    data->itemIndex = itemIndex;
+    data->done = std::move(done);
     m_eventQueue->addEvent(Event(EventTypes::ClipboardDeferredFileFetch, m_eventTarget, data));
   }
 
 private:
   IEventQueue *m_eventQueue;
   void *m_eventTarget;
-  std::function<std::vector<std::string>(int)> m_syncFetch;
+  std::function<void(int, FetchDone)> m_asyncBegin;
 };
 
 } // namespace
 
 std::shared_ptr<IFilePromiseProvider> filePromiseProviderOnEventThread(
-    IEventQueue *eventQueue, void *eventTarget, std::function<std::vector<std::string>(int itemIndex)> syncFetch
+    IEventQueue *eventQueue,
+    void *eventTarget,
+    std::function<void(int itemIndex, IFilePromiseProvider::FetchDone done)> asyncBegin
 )
 {
-  return std::make_shared<EventThreadFilePromiseProvider>(eventQueue, eventTarget, std::move(syncFetch));
+  return std::make_shared<EventThreadFilePromiseProvider>(eventQueue, eventTarget, std::move(asyncBegin));
 }
 
-void dispatchClipboardDeferredFileFetch(const Event &event)
+void dispatchClipboardDeferredFileFetch(Event &event)
 {
-  const auto *data = static_cast<const DeferredFileFetchData *>(event.getData());
-  if (data == nullptr || !data->done || data->eventQueue == nullptr) {
-    return;
-  }
-  IEventQueue *queue = data->eventQueue;
-  void *target = data->eventTarget;
-  auto syncFetch = data->syncFetch;
-  const int itemIndex = data->itemIndex;
-  auto done = data->done;
-
-  std::thread([queue, target, syncFetch = std::move(syncFetch), itemIndex, done = std::move(done)]() mutable {
-    std::vector<std::string> paths;
-    if (syncFetch) {
-      paths = syncFetch(itemIndex);
-    }
-    auto *complete = new DeferredFileFetchCompleteData{std::move(done), !paths.empty(), std::move(paths)};
-    queue->addEvent(Event(EventTypes::ClipboardDeferredFileFetchComplete, target, complete));
-  }).detach();
-}
-
-void dispatchClipboardDeferredFileFetchComplete(const Event &event)
-{
-  const auto *data = static_cast<const DeferredFileFetchCompleteData *>(event.getData());
+  auto *data = dynamic_cast<DeferredFileFetchData *>(event.getDataObject());
   if (data == nullptr || !data->done) {
     return;
   }
-  data->done(data->ok, data->paths);
+  if (data->asyncBegin) {
+    data->asyncBegin(data->itemIndex, std::move(data->done));
+  }
 }
 
 } // namespace deskflow::clipboard

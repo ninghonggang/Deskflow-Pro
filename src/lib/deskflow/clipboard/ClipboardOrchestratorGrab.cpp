@@ -58,6 +58,7 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
     slot.clipboard.close();
   }
   slot.clipboardData = slot.clipboard.marshall();
+  m_host.applyEagerLanesFromClipboard(id, slot.clipboard);
   const QString newOwner = QString::fromStdString(m_host.clientName(grabber));
   const bool ownerChanged = previousOwner != newOwner;
 

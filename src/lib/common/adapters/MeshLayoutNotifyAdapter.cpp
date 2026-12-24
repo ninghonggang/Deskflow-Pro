@@ -18,13 +18,12 @@ namespace deskflow::common::adapters {
 
 namespace {
 
-constexpr auto kOutboundSettingsName = "mesh-outbound-client.ini";
 constexpr auto kNotifyFileName = "mesh-layout-notify";
 
 QString mainSettingsPathAdjacentToCurrent()
 {
   const auto current = Settings::settingsFile();
-  if (!current.endsWith(QLatin1String(kOutboundSettingsName))) {
+  if (!Settings::value(Settings::Core::MeshOutboundSession).toBool()) {
     return current;
   }
 #if defined(Q_OS_WIN)
@@ -36,7 +35,8 @@ QString mainSettingsPathAdjacentToCurrent()
   const QDir dir = QFileInfo(current).absoluteDir();
   const QStringList entries = dir.entryList({QStringLiteral("*.ini"), QStringLiteral("*.conf")}, QDir::Files);
   for (const auto &name : entries) {
-    if (name == QLatin1String(kOutboundSettingsName)) {
+    QSettings probe(dir.absoluteFilePath(name), QSettings::IniFormat);
+    if (probe.value(Settings::Core::MeshOutboundSession).toBool()) {
       continue;
     }
     return dir.absoluteFilePath(name);

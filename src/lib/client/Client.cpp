@@ -34,7 +34,6 @@
 #include "common/MeshWireHooks.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ProtocolTypes.h"
-#include "common/MeshOutboundInstanceLock.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "net/IDataSocket.h"
 #include "net/ISocketFactory.h"
@@ -72,17 +71,15 @@ Client::Client(
       m_socketFactory(socketFactory),
       m_computer(computer),
       m_events(events),
-      m_useSecureNetwork(Settings::value(Settings::Security::TlsEnabled).toBool())
+      m_useSecureNetwork(Settings::value(Settings::Security::TlsEnabled).toBool()),
+      m_meshOutboundSession(Settings::value(Settings::Core::MeshOutboundSession).toBool())
 {
   assert(m_socketFactory != nullptr);
   assert(m_computer != nullptr);
 
   // register suspend/resume event handlers
   m_events->addHandler(EventTypes::ClipboardDeferredFileFetch, getEventTarget(), [](const Event &event) {
-    deskflow::clipboard::dispatchClipboardDeferredFileFetch(event);
-  });
-  m_events->addHandler(EventTypes::ClipboardDeferredFileFetchComplete, getEventTarget(), [](const Event &event) {
-    deskflow::clipboard::dispatchClipboardDeferredFileFetchComplete(event);
+    deskflow::clipboard::dispatchClipboardDeferredFileFetch(const_cast<Event &>(event));
   });
   m_events->addHandler(EventTypes::ComputerSuspend, getEventTarget(), [this](const auto &) { handleSuspend(); });
   m_events->addHandler(EventTypes::ComputerResume, getEventTarget(), [this](const auto &) { handleResume(); });
@@ -413,16 +410,6 @@ void Client::setOptions(const OptionsList &options)
   if (m_enableClipboard && !m_maximumClipboardSize) {
     m_enableClipboard = false;
     LOG_INFO("clipboard sharing is disabled because the server set the maximum clipboard size to 0");
-  }
-
-  // D-01: only the mesh-outbound `-s mesh-outbound-client.ini` core may opt out of grab/sync.
-  // Primary GUI client must not inherit `[server] enableClipboard=false` from that ini.
-  if (deskflow::mesh::isMeshOutboundSettingsFile(Settings::settingsFile()) &&
-      !Settings::value(Settings::Server::EnableClipboard).toBool()) {
-    if (m_enableClipboard) {
-      LOG_INFO("clipboard grab/sync disabled by mesh-outbound settings (D-01)");
-    }
-    m_enableClipboard = false;
   }
 
   m_computer->setOptions(options);
@@ -804,6 +791,9 @@ void Client::handleShapeChanged()
 
 void Client::handleClipboardGrabbed(const Event &event)
 {
+  if (m_meshOutboundSession) {
+    return;
+  }
   if (!m_enableClipboard || (m_maximumClipboardSize == 0)) {
     return;
   }

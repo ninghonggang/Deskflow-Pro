@@ -79,6 +79,12 @@ public:
     // do nothing
   }
 
+  Event(EventTypes type, void *target, EventData *dataObject, Flags flags)
+      : m_type(type), m_target(target), m_dataObject(dataObject), m_flags(flags)
+  {
+    // do nothing
+  }
+
   //! @name manipulators
   //@{
 

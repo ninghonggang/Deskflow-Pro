@@ -25,6 +25,8 @@ void applyEagerLanesFromClipboard(ServerClipboardSlotEntity &entity, const Clipb
       Clipboard::copy(&entity.m_textClipboard, &textLane);
       ++entity.m_textSeqNum;
     }
+  } else if (!entity.m_textClipboardData.empty() || entity.m_textSeqNum != 0) {
+    clearTextLane(entity);
   }
   if (hasImage && marshalledPayloadHasImageLane(fullMarshalled)) {
     const std::string marshalled = imageLane.marshall();
@@ -33,7 +35,35 @@ void applyEagerLanesFromClipboard(ServerClipboardSlotEntity &entity, const Clipb
       Clipboard::copy(&entity.m_imageClipboard, &imageLane);
       ++entity.m_imageSeqNum;
     }
+  } else if (!entity.m_imageClipboardData.empty() || entity.m_imageSeqNum != 0) {
+    clearImageLane(entity);
   }
+}
+
+void clearTextLane(ServerClipboardSlotEntity &entity)
+{
+  entity.m_textClipboardData.clear();
+  if (entity.m_textClipboard.open(0)) {
+    entity.m_textClipboard.empty();
+    entity.m_textClipboard.close();
+  }
+  entity.m_textSeqNum = 0;
+}
+
+void clearImageLane(ServerClipboardSlotEntity &entity)
+{
+  entity.m_imageClipboardData.clear();
+  if (entity.m_imageClipboard.open(0)) {
+    entity.m_imageClipboard.empty();
+    entity.m_imageClipboard.close();
+  }
+  entity.m_imageSeqNum = 0;
+}
+
+void clearEagerLanes(ServerClipboardSlotEntity &entity)
+{
+  clearTextLane(entity);
+  clearImageLane(entity);
 }
 
 uint32_t bumpFileClipboardSeq(ServerClipboardSlotEntity &entity)

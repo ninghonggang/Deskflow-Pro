@@ -42,6 +42,22 @@ private Q_SLOTS:
     deskflow::clipboard::applyEagerLanesFromClipboard(entity, source);
     QCOMPARE(entity.m_textSeqNum, 2u);
   }
+
+  void laneClearsWhenFormatDisappears()
+  {
+    deskflow::clipboard::ServerClipboardSlotEntity entity;
+    Clipboard textOnly;
+    QVERIFY(textOnly.open(1));
+    textOnly.add(IClipboard::Format::Text, "x");
+    textOnly.close();
+    deskflow::clipboard::applyEagerLanesFromClipboard(entity, textOnly);
+    QCOMPARE(entity.m_textSeqNum, 1u);
+
+    Clipboard empty;
+    deskflow::clipboard::applyEagerLanesFromClipboard(entity, empty);
+    QCOMPARE(entity.m_textSeqNum, 0u);
+    QVERIFY(entity.m_textClipboardData.empty());
+  }
 };
 
 QTEST_MAIN(ClipboardLaneSlotUpdateTests)

@@ -28,6 +28,9 @@ CTEST=(
   ClipboardOwnershipTests
   ClipboardThreeWayIsolationTests
   ClipboardLaneSlotUpdateTests
+  AsyncFilePromiseTests
+  InputOwnershipServiceTests
+  SwitchPolicyTests
   FileClipboardTests
   FileClipTests
   PairingKeyFormatTests

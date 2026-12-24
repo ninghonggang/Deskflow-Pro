@@ -8,12 +8,16 @@
 
 #include "client/ServerProxy1_8.h"
 #include "deskflow/FileClipboard.h"
+#include "deskflow/clipboard/IFilePromiseProvider.h"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
+
+class ServerProxy1_9PasteBroker;
 
 //! Proxy for server implementing protocol version 1.9 (paste-time file clipboard)
 /*!
@@ -34,6 +38,11 @@ protected:
   ConnectionResult parseMessage(const uint8_t *code) override;
 
 private:
+  struct PendingPasteFetch {
+    int itemIndex = -1;
+    deskflow::clipboard::IFilePromiseProvider::FetchDone done;
+  };
+
   bool recvFileOfferFromServer();
   bool recvFileFetch();
   bool recvFileChunk();
@@ -42,19 +51,25 @@ private:
 
   void stopSender();
   void resetReceive();
-  std::vector<std::string> fetchFilePathsFor(ClipboardID id, uint32_t seq, int itemIndex);
+  void requestPasteFetch(int itemIndex, deskflow::clipboard::IFilePromiseProvider::FetchDone done);
+  void flushPendingPasteFetches(bool ok);
+  void cancelPendingPasteFetches();
+  [[nodiscard]] std::vector<std::string> stagedPathsForItem(int itemIndex) const;
+  bool ensureReceiveStarted(ClipboardID id, uint32_t seq);
+  void armReceiveInactivityTimer(ClipboardID id, uint32_t seq);
+  void disarmReceiveInactivityTimer();
+  void failReceive(ClipboardID id, uint32_t seq, deskflow::fileclip::CancelReason reason, const char *ipcToken);
+
+  friend class ServerProxy1_9PasteBroker;
 
 public:
   //! Paste-time fetch for mesh-outbound relay IPC (primary server core).
-  std::vector<std::string> meshPasteFetch(ClipboardID id, uint32_t seq, int itemIndex)
-  {
-    return fetchFilePathsFor(id, seq, itemIndex);
-  }
+  std::vector<std::string> meshPasteFetch(ClipboardID id, uint32_t seq, int itemIndex);
 
   //! Incoming transfer from the server to this computer (paste on this side).
   struct ReceiveState
   {
-    std::mutex mutex;
+    mutable std::mutex mutex;
     std::unique_ptr<deskflow::fileclip::Receiver> receiver;
     ClipboardID id = 0;
     uint32_t seq = 0;
@@ -72,6 +87,10 @@ public:
   ClipboardID m_offerId = 0;
   uint32_t m_offerSeq = 0;
   std::string m_offerDescriptor;
+
+  std::vector<PendingPasteFetch> m_pendingPasteFetches;
+  std::shared_ptr<ServerProxy1_9PasteBroker> m_pasteBroker;
+  EventQueueTimer *m_receiveInactivityTimer = nullptr;
 
   //! Outgoing transfer of our own offered files (server asked with CFET).
   std::unique_ptr<deskflow::fileclip::Sender> m_sender;

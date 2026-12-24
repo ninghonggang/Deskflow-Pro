@@ -198,6 +198,30 @@ create_test(
 )
 
 create_test(
+  NAME AsyncFilePromiseTests
+  DEPENDS app
+  LIBS arch base io mt ${extra_libs}
+  SOURCE AsyncFilePromiseTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
+  NAME InputOwnershipServiceTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE InputOwnershipServiceTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
+  NAME SwitchPolicyTests
+  DEPENDS app
+  LIBS arch base io ${extra_libs}
+  SOURCE SwitchPolicyTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME ClipboardCapabilityTests
   DEPENDS app
   LIBS arch base io ${extra_libs}

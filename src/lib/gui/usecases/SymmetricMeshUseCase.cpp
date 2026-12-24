@@ -187,9 +187,7 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
   // Mesh-outbound dials an explicit peer host; UDP discovery here delays TLS and
   // interacts badly with GUI rediscovery restarts (R1-4 stability).
   outbound.setValue(Settings::Client::AutoServerDiscovery, false);
-  // Symmetric mesh: this TLS client is often the only link to the peer server (e.g. Win→Mac);
-  // clipboard must stay on. D-01b handles input arbitration, not grab suppression.
-  outbound.setValue(Settings::Server::EnableClipboard, true);
+  outbound.setValue(Settings::Core::MeshOutboundSession, true);
 #if defined(Q_OS_WIN)
   // Win: merged QProcess stdout is often empty; core log file is the ops source of truth.
   outbound.setValue(Settings::Log::ToFile, true);

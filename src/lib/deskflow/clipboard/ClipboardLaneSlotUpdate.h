@@ -17,4 +17,8 @@ void applyEagerLanesFromClipboard(ServerClipboardSlotEntity &entity, const Clipb
 //! Allocates the next server-side file-lane sequence (independent of platform grab seq).
 uint32_t bumpFileClipboardSeq(ServerClipboardSlotEntity &entity);
 
+void clearTextLane(ServerClipboardSlotEntity &entity);
+void clearImageLane(ServerClipboardSlotEntity &entity);
+void clearEagerLanes(ServerClipboardSlotEntity &entity);
+
 } // namespace deskflow::clipboard

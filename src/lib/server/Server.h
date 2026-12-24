@@ -18,12 +18,16 @@
 #include "deskflow/clipboard/IClipboardHost.h"
 #include "deskflow/clipboard/ServerClipboardSlotStore.h"
 #include "deskflow/input/ForegroundWindowSwitchProbe.h"
+#include "deskflow/input/InputOwnershipService.h"
+#include "deskflow/input/ServerBootstrapOptions.h"
+#include "deskflow/input/SwitchPolicy.h"
 #include "deskflow/clipboard/CapabilityRegistry.h"
 #include "deskflow/KeyTypes.h"
 #include "deskflow/MouseTypes.h"
 #include "server/Config.h"
 #include "server/ServerClipboardHost.h"
 
+#include <array>
 #include <chrono>
 #include <climits>
 #include <condition_variable>
@@ -160,7 +164,9 @@ public:
   Server(
       ServerConfig &config, PrimaryClient *primaryClient, deskflow::Computer *computer, IEventQueue *events,
       std::unique_ptr<deskflow::platform::IPlatformEventPump> eventPump = {},
-      std::unique_ptr<deskflow::platform::IPlatformStartupPolicy> startupPolicy = {}
+      std::unique_ptr<deskflow::platform::IPlatformStartupPolicy> startupPolicy = {},
+      deskflow::input::ServerBootstrapOptions bootstrapOptions = {},
+      deskflow::input::SwitchPolicy switchPolicy = {}
   );
   Server(Server const &) = delete;
   Server(Server &&) = delete;
@@ -542,5 +548,11 @@ private:
 
   std::unordered_set<KeyButton> m_meshSuppressedKeyButtons;
   std::unordered_set<ButtonID> m_meshSuppressedMouseButtons;
+
+  deskflow::input::ServerBootstrapOptions m_bootstrapOptions;
+  deskflow::input::SwitchPolicy m_switchPolicy;
+  deskflow::input::InputOwnershipService m_inputOwnership;
+  std::array<uint32_t, kClipboardEnd> m_syncedTextSeq{};
+  std::array<uint32_t, kClipboardEnd> m_syncedImageSeq{};
 
 };

@@ -32,11 +32,4 @@ bool isOutboundInstanceLockHeld(const QString &settingsFilePath)
   return true;
 }
 
-bool isMeshOutboundSettingsFile(const QString &settingsFilePath)
-{
-  return QFileInfo(settingsFilePath).fileName().compare(
-             QStringLiteral("mesh-outbound-client.ini"), Qt::CaseInsensitive
-         ) == 0;
-}
-
 } // namespace deskflow::mesh

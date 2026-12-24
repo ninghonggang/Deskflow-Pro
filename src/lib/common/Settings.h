@@ -64,6 +64,8 @@ public:
     inline static const auto ComputerEnterCommand = QStringLiteral("core/enterCommand");
     inline static const auto EnableExitCommand = QStringLiteral("core/enableExitCommand");
     inline static const auto ComputerExitCommand = QStringLiteral("core/exitCommand");
+    /** True for the symmetric mesh outbound TLS client core (not the primary GUI core). */
+    inline static const auto MeshOutboundSession = QStringLiteral("core/meshOutboundSession");
   };
   struct Daemon
   {
@@ -332,6 +334,7 @@ private:
     , Core::Display
     , Core::UseHooks
     , Core::Language
+    , Core::MeshOutboundSession
     , Daemon::ConfigFile
     , Daemon::Elevate
     , Daemon::LogFile

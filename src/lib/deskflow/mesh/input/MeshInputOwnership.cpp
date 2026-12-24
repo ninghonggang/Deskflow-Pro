@@ -71,10 +71,7 @@ bool shouldRelayMouseButtonToActive(
   if (!meshOutboundPeerConnected) {
     return true;
   }
-  if (activeIsPrimary && !localPhysical) {
-    return false;
-  }
-  if (!activeIsPrimary && !localPhysical) {
+  if (!localPhysical) {
     return false;
   }
   return true;

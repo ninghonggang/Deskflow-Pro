@@ -2,8 +2,7 @@
  * Deskflow-Pro
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  *
- * Bridges legacy blocking pull logic into IFilePromiseProvider by running the
- * blocking work on the deskflow event thread (not in tap/WM_RENDERFORMAT callers).
+ * Posts IFilePromiseProvider::fetchAsync work onto the deskflow event thread (non-blocking).
  */
 
 #pragma once
@@ -12,7 +11,6 @@
 
 #include <functional>
 #include <memory>
-#include <vector>
 
 class Event;
 class IEventQueue;
@@ -20,11 +18,9 @@ class IEventQueue;
 namespace deskflow::clipboard {
 
 [[nodiscard]] std::shared_ptr<IFilePromiseProvider> filePromiseProviderOnEventThread(
-    IEventQueue *eventQueue, void *eventTarget, std::function<std::vector<std::string>(int itemIndex)> syncFetch
+    IEventQueue *eventQueue, void *eventTarget, std::function<void(int itemIndex, IFilePromiseProvider::FetchDone done)> asyncBegin
 );
 
-void dispatchClipboardDeferredFileFetch(const Event &event);
-
-void dispatchClipboardDeferredFileFetchComplete(const Event &event);
+void dispatchClipboardDeferredFileFetch(Event &event);
 
 } // namespace deskflow::clipboard

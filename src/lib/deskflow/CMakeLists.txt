@@ -160,6 +160,12 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   input/InputSwitchHintCodec.cpp
   input/InputSwitchHintCodec.h
   input/ForegroundWindowSwitchProbe.h
+  input/InputOwnershipService.cpp
+  input/InputOwnershipService.h
+  input/ServerBootstrapOptions.cpp
+  input/ServerBootstrapOptions.h
+  input/SwitchPolicy.cpp
+  input/SwitchPolicy.h
   input/PublicInputApi.h
   layout/ILayoutCompiler.h
   clipboard/INonFileClipboardSync.h

@@ -37,7 +37,6 @@
 #include "deskflow/mesh/NullHostStateProvider.h"
 #include "deskflow/mesh/PanicKeyHandler.h"
 #include "deskflow/mesh/input/SwitchCondition.h"
-#include "deskflow/mesh/input/SwitchConditionRegistry.h"
 
 #include <cstring>
 #include "net/TCPSocket.h"
@@ -84,7 +83,9 @@ void notifyClipboardFailed(const QString &peer, const char *direction, const cha
 Server::Server(
     ServerConfig &config, PrimaryClient *primaryClient, deskflow::Computer *computer, IEventQueue *events,
     std::unique_ptr<deskflow::platform::IPlatformEventPump> eventPump,
-    std::unique_ptr<deskflow::platform::IPlatformStartupPolicy> startupPolicy
+    std::unique_ptr<deskflow::platform::IPlatformStartupPolicy> startupPolicy,
+    deskflow::input::ServerBootstrapOptions bootstrapOptions,
+    deskflow::input::SwitchPolicy switchPolicy
 )
     : m_primaryClient(primaryClient),
       m_active(primaryClient),
@@ -99,7 +100,17 @@ Server::Server(
       ),
       m_platformStartupPolicy(
           startupPolicy ? std::move(startupPolicy) : deskflow::platform::createDefaultServerStartupPolicy()
-      )
+      ),
+      m_bootstrapOptions(
+          bootstrapOptions.coreServicePort == 0
+              ? deskflow::input::loadServerBootstrapOptions()
+              : bootstrapOptions
+      ),
+      m_switchPolicy(std::move(switchPolicy)),
+      m_inputOwnership(deskflow::input::InputOwnershipService::ReclaimPolicy{
+          .graceAfterSwitchMs = kReclaimPrimaryAfterSwitchMs,
+          .minPhysicalMotion = kReclaimPrimaryMinMotion,
+      })
 {
   // must have a primary client and it must have a canonical name
   assert(m_primaryClient != nullptr);
@@ -111,9 +122,7 @@ Server::Server(
   );
 
   deskflow::mesh::defaultConfigurablePanicKeyHandler().configure(
-      static_cast<KeyID>(Settings::value(Settings::Pairing::MeshPanicKeyId).toInt()),
-      Settings::value(Settings::Pairing::MeshPanicPressCount).toInt(),
-      Settings::value(Settings::Pairing::MeshPanicWindowMs).toInt()
+      m_bootstrapOptions.meshPanicKeyId, m_bootstrapOptions.meshPanicPressCount, m_bootstrapOptions.meshPanicWindowMs
   );
 
   std::string primaryName = getName(primaryClient);
@@ -355,7 +364,7 @@ void Server::adoptClient(BaseClientProxy *client)
   const std::string inboundPeerHost = peerIpv4FromClientStream(client->getStream());
   if (!inboundPeerHost.empty()) {
     const QString screen = QString::fromStdString(getName(client));
-    const quint16 servicePort = static_cast<quint16>(Settings::value(Settings::Core::Port).toUInt());
+    const quint16 servicePort = m_bootstrapOptions.coreServicePort;
     ipcSendToClient(
         QStringLiteral("meshPeerEndpoint"),
         QStringLiteral("%1,%2,%3").arg(screen, QString::fromStdString(inboundPeerHost), QString::number(servicePort))
@@ -930,8 +939,8 @@ bool Server::isSwitchOkay(
 
   deskflow::mesh::input::SwitchEvaluationContext switchCtx;
   switchCtx.lockedToComputer = isLockedToComputer();
-  switchCtx.preventSwitchWhenFullScreen = Settings::value(Settings::Server::SwitchBlockFullscreen).toBool();
-  switchCtx.preventSwitchWhenMaximized = Settings::value(Settings::Server::SwitchBlockMaximized).toBool();
+  switchCtx.preventSwitchWhenFullScreen = m_bootstrapOptions.switchBlockFullscreen;
+  switchCtx.preventSwitchWhenMaximized = m_bootstrapOptions.switchBlockMaximized;
   refreshCachedPrimaryForeground();
   if (m_active == m_primaryClient) {
     switchCtx.activeAppFullScreen = m_cachedPrimaryForeground.fullScreen;
@@ -950,15 +959,17 @@ bool Server::isSwitchOkay(
     }
     switchCtx.activeCornerBits = getCorner(m_active, xActive, yActive, switchCtx.cornerSize);
   }
-  static const deskflow::mesh::input::SwitchConditionRegistry kSwitchConditions;
-  if (!preventSwitch && kSwitchConditions.preventsSwitch(switchCtx)) {
-    if (switchCtx.lockedToComputer) {
-      LOG_VERBOSE("locked to computer");
-    } else {
-      LOG_VERBOSE("locked in corner");
+  if (!preventSwitch) {
+    const auto decision = m_switchPolicy.evaluate(switchCtx);
+    if (!decision.allowed) {
+      if (decision.blockReason != nullptr && std::strcmp(decision.blockReason, "locked-to-computer") == 0) {
+        LOG_VERBOSE("locked to computer");
+      } else {
+        LOG_VERBOSE("locked in corner");
+      }
+      preventSwitch = true;
+      stopSwitch();
     }
-    preventSwitch = true;
-    stopSwitch();
   }
 
   return !preventSwitch;
@@ -1582,14 +1593,26 @@ void Server::syncClipboards()
     // so paste (Cmd+V) uses remote copy (Win→Mac) instead of stale local data.
     if (m_active == m_primaryClient && slotEntity.m_clipboardOwner != primaryName &&
         !slotEntity.m_clipboardOwner.empty()) {
-      if (slotEntity.m_clipboard.open(0)) {
-        m_primaryClient->setClipboard(id, &slotEntity.m_clipboard);
-        slotEntity.m_clipboard.close();
+      if (!slotEntity.m_textClipboardData.empty() && slotEntity.m_textClipboard.open(0)) {
+        m_primaryClient->setClipboard(id, &slotEntity.m_textClipboard);
+        slotEntity.m_textClipboard.close();
+      } else if (!slotEntity.m_imageClipboardData.empty() && slotEntity.m_imageClipboard.open(0)) {
+        m_primaryClient->setClipboard(id, &slotEntity.m_imageClipboard);
+        slotEntity.m_imageClipboard.close();
       }
     }
-    // Phase 1: three independent lanes — file offer must not skip eager text/image (`ARCH_REVIEW` §2.3).
-    deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(m_active, id, slotEntity.m_textClipboard, maxKb);
-    deskflow::clipboard::defaultClipboardImageSync().pushToActive(m_active, id, slotEntity.m_imageClipboard, maxKb);
+    if (slotEntity.m_textSeqNum != m_syncedTextSeq[id]) {
+      deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(
+          m_active, id, slotEntity.m_textClipboard, maxKb
+      );
+      m_syncedTextSeq[id] = slotEntity.m_textSeqNum;
+    }
+    if (slotEntity.m_imageSeqNum != m_syncedImageSeq[id]) {
+      deskflow::clipboard::defaultClipboardImageSync().pushToActive(
+          m_active, id, slotEntity.m_imageClipboard, maxKb
+      );
+      m_syncedImageSeq[id] = slotEntity.m_imageSeqNum;
+    }
     m_clipboardOrchestrator.syncClipboardFileOffer(id);
   }
 }
@@ -1801,14 +1824,14 @@ void Server::nudgeCursorOffJumpZone(BaseClientProxy *client, int32_t &x, int32_t
 
 bool Server::meshRelayPointerToActive(const bool localPhysical) const
 {
-  return deskflow::mesh::input::shouldRelayMouseButtonToActive(
+  return m_inputOwnership.shouldRelayPointerToActive(
       ipcMeshOutboundPeerConnectedForArbitration(), m_active == m_primaryClient, localPhysical
   );
 }
 
 bool Server::meshRelayKeyToActive(const bool localPhysical) const
 {
-  return deskflow::mesh::input::shouldRelayKeyToActive(
+  return m_inputOwnership.shouldRelayKeyToActive(
       ipcMeshOutboundPeerConnectedForArbitration(), m_active == m_primaryClient, localPhysical
   );
 }
@@ -1853,11 +1876,10 @@ bool Server::shouldReclaimPrimaryFromLocalInput(
     int32_t motionDx, int32_t motionDy, bool isButton, bool localPhysical
 ) const
 {
-  const MeshMillis msSince =
+  const deskflow::input::InputOwnershipService::MeshMillis msSince =
       m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
-  return deskflow::mesh::input::shouldReclaimPrimaryFromMeshPointer(
-      ipcMeshOutboundPeerConnectedForArbitration(), localPhysical, motionDx, motionDy, isButton, msSince,
-      kReclaimPrimaryAfterSwitchMs, kReclaimPrimaryMinMotion
+  return m_inputOwnership.shouldReclaimPrimaryFromPointer(
+      ipcMeshOutboundPeerConnectedForArbitration(), localPhysical, motionDx, motionDy, isButton, msSince
   );
 }
 
