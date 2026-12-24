@@ -13,6 +13,8 @@
 #include "base/Log.h"
 #include "common/Constants.h"
 #include "common/ExitCodes.h"
+#include "common/MeshOutboundInstanceLock.h"
+#include "common/Settings.h"
 #include "deskflow/ClientApp.h"
 #include "deskflow/ServerApp.h"
 #include "deskflow/ipc/CoreIpcServer.h"
@@ -23,9 +25,11 @@
 #endif
 
 #include <cstdio>
+#include <memory>
 
 #include <QApplication>
 #include <QFileInfo>
+#include <QLockFile>
 #include <QSharedMemory>
 #include <QTextStream>
 #include <QThread>
@@ -103,6 +107,19 @@ int main(int argc, char **argv)
   }
 
   parser.parse();
+
+  std::unique_ptr<QLockFile> meshOutboundLock;
+  if (!parser.singleInstanceOnly() && parser.clientMode()) {
+    const QString lockPath = deskflow::mesh::outboundInstanceLockPath(Settings::settingsFile());
+    meshOutboundLock = std::make_unique<QLockFile>(lockPath);
+    meshOutboundLock->setStaleLockTime(0);
+    if (!meshOutboundLock->tryLock(100)) {
+      LOG_WARN(
+          "mesh outbound already running for settings %s", qPrintable(Settings::settingsFile())
+      );
+      return s_exitDuplicate;
+    }
+  }
 
   // Mesh-outbound child logs through QProcess pipes; block buffering delays peer detection.
   if (!parser.singleInstanceOnly()) {

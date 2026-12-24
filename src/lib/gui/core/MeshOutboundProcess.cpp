@@ -6,6 +6,7 @@
 #include "core/MeshOutboundProcess.h"
 
 #include "common/Constants.h"
+#include "common/MeshOutboundInstanceLock.h"
 #include "common/Settings.h"
 #include "common/adapters/QtLocalAddressProbe.h"
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
@@ -139,6 +140,11 @@ void MeshOutboundProcess::start(const QString &settingsFilePath)
 
   if (isRunning()) {
     qDebug("mesh outbound: already running");
+    return;
+  }
+
+  if (deskflow::mesh::isOutboundInstanceLockHeld(settingsFilePath)) {
+    qInfo("mesh outbound: another core holds the outbound lock, not spawning");
     return;
   }
 

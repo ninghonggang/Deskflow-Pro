@@ -38,6 +38,7 @@
 #include <QVBoxLayout>
 #include "dialogs/SettingsDialog.h"
 
+#include "common/ExitCodes.h"
 #include "common/PlatformInfo.h"
 #include "common/Settings.h"
 #include "common/UrlConstants.h"
@@ -673,6 +674,10 @@ void MainWindow::connectSlots()
     // Unix: deskflow-core terminated via QProcess::terminate() → exit code 15 (SIGTERM).
     if (exitCode == 15) {
       qDebug("mesh outbound: intentional stop (SIGTERM), not scheduling auto-restart");
+      return;
+    }
+    if (exitCode == s_exitDuplicate) {
+      qDebug("mesh outbound: duplicate instance (lock held elsewhere), not scheduling auto-restart");
       return;
     }
     qInfo("mesh outbound: scheduling restart after exit %d", exitCode);
