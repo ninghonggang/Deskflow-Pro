@@ -25,6 +25,8 @@ CTEST=(
   ClipboardCapabilityTests
   ClipboardLazyFileScopeTests
   ClipboardModuleRegistryTests
+  ClipboardOwnershipTests
+  ClipboardThreeWayIsolationTests
   FileClipboardTests
   FileClipTests
   PairingKeyFormatTests

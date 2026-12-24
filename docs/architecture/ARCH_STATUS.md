@@ -89,3 +89,4 @@
 | 2026-12-20 | WP-4b 内容变更、INSW 中继 IPC、恐慌键 Settings、D-11 磁盘预检、X11 前台探测 |
 | 2026-12-22 | 整改总纲 `ARCH_RECTIFY_2026-12-22.md` + Cursor 提示词：止血补丁收口 → 剪贴板异步端口/所有权状态机/host 瘦身 → 输入所有权单一状态机/O-25 单进程双角色 → 策略注入与端口完整性 → 清理与产品验收（目标：无 `partial`） |
 | 2026-12-24 | `ARCH_REVIEW_2026-12-24.md` 整体架构/DDD 审核 + `CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md`（Phase 1 三路隔离强化执行单）；据实修正 `IClipboardImageSync` / `INonFileClipboardSync` 状态为 `partial` |
+| 2026-12-24 | **Phase 1 剪贴板整改收口（代码）**：三路 eager lane、`fetchAsync`、`ClipboardOwnership`、`IClipboardHost` 角色拆分、`ClipboardPrimaryTransfer`、`IClipboardFilePort::promiseActive`；双机部署 SHA `52fd22be`；`pro-test` 纳入 `ClipboardOwnershipTests` / `ClipboardThreeWayIsolationTests`。G5 真机粘贴验收与三路人为故障注入 **未签收**；`CapabilityRegistry`/`TransferPolicy` 仍 to-be。 |
