@@ -15,15 +15,20 @@ namespace deskflow::input {
 class InputOwnershipService
 {
 public:
-  using MeshMillis = deskflow::mesh::input::MeshMillis;
+  using MeshMillis = ::MeshMillis;
   using PrimaryMotionAction = deskflow::mesh::input::PrimaryMotionAction;
 
   struct ReclaimPolicy {
-    MeshMillis graceAfterSwitchMs = 600;
-    int32_t minPhysicalMotion = 12;
+    MeshMillis graceAfterSwitchMs{600};
+    int32_t minPhysicalMotion{12};
   };
 
-  explicit InputOwnershipService(ReclaimPolicy policy = {});
+  static ReclaimPolicy defaultReclaimPolicy()
+  {
+    return ReclaimPolicy{};
+  }
+
+  explicit InputOwnershipService(ReclaimPolicy policy = defaultReclaimPolicy());
 
   [[nodiscard]] bool shouldRelayPointerToActive(
       bool meshOutboundSessionConnected, bool activeIsPrimary, bool localPhysical

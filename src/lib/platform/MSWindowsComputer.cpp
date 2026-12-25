@@ -1294,7 +1294,10 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
    We receive only WM_TIMECHANGE hence this message is used to resume.*/
   case WM_TIMECHANGE:
     m_events->addEvent( //
-        Event(EventTypes::ComputerResume, getEventTarget(), nullptr, Event::EventFlags::DeliverImmediately)
+        Event(
+            EventTypes::ComputerResume, getEventTarget(), static_cast<void *>(nullptr),
+            Event::EventFlags::DeliverImmediately
+        )
     );
     break;
 
@@ -1304,13 +1307,19 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
     case PBT_APMRESUMECRITICAL:
     case PBT_APMRESUMESUSPEND:
       m_events->addEvent(
-          Event(EventTypes::ComputerResume, getEventTarget(), nullptr, Event::EventFlags::DeliverImmediately)
+          Event(
+            EventTypes::ComputerResume, getEventTarget(), static_cast<void *>(nullptr),
+            Event::EventFlags::DeliverImmediately
+        )
       );
       break;
 
     case PBT_APMSUSPEND:
       m_events->addEvent(
-          Event(EventTypes::ComputerSuspend, getEventTarget(), nullptr, Event::EventFlags::DeliverImmediately)
+          Event(
+              EventTypes::ComputerSuspend, getEventTarget(), static_cast<void *>(nullptr),
+              Event::EventFlags::DeliverImmediately
+          )
       );
       break;
     }

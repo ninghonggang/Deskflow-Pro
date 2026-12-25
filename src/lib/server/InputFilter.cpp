@@ -355,7 +355,10 @@ std::string InputFilter::SwitchToNextComputerAction::format() const
 void InputFilter::SwitchToNextComputerAction::perform(const Event &event)
 {
   m_events->addEvent(
-      Event(EventTypes::ServerToggleComputer, event.getTarget(), nullptr, Event::EventFlags::DeliverImmediately)
+      Event(
+          EventTypes::ServerToggleComputer, event.getTarget(), static_cast<void *>(nullptr),
+          Event::EventFlags::DeliverImmediately
+      )
   );
 }
 

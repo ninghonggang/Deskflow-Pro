@@ -1687,7 +1687,10 @@ void OSXComputer::handleConfirmSleep(const Event &event)
     if (m_pmRootPort != 0) {
       // deliver suspend event immediately.
       m_events->addEvent(
-          Event(EventTypes::ComputerSuspend, getEventTarget(), nullptr, Event::EventFlags::DeliverImmediately)
+          Event(
+              EventTypes::ComputerSuspend, getEventTarget(), static_cast<void *>(nullptr),
+              Event::EventFlags::DeliverImmediately
+          )
       );
 
       LOG_DEBUG("system will sleep");
