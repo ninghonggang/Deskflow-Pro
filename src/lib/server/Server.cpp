@@ -2088,7 +2088,10 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
             const auto sizeIt = options->find(kOptionComputerSwitchCornerSize);
             cornerCtx.cornerSize = sizeIt != options->end() ? sizeIt->second : 0;
             cornerCtx.activeCornerBits = getCorner(m_active, xc, yc, cornerCtx.cornerSize);
-            if (deskflow::mesh::input::CornerSwitchCondition{}.preventsSwitch(cornerCtx)) {
+            cornerCtx.lockedToComputer = false;
+            const auto cornerDecision = m_switchPolicy.evaluate(cornerCtx);
+            if (!cornerDecision.allowed && cornerDecision.blockReason != nullptr &&
+                std::strcmp(cornerDecision.blockReason, "locked-to-computer") != 0) {
               detail = "corner";
             }
           }
