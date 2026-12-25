@@ -146,6 +146,19 @@ QByteArray ClipboardImage::dibToImage(const QByteArray &dib, const char *format)
 }
 
 namespace {
+constexpr int kBlankRowChannelMax = 8;
+
+bool scanLineIsBlank(const uchar *line, int width)
+{
+  for (int x = 0; x < width; ++x) {
+    const auto *pixel = line + x * 4;
+    if (pixel[0] > kBlankRowChannelMax || pixel[1] > kBlankRowChannelMax || pixel[2] > kBlankRowChannelMax) {
+      return false;
+    }
+  }
+  return true;
+}
+
 QImage cropTrailingFullyBlackRows(const QImage &image)
 {
   if (image.isNull() || image.height() <= 1) {
@@ -157,16 +170,7 @@ QImage cropTrailingFullyBlackRows(const QImage &image)
   int bottom = rgb.height();
   while (bottom > 1) {
     const int y = bottom - 1;
-    const auto *line = rgb.constScanLine(y);
-    bool allBlack = true;
-    for (int x = 0; x < rgb.width(); ++x) {
-      const auto *pixel = line + x * 4;
-      if (pixel[0] | pixel[1] | pixel[2]) {
-        allBlack = false;
-        break;
-      }
-    }
-    if (!allBlack) {
+    if (!scanLineIsBlank(rgb.constScanLine(y), rgb.width())) {
       break;
     }
     --bottom;
@@ -185,7 +189,7 @@ QByteArray ClipboardImage::dibToPngForSync(const QByteArray &dib)
 {
   const auto bmpFile = dibToBmp(dib);
   if (bmpFile.isEmpty()) {
-    return dibToImage(dib, "PNG");
+    return pngForSync(dibToImage(dib, "PNG"));
   }
   auto image = decode(bmpFile, "BMP");
   if (image.isNull()) {
@@ -196,6 +200,25 @@ QByteArray ClipboardImage::dibToPngForSync(const QByteArray &dib)
   QBuffer buf(&png);
   buf.open(QIODevice::WriteOnly);
   return write(image, "PNG", &buf) ? png : QByteArray{};
+}
+
+QByteArray ClipboardImage::pngForSync(const QByteArray &png)
+{
+  if (png.isEmpty()) {
+    return png;
+  }
+  auto image = decode(png, "PNG");
+  if (image.isNull()) {
+    return png;
+  }
+  const QImage cropped = cropTrailingFullyBlackRows(image);
+  if (cropped.size() == image.size()) {
+    return png;
+  }
+  QByteArray out;
+  QBuffer buf(&out);
+  buf.open(QIODevice::WriteOnly);
+  return write(cropped, "PNG", &buf) ? out : png;
 }
 
 bool ClipboardImage::writeDibAsImage(const QByteArray &dib, const char *format, QIODevice *device)

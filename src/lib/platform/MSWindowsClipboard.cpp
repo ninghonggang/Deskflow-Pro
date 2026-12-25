@@ -471,18 +471,32 @@ std::string MSWindowsClipboard::get(Format format) const
   const auto source = sourceToSend(format, std::bind_front(&MSWindowsClipboard::isAvailable, this));
   std::string data;
   if (source == Format::Bitmap) {
+    LOG_INFO("clipboard image: sync encode via CF_DIB");
     const QByteArray dibBytes = QByteArray::fromStdString(read(Format::Bitmap));
     QByteArray png = deskflow::ClipboardImage::dibToPngForSync(dibBytes);
     if (png.isEmpty() && isAvailable(Format::PNG)) {
-      png = QByteArray::fromStdString(read(Format::PNG));
+      png = deskflow::ClipboardImage::pngForSync(QByteArray::fromStdString(read(Format::PNG)));
     }
     if (png.isEmpty() && isAvailable(Format::JPEG)) {
-      png = deskflow::ClipboardImage::toPng(QByteArray::fromStdString(read(Format::JPEG)), "JPEG");
+      png = deskflow::ClipboardImage::pngForSync(
+          deskflow::ClipboardImage::toPng(QByteArray::fromStdString(read(Format::JPEG)), "JPEG")
+      );
     }
     if (png.isEmpty() && !dibBytes.isEmpty()) {
       LOG_WARN("clipboard bitmap: failed to encode %lld byte DIB for send", static_cast<long long>(dibBytes.size()));
     }
     data = png.toStdString();
+  } else if (source == Format::PNG) {
+    LOG_INFO("clipboard image: sync encode via clipboard PNG");
+    data = deskflow::ClipboardImage::pngForSync(QByteArray::fromStdString(read(Format::PNG))).toStdString();
+  } else if (source == Format::JPEG || source == Format::WebP || source == Format::TIFF) {
+    const char *qtName = deskflow::ClipboardImage::qtFormat(*source);
+    if (qtName != nullptr) {
+      data = deskflow::ClipboardImage::pngForSync(
+                 deskflow::ClipboardImage::toPng(QByteArray::fromStdString(read(*source)), qtName)
+      )
+                 .toStdString();
+    }
   } else if (source) {
     data = read(*source);
   } else {
