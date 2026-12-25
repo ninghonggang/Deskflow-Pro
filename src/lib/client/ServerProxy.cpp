@@ -418,6 +418,19 @@ bool ServerProxy::relayGrabClipboard(ClipboardID id, uint32_t seq)
   return true;
 }
 
+void ServerProxy::relayClipboardMarshalled(ClipboardID id, uint32_t seq, std::string marshalled)
+{
+  if (marshalled.size() <= 4) {
+    return;
+  }
+  relayGrabClipboard(id, seq);
+  LOG_DEBUG(
+      "mesh clipboard relay: sending marshalled clipboard %d seq=%u (%zu bytes)", static_cast<int>(id), seq,
+      marshalled.size()
+  );
+  m_clipboardSender.sendClipboard(std::move(marshalled), id, m_clipboardSeqNum);
+}
+
 void ServerProxy::onClipboardChanged(ClipboardID id, const IClipboard *clipboard)
 {
   std::string data = IClipboard::marshall(clipboard);

@@ -55,6 +55,8 @@ public:
   //! Mesh joiner relay: send an explicit grab seq (does not bump seq like onGrabClipboard).
   bool relayGrabClipboard(ClipboardID id, uint32_t seq);
   void onClipboardChanged(ClipboardID, const IClipboard *);
+  //! Mesh relay: send pre-marshalled payload without OS round-trip (size must match wire declare).
+  void relayClipboardMarshalled(ClipboardID id, uint32_t seq, std::string marshalled);
 
   //! Sequence number attached to the most recent clipboard grab sent to the server.
   uint32_t clipboardSequence() const

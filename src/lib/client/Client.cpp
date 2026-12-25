@@ -803,16 +803,11 @@ void Client::relayEagerClipboardToAuthority(ClipboardID id, uint32_t seq, const 
     LOG_WARN("mesh clipboard relay: not sending clipboard, over limit");
     return;
   }
-  Clipboard clipboard;
-  clipboard.unmarshall(marshalled, 0);
   m_ownClipboard[id] = true;
   m_sentClipboard[id] = true;
   m_dataClipboard[id] = marshalled;
-  m_timeClipboard[id] = clipboard.getTime();
-  if (!m_server->relayGrabClipboard(id, seq)) {
-    return;
-  }
-  m_server->onClipboardChanged(id, &clipboard);
+  m_timeClipboard[id] = 1;
+  m_server->relayClipboardMarshalled(id, seq, std::move(marshalled));
   LOG_INFO("mesh clipboard relay: sent eager clipboard %d seq=%u to authority", static_cast<int>(id), seq);
 }
 
