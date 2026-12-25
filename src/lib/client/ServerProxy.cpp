@@ -98,6 +98,8 @@ void ServerProxy::handleData()
       switch ((this->*m_parser)(code)) {
         using enum ConnectionResult;
       case Okay:
+        // Any server traffic proves the peer is alive (matches server-side heartbeat reset).
+        resetKeepAliveAlarm();
         break;
 
       case Unknown:

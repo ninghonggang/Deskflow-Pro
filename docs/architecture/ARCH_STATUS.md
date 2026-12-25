@@ -117,4 +117,4 @@
 
 | 项 | 观察 | 状态 |
 |---|---|---|
-| Win 周期 `client dead` / `layout not installed` | 双端日志约 10s 周期出现；与 P0 剪贴板/GUI 路径无直接代码耦合 | **未决**，待 Win 部署后 Agent 自取日志验收 |
+| Win 周期 `client dead` / `layout not installed` | `server is dead` 多见于 mesh-outbound 仅认 keepalive；`layout not installed` 为键盘布局名（非屏幕布局） | **部分修复**（`ServerProxy` 任意入站重置保活）；布局告警仍 **未决** |
