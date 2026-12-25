@@ -142,6 +142,7 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
   m_host.markClipboardDirtyExceptSender(sender, id);
   m_host.clearPrimaryFilePromise();
   m_host.primaryMirrorClipboard(id, clipboard);
+  slot.clipboardSeqNum = seqNum;
   slot.ownershipOrigin = ClipboardOwnershipOrigin::LocalUserCopy;
   return true;
 }

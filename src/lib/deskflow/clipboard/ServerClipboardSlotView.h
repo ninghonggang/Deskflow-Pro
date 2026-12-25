@@ -22,8 +22,11 @@ namespace deskflow::clipboard {
 struct ServerClipboardSlot {
   Clipboard &clipboard;
   std::string &clipboardData;
+  Clipboard &textClipboard;
+  Clipboard &imageClipboard;
   std::string &clipboardOwner;
   uint32_t &clipboardSeqNum;
+  uint32_t &fileSeqNum;
   bool &fileOfferActive;
   bool &fileOfferMeshOutboundRelay;
   std::string &fileOfferDescriptor;

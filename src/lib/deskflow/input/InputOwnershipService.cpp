@@ -68,4 +68,14 @@ bool InputOwnershipService::shouldDropInjectedKeyEvent(
   return shouldDropInjectedPointerEvent(meshOutboundSessionConnected, activeIsPrimary, localPhysical);
 }
 
+bool InputOwnershipService::shouldSuppressBorderSwitch(
+    const bool meshOutboundSessionConnected, const MeshMillis msSinceLastSwitch
+) const
+{
+  if (!meshOutboundSessionConnected || msSinceLastSwitch < 0) {
+    return false;
+  }
+  return msSinceLastSwitch < m_reclaim.borderSwitchGraceMs;
+}
+
 } // namespace deskflow::input

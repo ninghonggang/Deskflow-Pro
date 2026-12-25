@@ -20,6 +20,7 @@ public:
 
   struct ReclaimPolicy {
     MeshMillis graceAfterSwitchMs{600};
+    MeshMillis borderSwitchGraceMs{400};
     int32_t minPhysicalMotion{12};
   };
 
@@ -57,6 +58,10 @@ public:
 
   [[nodiscard]] bool shouldDropInjectedKeyEvent(
       bool meshOutboundSessionConnected, bool activeIsPrimary, bool localPhysical
+  ) const;
+
+  [[nodiscard]] bool shouldSuppressBorderSwitch(
+      bool meshOutboundSessionConnected, MeshMillis msSinceLastSwitch
   ) const;
 
 private:

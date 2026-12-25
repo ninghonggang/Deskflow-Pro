@@ -28,8 +28,8 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
   const std::string primaryName = m_host.primaryClientName();
   if (slot.clipboardOwner == primaryName &&
       shouldIgnoreFileOfferEchoGrab(
-          grabber, primary, slot.fileOfferSentTo, slot.fileOfferActive, slot.fileOfferSentSeq, slot.clipboardSeqNum,
-          seqNum, slot.ownershipOrigin
+          grabber, primary, slot.fileOfferSentTo, slot.fileOfferActive, slot.fileOfferSentSeq, slot.fileSeqNum, seqNum,
+          slot.ownershipOrigin
       )) {
     LOG_DEBUG(
         "ignored computer \"%s\" echo grab of clipboard %d (remote file offer still authoritative)",

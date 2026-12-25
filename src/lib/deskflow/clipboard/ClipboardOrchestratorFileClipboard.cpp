@@ -115,7 +115,7 @@ bool ClipboardOrchestrator::tryHandlePrimaryFileOffer(ClipboardID id, uint32_t s
   slot.fileOfferItemNames = topLevelItemNames(*manifest);
   slot.clipboardData = slot.fileOfferDescriptor;
   const uint32_t fileSeq = m_host.bumpFileClipboardSeq(id);
-  slot.clipboardSeqNum = fileSeq;
+  slot.fileSeqNum = fileSeq;
 
   LOG_INFO(
       "file clip: primary offered %u file(s), %llu byte(s) in %zu item(s), seq=%u", manifest->fileCount(),
@@ -146,7 +146,7 @@ void ClipboardOrchestrator::installPrimaryFilePromise(ClipboardID id)
   }
 
   ServerClipboardSlot slot = m_host.clipboardSlot(id);
-  const uint32_t seq = slot.clipboardSeqNum;
+  const uint32_t seq = slot.fileSeqNum;
   const std::vector<std::string> names = slot.fileOfferItemNames;
   {
     std::scoped_lock lock(m_host.primaryFetchMutex());
@@ -229,10 +229,10 @@ bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
       return true;
     }
     if (peerSupportsLazyFile(active)) {
-      if (slot.fileOfferSentTo != active || slot.fileOfferSentSeq != slot.clipboardSeqNum) {
-        m_host.peerSendFileClipboardOffer(active, id, slot.clipboardSeqNum, slot.fileOfferDescriptor);
+      if (slot.fileOfferSentTo != active || slot.fileOfferSentSeq != slot.fileSeqNum) {
+        m_host.peerSendFileClipboardOffer(active, id, slot.fileSeqNum, slot.fileOfferDescriptor);
         slot.fileOfferSentTo = active;
-        slot.fileOfferSentSeq = slot.clipboardSeqNum;
+        slot.fileOfferSentSeq = slot.fileSeqNum;
         slot.ownershipOrigin = ClipboardOwnershipOrigin::RemoteOfferInstall;
       }
     } else if (m_host.primaryGetClipboard(id, &slot.clipboard)) {
@@ -241,14 +241,14 @@ bool ClipboardOrchestrator::syncClipboardFileOffer(ClipboardID id)
     }
   } else if (active == primary) {
     const auto [promiseId, promiseSeq] = m_host.primaryPromiseContext();
-    if (promiseId != id || promiseSeq != slot.clipboardSeqNum) {
+    if (promiseId != id || promiseSeq != slot.fileSeqNum) {
       installPrimaryFilePromise(id);
     }
   } else if (peerSupportsLazyFile(active) && m_host.clientName(active) != slot.clipboardOwner) {
-    if (slot.fileOfferSentTo != active || slot.fileOfferSentSeq != slot.clipboardSeqNum) {
-      m_host.peerSendFileClipboardOffer(active, id, slot.clipboardSeqNum, slot.fileOfferDescriptor);
+    if (slot.fileOfferSentTo != active || slot.fileOfferSentSeq != slot.fileSeqNum) {
+      m_host.peerSendFileClipboardOffer(active, id, slot.fileSeqNum, slot.fileOfferDescriptor);
       slot.fileOfferSentTo = active;
-      slot.fileOfferSentSeq = slot.clipboardSeqNum;
+      slot.fileOfferSentSeq = slot.fileSeqNum;
       slot.ownershipOrigin = ClipboardOwnershipOrigin::RemoteOfferInstall;
     }
   }
@@ -269,7 +269,7 @@ void ClipboardOrchestrator::handleFileFetchRequest(const Event &event)
   }
   ServerClipboardSlot slot = m_host.clipboardSlot(req->id);
   const std::string primaryName = m_host.primaryClientName();
-  if (!slot.fileOfferActive || slot.clipboardSeqNum != req->seq) {
+  if (!slot.fileOfferActive || slot.fileSeqNum != req->seq) {
     LOG_WARN(
         "file clip: primary fetch for stale offer id=%d seq=%u", static_cast<int>(req->id), req->seq
     );
@@ -359,8 +359,8 @@ void ClipboardOrchestrator::onFileClipboardOffer(
   ServerClipboardSlot slot = m_host.clipboardSlot(id);
   const std::string senderName = m_host.clientName(sender);
   const bool senderWasOwner = slot.clipboardOwner == senderName;
-  if (senderWasOwner && seq < slot.clipboardSeqNum) {
-    LOG_DEBUG("file offer: ignored stale id=%d seq=%u (have %u)", static_cast<int>(id), seq, slot.clipboardSeqNum);
+  if (senderWasOwner && seq < slot.fileSeqNum) {
+    LOG_DEBUG("file offer: ignored stale id=%d seq=%u (have %u)", static_cast<int>(id), seq, slot.fileSeqNum);
     return;
   }
   if (!senderWasOwner) {
@@ -400,7 +400,7 @@ void ClipboardOrchestrator::onFileClipboardOffer(
     return;
   }
 
-  slot.clipboardSeqNum = seq;
+  slot.fileSeqNum = seq;
   slot.fileOfferSentTo = nullptr;
   slot.fileOfferSentSeq = 0;
   slot.fileOfferActive = true;
@@ -427,7 +427,8 @@ void ClipboardOrchestrator::adoptMeshOutboundRelayedFileOffer(
     return;
   }
   ServerClipboardSlot existing = m_host.clipboardSlot(id);
-  if (existing.fileOfferActive && existing.fileOfferMeshOutboundRelay && existing.clipboardSeqNum == seq) {
+  if (existing.fileOfferActive && existing.fileOfferMeshOutboundRelay &&
+      existing.fileOfferDescriptor == descriptor) {
     return;
   }
   const auto manifest = deskflow::fileclip::decodeDescriptor(descriptor);
@@ -450,7 +451,7 @@ void ClipboardOrchestrator::adoptMeshOutboundRelayedFileOffer(
 
   slot.clipboardOwner = owner;
   const uint32_t fileSeq = m_host.bumpFileClipboardSeq(id);
-  slot.clipboardSeqNum = fileSeq;
+  slot.fileSeqNum = fileSeq;
   Q_UNUSED(seq);
   slot.fileOfferActive = true;
   slot.fileOfferMeshOutboundRelay = true;
@@ -476,7 +477,7 @@ void ClipboardOrchestrator::onFileClipboardFetch(BaseClientProxy *client, Clipbo
   }
   ServerClipboardSlot slot = m_host.clipboardSlot(id);
   const std::string ownerName = m_host.primaryClientName();
-  if (!slot.fileOfferActive || slot.clipboardSeqNum != seq) {
+  if (!slot.fileOfferActive || slot.fileSeqNum != seq) {
     LOG_WARN(
         "file fetch: \"%s\" asked for stale offer id=%d seq=%u", m_host.clientName(client).c_str(), static_cast<int>(id),
         seq

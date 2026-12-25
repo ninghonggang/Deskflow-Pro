@@ -9,7 +9,7 @@ namespace deskflow::clipboard {
 
 bool shouldIgnoreFileOfferEchoGrab(
     BaseClientProxy *grabber, BaseClientProxy *primary, BaseClientProxy *fileOfferSentTo, bool fileOfferActive,
-    uint32_t fileOfferSentSeq, uint32_t clipboardSeqNum, uint32_t grabSeq, ClipboardOwnershipOrigin origin
+    uint32_t fileOfferSentSeq, uint32_t fileLaneSeq, uint32_t grabSeq, ClipboardOwnershipOrigin origin
 )
 {
   if (grabber == nullptr || primary == nullptr || grabber == primary) {
@@ -21,7 +21,7 @@ bool shouldIgnoreFileOfferEchoGrab(
   if (origin != ClipboardOwnershipOrigin::RemoteOfferInstall) {
     return false;
   }
-  return fileOfferSentSeq == clipboardSeqNum && grabSeq <= clipboardSeqNum;
+  return fileOfferSentSeq == fileLaneSeq && grabSeq <= fileLaneSeq;
 }
 
 } // namespace deskflow::clipboard

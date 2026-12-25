@@ -94,8 +94,13 @@ public:
 
 private:
   Clipboard m_dummyClipboard;
+  Clipboard m_dummyTextClipboard;
+  Clipboard m_dummyImageClipboard;
+  std::string m_dummyClipboardData;
+  std::string m_dummyClipboardOwner;
   std::string m_dummyString;
   uint32_t m_dummySeq = 0;
+  uint32_t m_dummyFileSeq = 0;
   bool m_dummyActive = false;
   bool m_dummyMeshRelay = false;
   deskflow::filedrag::Manifest m_dummyManifest;

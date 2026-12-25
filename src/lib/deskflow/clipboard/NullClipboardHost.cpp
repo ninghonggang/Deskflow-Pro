@@ -16,9 +16,12 @@ ServerClipboardSlot NullClipboardHost::clipboardSlot(ClipboardID /*id*/)
 {
   return ServerClipboardSlot{
       m_dummyClipboard,
-      m_dummyString,
-      m_dummyString,
+      m_dummyClipboardData,
+      m_dummyTextClipboard,
+      m_dummyImageClipboard,
+      m_dummyClipboardOwner,
       m_dummySeq,
+      m_dummyFileSeq,
       m_dummyActive,
       m_dummyMeshRelay,
       m_dummyString,

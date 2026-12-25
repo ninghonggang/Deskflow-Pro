@@ -33,7 +33,7 @@ struct ClipboardOwnership {
 //! Wire echo after COFR install: same peer grabs with stale seq while offer is still authoritative.
 bool shouldIgnoreFileOfferEchoGrab(
     BaseClientProxy *grabber, BaseClientProxy *primary, BaseClientProxy *fileOfferSentTo, bool fileOfferActive,
-    uint32_t fileOfferSentSeq, uint32_t clipboardSeqNum, uint32_t grabSeq, ClipboardOwnershipOrigin origin
+    uint32_t fileOfferSentSeq, uint32_t fileLaneSeq, uint32_t grabSeq, ClipboardOwnershipOrigin origin
 );
 
 } // namespace deskflow::clipboard

@@ -14,6 +14,7 @@ private Q_SLOTS:
   void dropInjectedPointerWhenMeshAndInjected();
   void relayPhysicalWhenMesh();
   void reclaimInjectedMotion();
+  void borderSwitchGrace();
 };
 
 void InputOwnershipServiceTests::dropInjectedPointerWhenMeshAndInjected()
@@ -35,6 +36,14 @@ void InputOwnershipServiceTests::reclaimInjectedMotion()
 {
   deskflow::input::InputOwnershipService service;
   QVERIFY(service.shouldReclaimPrimaryFromPointer(true, false, 1, 0, false, 0));
+}
+
+void InputOwnershipServiceTests::borderSwitchGrace()
+{
+  deskflow::input::InputOwnershipService service;
+  QVERIFY(service.shouldSuppressBorderSwitch(true, 100));
+  QVERIFY(!service.shouldSuppressBorderSwitch(true, 500));
+  QVERIFY(!service.shouldSuppressBorderSwitch(false, 100));
 }
 
 QTEST_MAIN(InputOwnershipServiceTests)

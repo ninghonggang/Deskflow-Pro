@@ -107,10 +107,7 @@ Server::Server(
               : bootstrapOptions
       ),
       m_switchPolicy(std::move(switchPolicy)),
-      m_inputOwnership(deskflow::input::InputOwnershipService::ReclaimPolicy{
-          .graceAfterSwitchMs = kReclaimPrimaryAfterSwitchMs,
-          .minPhysicalMotion = kReclaimPrimaryMinMotion,
-      })
+      m_inputOwnership(deskflow::input::InputOwnershipService::ReclaimPolicy{})
 {
   // must have a primary client and it must have a canonical name
   assert(m_primaryClient != nullptr);
@@ -1613,7 +1610,10 @@ void Server::syncClipboards()
       );
       m_syncedImageSeq[id] = slotEntity.m_imageSeqNum;
     }
-    m_clipboardOrchestrator.syncClipboardFileOffer(id);
+    if (slotEntity.m_fileOffer.m_active) {
+      m_clipboardOrchestrator.syncClipboardFileOffer(id);
+      m_syncedFileSeq[id] = slotEntity.m_fileSeqNum;
+    }
   }
 }
 
@@ -1794,8 +1794,9 @@ void Server::onKeyRepeat(
 
 bool Server::shouldSuppressMeshBorderSwitch() const
 {
-  return ipcMeshOutboundPeerConnectedForArbitration() && m_sinceLastComputerSwitch.isValid() &&
-         m_sinceLastComputerSwitch.elapsed() < kMeshBorderSwitchGraceMs;
+  const deskflow::input::InputOwnershipService::MeshMillis msSince =
+      m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
+  return m_inputOwnership.shouldSuppressBorderSwitch(ipcMeshOutboundPeerConnectedForArbitration(), msSince);
 }
 
 void Server::nudgeCursorOffJumpZone(BaseClientProxy *client, int32_t &x, int32_t &y) const
@@ -2374,6 +2375,8 @@ bool Server::addClient(BaseClientProxy *client)
     if (clipboard.m_clipboardOwner == name) {
       m_clipboardOrchestrator.primaryTransfer().resetFileOffer(id);
       clipboard.m_clipboardSeqNum = 0;
+      clipboard.m_fileSeqNum = 0;
+      m_syncedFileSeq[id] = 0;
     }
   }
 
