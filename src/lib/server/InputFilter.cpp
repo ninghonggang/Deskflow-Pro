@@ -486,9 +486,13 @@ void InputFilter::KeystrokeAction::perform(const Event &event)
 
   EventTypes type = m_press ? KeyStateKeyDown : KeyStateKeyUp;
 
-  m_events->addEvent(Event(PrimaryComputerFakeInputBegin, event.getTarget(), nullptr, Flags::DeliverImmediately));
+  m_events->addEvent(Event(
+      PrimaryComputerFakeInputBegin, event.getTarget(), static_cast<void *>(nullptr), Flags::DeliverImmediately
+  ));
   m_events->addEvent(Event(type, event.getTarget(), m_keyInfo, Flags::DeliverImmediately | Flags::DontFreeData));
-  m_events->addEvent(Event(PrimaryComputerFakeInputEnd, event.getTarget(), nullptr, Flags::DeliverImmediately));
+  m_events->addEvent(Event(
+      PrimaryComputerFakeInputEnd, event.getTarget(), static_cast<void *>(nullptr), Flags::DeliverImmediately
+  ));
 }
 
 const char *InputFilter::KeystrokeAction::formatName() const
