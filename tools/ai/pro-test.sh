@@ -22,6 +22,7 @@ CTEST_BIN="$(dirname "$CMAKE")/ctest"
 "$CMAKE" -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE="${CMAKE_BUILD_TYPE:-Release}" -G Ninja \
   -DCMAKE_MAKE_PROGRAM="$NINJA"
 CTEST=(
+  ClipboardImageTests
   ClipboardCapabilityTests
   ClipboardLazyFileScopeTests
   ClipboardModuleRegistryTests

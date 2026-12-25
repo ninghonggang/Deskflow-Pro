@@ -15,6 +15,20 @@
 
 using deskflow::ClipboardImage;
 
+namespace {
+
+QByteArray imageToPngBytes(const QImage &image)
+{
+  QByteArray png;
+  QBuffer buffer(&png);
+  buffer.open(QIODevice::WriteOnly);
+  if (!image.save(&buffer, "PNG"))
+    return {};
+  return png;
+}
+
+} // namespace
+
 void ClipboardImageTests::initTestCase()
 {
   m_arch.init();
@@ -109,6 +123,61 @@ void ClipboardImageTests::dibToImage_dibFromPng_keepsPixels()
 void ClipboardImageTests::imageToDib_notAnImage_returnsEmpty()
 {
   QVERIFY(ClipboardImage::imageToDib("not an image", "PNG").isEmpty());
+}
+
+void ClipboardImageTests::clipDibPayload_trimsTrailingPadding()
+{
+  QImage image(3, 2, QImage::Format_RGB32);
+  image.fill(Qt::magenta);
+  const QByteArray png = imageToPngBytes(image);
+  QVERIFY(!png.isEmpty());
+  const auto dib = ClipboardImage::imageToDib(png, "PNG");
+  QVERIFY(!dib.isEmpty());
+
+  QByteArray padded = dib;
+  padded.append(QByteArray(4096, '\xcd'));
+  const auto clipped = ClipboardImage::clipDibPayload(padded);
+
+  QCOMPARE(clipped.size(), dib.size());
+  QCOMPARE(ClipboardImage::clipDibPayload(dib), dib);
+}
+
+void ClipboardImageTests::dibToImage_topDownNegativeHeight()
+{
+  QImage image(2, 2, QImage::Format_RGB32);
+  image.setPixel(0, 0, qRgb(10, 20, 30));
+  image.setPixel(1, 1, qRgb(40, 50, 60));
+  const QByteArray png = imageToPngBytes(image);
+  QVERIFY(!png.isEmpty());
+  auto dib = ClipboardImage::imageToDib(png, "PNG");
+  QVERIFY(dib.size() >= 40);
+  const qint32 height = qFromLittleEndian<qint32>(dib.constData() + 8);
+  qToLittleEndian<qint32>(-height, reinterpret_cast<uchar *>(dib.data()) + 8);
+
+  const auto encoded = ClipboardImage::dibToImage(dib, "PNG");
+  QVERIFY(!encoded.isEmpty());
+  const QImage roundTrip = QImage::fromData(encoded, "PNG");
+  QCOMPARE(roundTrip.size(), image.size());
+}
+
+void ClipboardImageTests::dibToBmp_emptyOrTruncatedHeader_returnsEmpty()
+{
+  QVERIFY(ClipboardImage::dibToBmp({}).isEmpty());
+  QVERIFY(ClipboardImage::dibToBmp(QByteArray(8, 0)).isEmpty());
+}
+
+void ClipboardImageTests::dibToImage_oversizedGlobalBuffer_stillDecodes()
+{
+  QImage image(4, 4, QImage::Format_RGB32);
+  image.fill(Qt::cyan);
+  const QByteArray png = imageToPngBytes(image);
+  QVERIFY(!png.isEmpty());
+  QByteArray dib = ClipboardImage::imageToDib(png, "PNG");
+  dib.append(QByteArray(8192, '\x00'));
+
+  const auto encoded = ClipboardImage::dibToImage(dib, "PNG");
+  QVERIFY(!encoded.isEmpty());
+  QCOMPARE(QImage::fromData(encoded, "PNG").size(), image.size());
 }
 
 QTEST_MAIN(ClipboardImageTests)

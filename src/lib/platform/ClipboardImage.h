@@ -24,11 +24,13 @@ public:
   static QByteArray toPng(const QByteArray &encoded, const char *format);
   static bool writeAsPng(const QByteArray &encoded, const char *format, QIODevice *device);
   static const char *qtFormat(IClipboard::Format format);
+  /// Trims CF_DIB payloads that are larger than the header-described image (GlobalSize padding).
+  static QByteArray clipDibPayload(const QByteArray &dib);
+  static QByteArray dibToBmp(const QByteArray &dib);
 
 private:
   static QImage decode(const QByteArray &encoded, const char *format);
   static bool write(const QImage &image, const char *format, QIODevice *device);
-  static QByteArray dibToBmp(const QByteArray &dib);
   static QByteArray bmpToDib(const QByteArray &bmp);
 
   static constexpr int kBmpSignatureSize = 2;

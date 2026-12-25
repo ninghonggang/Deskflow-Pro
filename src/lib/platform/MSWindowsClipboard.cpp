@@ -395,8 +395,11 @@ bool MSWindowsClipboard::open(Time time) const
   static const int kMaxRetries = 20;
   static const int kRetryDelayMs = 25;
 
+  const HWND owner =
+      (m_window != nullptr && IsWindow(m_window)) ? m_window : nullptr;
+
   for (int i = 0; i < kMaxRetries; ++i) {
-    if (OpenClipboard(m_window)) {
+    if (OpenClipboard(owner)) {
       std::scoped_lock lock{m_mutex};
       m_time = time;
       return true;
@@ -408,7 +411,10 @@ bool MSWindowsClipboard::open(Time time) const
     }
   }
 
-  LOG_WARN("failed to open clipboard after %d attempts: %d", kMaxRetries, GetLastError());
+  LOG_WARN(
+      "failed to open clipboard after %d attempts (hwnd=%p pid=%lu): %lu", kMaxRetries, static_cast<void *>(owner),
+      static_cast<unsigned long>(GetCurrentProcessId()), static_cast<unsigned long>(GetLastError())
+  );
   return false;
 }
 
@@ -465,7 +471,18 @@ std::string MSWindowsClipboard::get(Format format) const
   const auto source = sourceToSend(format, std::bind_front(&MSWindowsClipboard::isAvailable, this));
   std::string data;
   if (source == Format::Bitmap) {
-    data = deskflow::ClipboardImage::dibToImage(QByteArray::fromStdString(read(Format::Bitmap)), "PNG").toStdString();
+    const QByteArray dibBytes = QByteArray::fromStdString(read(Format::Bitmap));
+    QByteArray png = deskflow::ClipboardImage::dibToImage(dibBytes, "PNG");
+    if (png.isEmpty() && isAvailable(Format::PNG)) {
+      png = QByteArray::fromStdString(read(Format::PNG));
+    }
+    if (png.isEmpty() && isAvailable(Format::JPEG)) {
+      png = deskflow::ClipboardImage::toPng(QByteArray::fromStdString(read(Format::JPEG)), "JPEG");
+    }
+    if (png.isEmpty() && !dibBytes.isEmpty()) {
+      LOG_WARN("clipboard bitmap: failed to encode %lld byte DIB for send", static_cast<long long>(dibBytes.size()));
+    }
+    data = png.toStdString();
   } else if (source) {
     data = read(*source);
   } else {

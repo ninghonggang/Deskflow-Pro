@@ -288,8 +288,16 @@ void MSWindowsComputer::enable()
   m_events->addHandler(EventTypes::Timer, m_fixTimer, [this](const auto &) { handleFixes(); });
 
   // install our clipboard snooper
-  if (!AddClipboardFormatListener(m_window)) {
-    LOG_WARN("failed to add the clipboard format listener: %d", GetLastError());
+  if (m_window == nullptr || !IsWindow(m_window)) {
+    LOG_WARN(
+        "clipboard format listener: invalid HWND %p (pid=%lu, err=%lu)", static_cast<void *>(m_window),
+        static_cast<unsigned long>(GetCurrentProcessId()), static_cast<unsigned long>(GetLastError())
+    );
+  } else if (!AddClipboardFormatListener(m_window)) {
+    LOG_WARN(
+        "failed to add the clipboard format listener on HWND %p (pid=%lu): %lu", static_cast<void *>(m_window),
+        static_cast<unsigned long>(GetCurrentProcessId()), static_cast<unsigned long>(GetLastError())
+    );
   }
 
   // track the active desk and (re)install the hooks
@@ -1103,12 +1111,13 @@ void MSWindowsComputer::destroyClass(ATOM windowClass) const
 
 HWND MSWindowsComputer::createWindow(ATOM windowClass, const wchar_t *name) const
 {
+  // Message-only HWND: valid target for OpenClipboard / AddClipboardFormatListener without a visible popup.
   HWND window = CreateWindowEx(
-      WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW, MAKEINTATOM(windowClass), name, WS_POPUP, 0, 0, 1, 1,
-      nullptr, nullptr, s_windowInstance, nullptr
+      WS_EX_NOACTIVATE, MAKEINTATOM(windowClass), name, 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, s_windowInstance,
+      nullptr
   );
   if (window == nullptr) {
-    LOG_ERR("failed to create window: %d", GetLastError());
+    LOG_ERR("failed to create message-only window: %lu", static_cast<unsigned long>(GetLastError()));
     throw DisplayOpenFailureException();
   }
   return window;

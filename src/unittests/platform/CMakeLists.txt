@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: (C) 2025 - 2026 Deskflow Developers
 # SPDX-License-Identifier: MIT
 
-if (WIN32 OR (UNIX AND NOT APPLE))
+if (WIN32 OR UNIX)
   create_test(
     NAME ClipboardImageTests
     DEPENDS platform

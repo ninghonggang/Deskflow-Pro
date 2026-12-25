@@ -9,6 +9,9 @@
 #include "platform/MSWindowsClipboardBitmapConverter.h"
 
 #include "base/Log.h"
+#include "platform/ClipboardImage.h"
+
+#include <QByteArray>
 
 #include <QtEndian>
 
@@ -98,20 +101,24 @@ std::string MSWindowsClipboardBitmapConverter::toIClipboard(HANDLE data) const
   if (src == nullptr) {
     return std::string();
   }
-  uint32_t srcSize = (uint32_t)GlobalSize(data);
+  const uint32_t srcSize = static_cast<uint32_t>(GlobalSize(data));
+  const QByteArray raw(static_cast<const char *>(src), static_cast<qsizetype>(srcSize));
+  const QByteArray clipped = deskflow::ClipboardImage::clipDibPayload(raw);
 
   // check image type
-  const BITMAPINFO *bitmap = static_cast<const BITMAPINFO *>(src);
+  const BITMAPINFO *bitmap = static_cast<const BITMAPINFO *>(clipped.isEmpty() ? src : clipped.constData());
   LOG(
       (CLOG_INFO "bitmap: %dx%d %d", bitmap->bmiHeader.biWidth, bitmap->bmiHeader.biHeight,
        (int)bitmap->bmiHeader.biBitCount)
   );
-  if (bitmap->bmiHeader.biPlanes == 1 && (bitmap->bmiHeader.biBitCount == 24 || bitmap->bmiHeader.biBitCount == 32) &&
+  if (!clipped.isEmpty() && bitmap->bmiHeader.biPlanes == 1 &&
+      (bitmap->bmiHeader.biBitCount == 24 || bitmap->bmiHeader.biBitCount == 32) &&
       bitmap->bmiHeader.biCompression == BI_RGB) {
-    // already in canonical form
-    std::string image(static_cast<char const *>(src), srcSize);
     GlobalUnlock(data);
-    return image;
+    return clipped.toStdString();
+  }
+  if (clipped.isEmpty() && raw.size() >= static_cast<qsizetype>(sizeof(BITMAPINFOHEADER))) {
+    LOG_WARN("clipboard bitmap: CF_DIB payload failed dib validation (%u bytes)", srcSize);
   }
 
   // create a destination DIB section

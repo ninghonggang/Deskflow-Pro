@@ -84,6 +84,8 @@ if(WIN32)
   )
 elseif(APPLE)
   set(PLATFORM_SOURCES
+    ClipboardImage.cpp
+    ClipboardImage.h
     ForegroundWindowSwitchProbe_Mac.mm
     IOSXKeyResource.cpp
     IOSXKeyResource.h
@@ -237,7 +239,7 @@ if(UNIX)
 
   if(APPLE)
     find_library(COCOA_LIBRARY Cocoa)
-    target_link_libraries(platform PUBLIC ${COCOA_LIBRARY} Qt6::Core)
+    target_link_libraries(platform PUBLIC ${COCOA_LIBRARY} Qt6::Core PRIVATE Qt6::Gui)
   else()
     if(${LIBXKBCOMMON_VERSION} VERSION_GREATER_EQUAL "1.10")
       target_compile_definitions(platform PRIVATE HAVE_XKB_KEYMAP_MOD_GET_MASK=1)

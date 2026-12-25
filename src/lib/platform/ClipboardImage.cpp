@@ -8,7 +8,11 @@
 
 #include "base/Log.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <cstring>
+#include <limits>
 
 #include <QBuffer>
 #include <QDataStream>
@@ -16,6 +20,120 @@
 #include <QImageReader>
 #include <QImageWriter>
 #include <QtEndian>
+
+namespace {
+
+constexpr quint32 kBiRgb = 0;
+constexpr quint32 kBiBitfields = 3;
+constexpr quint32 kBitmapCoreHeaderSize = 12;
+constexpr quint32 kBitmapInfoHeaderSize = 40;
+
+struct DibLayout
+{
+  bool ok = false;
+  qint32 width = 0;
+  qint32 height = 0;
+  quint16 bitCount = 0;
+  quint32 pixelOffset = 0;
+  quint32 payloadSize = 0;
+};
+
+bool readU16(const QByteArray &dib, qsizetype offset, quint16 &value)
+{
+  if (offset + 2 > dib.size())
+    return false;
+  value = qFromLittleEndian<quint16>(dib.constData() + offset);
+  return true;
+}
+
+bool readU32(const QByteArray &dib, qsizetype offset, quint32 &value)
+{
+  if (offset + 4 > dib.size())
+    return false;
+  value = qFromLittleEndian<quint32>(dib.constData() + offset);
+  return true;
+}
+
+bool readI32(const QByteArray &dib, qsizetype offset, qint32 &value)
+{
+  if (offset + 4 > dib.size())
+    return false;
+  value = qFromLittleEndian<qint32>(dib.constData() + offset);
+  return true;
+}
+
+DibLayout analyseDib(const QByteArray &dib)
+{
+  DibLayout layout;
+  if (dib.size() < static_cast<qint64>(sizeof(quint32)))
+    return layout;
+
+  quint32 headerSize;
+  if (!readU32(dib, 0, headerSize))
+    return layout;
+  if (headerSize < kBitmapCoreHeaderSize || headerSize > static_cast<quint32>(dib.size()))
+    return layout;
+
+  quint32 pixelOffset = headerSize;
+  quint16 planes = 0;
+  quint32 compression = kBiRgb;
+  quint32 sizeImage = 0;
+  quint32 colorUsed = 0;
+
+  if (headerSize == kBitmapCoreHeaderSize) {
+    quint16 width16;
+    quint16 height16;
+    if (!readU16(dib, 4, width16) || !readU16(dib, 6, height16) || !readU16(dib, 8, planes) ||
+        !readU16(dib, 10, layout.bitCount))
+      return layout;
+    layout.width = width16;
+    layout.height = static_cast<qint32>(height16);
+    if (layout.bitCount <= 8)
+      pixelOffset += (1u << layout.bitCount) * 3u;
+  } else if (headerSize >= kBitmapInfoHeaderSize) {
+    if (!readI32(dib, 4, layout.width) || !readI32(dib, 8, layout.height) || !readU16(dib, 12, planes) ||
+        !readU16(dib, 14, layout.bitCount) || !readU32(dib, 16, compression) || !readU32(dib, 20, sizeImage))
+      return layout;
+    readU32(dib, 32, colorUsed);
+    if (layout.bitCount <= 8) {
+      const quint32 colors = colorUsed != 0 ? colorUsed : (1u << layout.bitCount);
+      pixelOffset += colors * 4u;
+    } else if (compression == kBiBitfields && layout.bitCount >= 16 && headerSize == kBitmapInfoHeaderSize)
+      pixelOffset += 12u;
+  } else {
+    return layout;
+  }
+
+  if (planes != 1 || layout.width <= 0)
+    return layout;
+
+  const quint32 absHeight = static_cast<quint32>(std::abs(static_cast<qint64>(layout.height)));
+  if (absHeight == 0 || layout.bitCount == 0)
+    return layout;
+
+  const quint32 rowBytes = ((static_cast<quint32>(layout.width) * layout.bitCount + 31u) / 32u) * 4u;
+  quint32 imageBytes = sizeImage;
+  if (imageBytes == 0) {
+    if (rowBytes > std::numeric_limits<quint32>::max() / absHeight)
+      return layout;
+    imageBytes = rowBytes * absHeight;
+  }
+
+  if (pixelOffset > static_cast<quint32>(dib.size()))
+    return layout;
+
+  const quint32 computedEnd = pixelOffset + imageBytes;
+  const quint32 payloadSize = std::min(computedEnd, static_cast<quint32>(dib.size()));
+  if (payloadSize <= pixelOffset && imageBytes > 0)
+    return layout;
+
+  layout.pixelOffset = pixelOffset;
+  layout.payloadSize = payloadSize;
+  layout.ok = true;
+  return layout;
+}
+
+} // namespace
 
 namespace deskflow {
 
@@ -31,7 +149,16 @@ bool ClipboardImage::writeDibAsImage(const QByteArray &dib, const char *format, 
 {
   const auto bmpFile = dibToBmp(dib);
   if (bmpFile.isEmpty()) {
-    LOG_WARN("clipboard bitmap data is malformed");
+    const auto layout = analyseDib(dib);
+    if (dib.isEmpty())
+      LOG_WARN("clipboard bitmap data is empty");
+    else if (!layout.ok)
+      LOG_WARN("clipboard bitmap dib header is invalid (dibSize=%lld)", static_cast<long long>(dib.size()));
+    else
+      LOG_WARN(
+          "clipboard bitmap data is malformed (%dx%d %dbpp dibSize=%lld payload=%u)", layout.width, layout.height,
+          layout.bitCount, static_cast<long long>(dib.size()), layout.payloadSize
+      );
     return false;
   }
 
@@ -97,18 +224,25 @@ bool ClipboardImage::write(const QImage &image, const char *format, QIODevice *d
   return written;
 }
 
+QByteArray ClipboardImage::clipDibPayload(const QByteArray &dib)
+{
+  const auto layout = analyseDib(dib);
+  if (!layout.ok || layout.payloadSize == 0)
+    return {};
+  return dib.left(static_cast<qsizetype>(layout.payloadSize));
+}
+
 QByteArray ClipboardImage::dibToBmp(const QByteArray &dib)
 {
-  if (dib.size() < static_cast<qint64>(sizeof(quint32)))
+  const auto clipped = clipDibPayload(dib);
+  if (clipped.isEmpty())
     return {};
 
   quint32 headerSize;
-  std::memcpy(&headerSize, dib.constData(), sizeof(headerSize));
+  std::memcpy(&headerSize, clipped.constData(), sizeof(headerSize));
   headerSize = qFromLittleEndian(headerSize);
-  if (headerSize < kMinDibHeaderSize || headerSize > static_cast<quint32>(dib.size()))
-    return {};
 
-  const auto fileSize = static_cast<quint32>(kBmpFileHeaderSize + dib.size());
+  const auto fileSize = static_cast<quint32>(kBmpFileHeaderSize + clipped.size());
   const quint32 pixelOffset = kBmpFileHeaderSize + headerSize;
 
   QByteArray bmp;
@@ -118,7 +252,7 @@ QByteArray ClipboardImage::dibToBmp(const QByteArray &dib)
   ds << fileSize;
   ds << quint32(0);
   ds << pixelOffset;
-  ds.writeRawData(dib.constData(), static_cast<int>(dib.size()));
+  ds.writeRawData(clipped.constData(), clipped.size());
   return bmp;
 }
 
