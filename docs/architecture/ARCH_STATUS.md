@@ -94,12 +94,13 @@
 | 2026-12-24 | **文档重梳与代码基线复核（HEAD `1bf924c`）**：新增 §6 客观代码债清单；`ARCH_REVIEW_2026-12-24.md` §6 复核更新；同步 `PRO_TARGET_ARCHITECTURE.md` §3.4.1、`USER_GOALS.md` §7、`docs/design/README.md`。仅代码事实，不引用未确认使用症状。 |
 | 2026-12-25 | §6 收口：`pro-test.sh` 全绿；文件 lane `m_fileSeqNum`；`InputOwnershipService` 边界 grace；C-2..C-7 关闭 |
 | 2026-12-25 | C-8：`ServerClipboardLanes.h` 三路物理槽 + barrier 缓存；`ARCH_STATUS` §6 C-8 关闭（server 层） |
+| 2026-12-25 | P0 Win 截图剪贴板 DIB；P1 `InputOwnershipService` / `SwitchPolicy` 收口；`arch-lint` Server 策略字面量守门 |
 
 ---
 
 ## 6. 当前 as-built 的客观代码债（2026-12-24 收口后 · 基线 `1bf924c`）
 
-> 纯代码核验结论。**不代表任何已确认的用户使用症状**；`mesh D-01b: drop injected` 仍为 `MeshInputOwnership` / `InputOwnershipService` 的刻意防回流语义。
+> 纯代码核验结论。**不代表任何已确认的用户使用症状**；出站 mesh 的 **drop injected** 仍为 `MeshInputOwnership` / `InputOwnershipService` 的刻意防回流语义（日志前缀已改为 `mesh outbound:`，产品规则仍为 D-01b）。
 
 | # | 状态 | 说明 |
 |---|------|------|
@@ -107,7 +108,13 @@
 | C-2 | **已关闭** | `FilePromiseSyncFetchAdapter` 事件投递 + `EventData`；`ServerProxy1_9PasteBroker` 事件驱动拉取；`tools/ai/pro-test.sh` 含 `AsyncFilePromiseTests` 已绿 |
 | C-3 | **已关闭** | 文本/图片/文件各自 `m_*SeqNum` + `Server::m_synced*Seq`；文件 offer/fetch 以 `m_fileSeqNum` 与协议序号分离 |
 | C-4 | **已关闭** | eager grab/变更走 `applyEagerLanesFromClipboard`；`syncClipboards` 镜像与 push 读 text/image lane；`m_clipboard` 仅屏障 marshall/对端 get |
-| C-5 | **已关闭** | `arch-lint` 语义规则（`syncFetch`、per-lane 读取点、核心层 ini 字面量、`Server.cpp` Settings/静态 Registry） |
-| C-6 | **已关闭** | `ServerBootstrapOptions` + `SwitchPolicy` + `InputOwnershipService::ReclaimPolicy`（含 `borderSwitchGraceMs`）；`Server.cpp` 零 `Settings::value` |
-| C-7 | **已关闭** | `InputOwnershipService` + `InputOwnershipServiceTests`（`pro-test` 已绿） |
-| C-8 | **已关闭（server）** | `ServerClipboardLanes.h`：`m_barrier` / `m_text` / `m_image` / `m_file` 物理分槽；`Clipboard.h` 仍为屏障/OS 用全格式容器（与 server 槽位模型分离，见类注释） |
+| C-5 | **部分关闭** | `arch-lint` 已有 Phase-1 / lane / Settings 规则；**2026-12-25** 增补 `Server.cpp` 禁止 `primaryMotionAction` / `CornerSwitchCondition` / `mesh D-01b` 字面量 |
+| C-6 | **部分关闭** | `isSwitchOkay` 与边界阻塞日志经 `SwitchPolicy`；`ServerBootstrapOptions` 注入；`borderSwitchGraceMs` 在 `InputOwnershipService` |
+| C-7 | **部分关闭** | 指针主屏/次屏运动经 `m_inputOwnership.primaryMotion`；relay/reclaim 仍经 `meshRelay*` / `shouldReclaimPrimaryFromLocalInput` 薄封装 |
+| C-8 | **部分关闭（server）** | `ServerClipboardLanes.h` 物理分槽已落地；**裁决**：`Clipboard.h` **保留**为屏障/OS marshall 的全格式容器，**不**并入 lane 槽位（与 `ServerClipboardSlotEntity` 并存，非重复债） |
+
+### 6.1 运行时未决（仅记录，不臆断根因）
+
+| 项 | 观察 | 状态 |
+|---|---|---|
+| Win 周期 `client dead` / `layout not installed` | 双端日志约 10s 周期出现；与 P0 剪贴板/GUI 路径无直接代码耦合 | **未决**，待 Win 部署后 Agent 自取日志验收 |

@@ -231,6 +231,15 @@ if grep -qE 'static const .*SwitchConditionRegistry' src/lib/server/Server.cpp 2
   fail=1
 fi
 
+server_policy_hits=$(
+  grep -nE 'primaryMotionAction|CornerSwitchCondition|mesh D-01b' src/lib/server/Server.cpp 2>/dev/null || true
+)
+if [[ -n "$server_policy_hits" ]]; then
+  echo "[FAIL] Server.cpp must use InputOwnershipService/SwitchPolicy (no primaryMotionAction, CornerSwitchCondition, or mesh D-01b literals):"
+  echo "$server_policy_hits"
+  fail=1
+fi
+
 lane_seq_reads=$(
   grep -rn 'm_text\.m_seqNum\|m_image\.m_seqNum\|m_file\.m_seqNum' src/lib/server src/lib/deskflow/clipboard \
     --include='*.cpp' 2>/dev/null | grep -vE 'ServerClipboardLanes|ClipboardLaneSlotUpdate|ServerClipboardHost|ServerClipboardSlotStore|\.h:' || true

@@ -1709,7 +1709,7 @@ void Server::onKeyDown(
   }
   if (!meshRelayKeyToActive(localPhysical)) {
     LOG_INFO(
-        "mesh D-01b: drop injected key down id=%d button=0x%04x (active=%s)", id, button, getName(m_active).c_str()
+        "mesh outbound: drop injected key down id=%d button=0x%04x (active=%s)", id, button, getName(m_active).c_str()
     );
     if (button != 0) {
       m_meshSuppressedKeyButtons.insert(button);
@@ -1745,11 +1745,11 @@ void Server::onKeyUp(KeyID id, KeyModifierMask mask, KeyButton button, const cha
   LOG_VERBOSE("onKeyUp id=%d mask=0x%04x button=0x%04x", id, mask, button);
   assert(m_active != nullptr);
   if (button != 0 && m_meshSuppressedKeyButtons.erase(button) > 0) {
-    LOG_VERBOSE("mesh D-01b: suppressed matching key up button=0x%04x", button);
+    LOG_VERBOSE("mesh outbound: suppressed matching key up button=0x%04x", button);
     return;
   }
   if (!meshRelayKeyToActive(localPhysical)) {
-    LOG_INFO("mesh D-01b: drop injected key up id=%d (active=%s)", id, getName(m_active).c_str());
+    LOG_INFO("mesh outbound: drop injected key up id=%d (active=%s)", id, getName(m_active).c_str());
     return;
   }
 
@@ -1784,7 +1784,7 @@ void Server::onKeyRepeat(
     return;
   }
   if (!meshRelayKeyToActive(localPhysical)) {
-    LOG_VERBOSE("mesh D-01b: drop injected key repeat id=%d", id);
+    LOG_VERBOSE("mesh outbound: drop injected key repeat id=%d", id);
     return;
   }
 
@@ -1851,7 +1851,7 @@ void Server::meshTryReclaimInjectedInput(
   int32_t py = 0;
   m_primaryClient->getCursorPos(px, py);
   nudgeCursorOffJumpZone(m_primaryClient, px, py);
-  LOG_INFO("mesh D-01b: reclaiming primary from injected input at %d,%d", px, py);
+  LOG_INFO("mesh outbound: reclaiming primary from injected input at %d,%d", px, py);
   switchComputer(m_primaryClient, px, py, false);
 }
 
@@ -1869,7 +1869,7 @@ bool Server::meshConsumeSuppressedPointerUp(const ButtonID id, const bool localP
   if (m_meshSuppressedMouseButtons.erase(id) == 0) {
     return false;
   }
-  LOG_VERBOSE("mesh D-01b: suppressed matching mouse up id=%d", id);
+  LOG_VERBOSE("mesh outbound: suppressed matching mouse up id=%d", id);
   return true;
 }
 
@@ -1891,7 +1891,7 @@ void Server::onMouseDown(ButtonID id, bool localPhysical)
   assert(m_active != nullptr);
   if (!meshRelayPointerToActive(localPhysical)) {
     LOG_INFO(
-        "mesh D-01b: drop injected mouse down id=%d (active=%s)", id, getName(m_active).c_str()
+        "mesh outbound: drop injected mouse down id=%d (active=%s)", id, getName(m_active).c_str()
     );
     meshMarkSuppressedPointerDown(id);
     meshTryReclaimInjectedInput(localPhysical, true, 0, 0);
@@ -1923,7 +1923,7 @@ void Server::onMouseUp(ButtonID id, bool localPhysical)
     return;
   }
   if (!meshRelayPointerToActive(localPhysical)) {
-    LOG_INFO("mesh D-01b: drop injected mouse up id=%d (active=%s)", id, getName(m_active).c_str());
+    LOG_INFO("mesh outbound: drop injected mouse up id=%d (active=%s)", id, getName(m_active).c_str());
     return;
   }
 
@@ -1953,7 +1953,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
         int32_t py = y;
         nudgeCursorOffJumpZone(m_primaryClient, px, py);
         const char *reason = localPhysical ? "local" : "injected";
-        LOG_INFO("mesh D-01b: reclaiming primary from %s mouse motion at %d,%d", reason, px, py);
+        LOG_INFO("mesh outbound: reclaiming primary from %s mouse motion at %d,%d", reason, px, py);
         switchComputer(m_primaryClient, px, py, false);
       }
     }
@@ -1968,7 +1968,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
     m_yDelta = y - m_y;
     m_x = x;
     m_y = y;
-    LOG_VERBOSE("mesh D-01b: injected motion on primary — update position only at %d,%d (no border switch)", x, y);
+    LOG_VERBOSE("mesh outbound: injected motion on primary — update position only at %d,%d (no border switch)", x, y);
     noSwitch(x, y);
     return false;
   case PrimaryMotionAction::LocalBorderSwitch:
@@ -2134,7 +2134,7 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical)
         nudgeCursorOffJumpZone(m_primaryClient, px, py);
         const char *reason = localPhysical ? "local" : "injected";
         LOG_INFO(
-            "mesh D-01b: reclaiming primary from %s secondary motion (%+d,%+d) at %d,%d", reason, dx, dy, px, py
+            "mesh outbound: reclaiming primary from %s secondary motion (%+d,%+d) at %d,%d", reason, dx, dy, px, py
         );
         switchComputer(m_primaryClient, px, py, false);
         return;
@@ -2323,7 +2323,7 @@ void Server::onMouseWheel(int32_t xDelta, int32_t yDelta, const bool localPhysic
   m_sinceMouseActivity.start();
   assert(m_active != nullptr);
   if (!meshRelayPointerToActive(localPhysical)) {
-    LOG_VERBOSE("mesh D-01b: drop injected mouse wheel %+d,%+d (active=%s)", xDelta, yDelta, getName(m_active).c_str());
+    LOG_VERBOSE("mesh outbound: drop injected mouse wheel %+d,%+d (active=%s)", xDelta, yDelta, getName(m_active).c_str());
     meshTryReclaimInjectedInput(localPhysical, false, 0, 0);
     return;
   }
