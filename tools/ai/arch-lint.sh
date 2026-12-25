@@ -200,8 +200,12 @@ if grep -qE 'for \(;;\)|sleep_for' src/lib/client/ServerProxy1_9.cpp 2>/dev/null
   fail=1
 fi
 
-if ! grep -q 'm_textSeqNum' src/lib/deskflow/clipboard/ServerClipboardSlotStore.h 2>/dev/null; then
-  echo "[FAIL] ServerClipboardSlotStore must declare per-lane sequence fields (text/image/file)"
+if ! grep -q 'ServerTextClipboardLane' src/lib/deskflow/clipboard/ServerClipboardLanes.h 2>/dev/null; then
+  echo "[FAIL] ServerClipboardLanes.h must declare physical text/image/file lane types"
+  fail=1
+fi
+if ! grep -q 'm_barrier' src/lib/deskflow/clipboard/ServerClipboardLanes.h 2>/dev/null; then
+  echo "[FAIL] ServerClipboardSlotEntity must separate barrier cache from eager/file lanes"
   fail=1
 fi
 
@@ -228,8 +232,8 @@ if grep -qE 'static const .*SwitchConditionRegistry' src/lib/server/Server.cpp 2
 fi
 
 lane_seq_reads=$(
-  grep -rn 'm_textSeqNum\|m_imageSeqNum\|m_fileSeqNum' src/lib/server src/lib/deskflow/clipboard \
-    --include='*.cpp' 2>/dev/null | grep -vE 'ServerClipboardSlotStore|ClipboardLaneSlotUpdate|ServerClipboardHost|\.h:' || true
+  grep -rn 'm_text\.m_seqNum\|m_image\.m_seqNum\|m_file\.m_seqNum' src/lib/server src/lib/deskflow/clipboard \
+    --include='*.cpp' 2>/dev/null | grep -vE 'ServerClipboardLanes|ClipboardLaneSlotUpdate|ServerClipboardHost|ServerClipboardSlotStore|\.h:' || true
 )
 if [[ -z "$lane_seq_reads" ]]; then
   echo "[FAIL] per-lane seq must be read in production sync paths (not only declared/bumped)"

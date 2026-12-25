@@ -92,7 +92,8 @@
 | 2026-12-24 | **Phase 1 剪贴板整改收口（代码）**：三路 eager lane、`fetchAsync`、`ClipboardOwnership`、`IClipboardHost` 角色拆分、`ClipboardPrimaryTransfer`、`IClipboardFilePort::promiseActive`；双机部署 SHA `52fd22be`；`pro-test` 纳入 `ClipboardOwnershipTests` / `ClipboardThreeWayIsolationTests`。G5 真机粘贴验收与三路人为故障注入 **未签收**；`CapabilityRegistry`/`TransferPolicy` 仍 to-be。 |
 | 2026-12-24 | `383a06c`：per-lane 槽位字段（`m_textClipboard`/`m_imageClipboard`/`m_textSeqNum`/`m_imageSeqNum`/`m_fileSeqNum`）+ `ClipboardLaneSlotUpdate` + `FilePromiseSyncFetchAdapter` detached 线程；`c0be92b`：O-25 单进程双角色评估；`e4a3536`：ROAM refresh 时跳过 outbound 重启；`1bf924c`：按 ini 文件名限定 D-01 `enableClipboard` 覆盖、outbound 打开剪贴板、`Server::syncClipboards` 增加 primary OS 镜像。 |
 | 2026-12-24 | **文档重梳与代码基线复核（HEAD `1bf924c`）**：新增 §6 客观代码债清单；`ARCH_REVIEW_2026-12-24.md` §6 复核更新；同步 `PRO_TARGET_ARCHITECTURE.md` §3.4.1、`USER_GOALS.md` §7、`docs/design/README.md`。仅代码事实，不引用未确认使用症状。 |
-| 2026-12-25 | §6 收口：`pro-test.sh` 全绿；文件 lane `m_fileSeqNum`；`InputOwnershipService` 边界 grace；C-2..C-7 关闭，C-8 标 partial（`Clipboard.h` 遗留） |
+| 2026-12-25 | §6 收口：`pro-test.sh` 全绿；文件 lane `m_fileSeqNum`；`InputOwnershipService` 边界 grace；C-2..C-7 关闭 |
+| 2026-12-25 | C-8：`ServerClipboardLanes.h` 三路物理槽 + barrier 缓存；`ARCH_STATUS` §6 C-8 关闭（server 层） |
 
 ---
 
@@ -109,4 +110,4 @@
 | C-5 | **已关闭** | `arch-lint` 语义规则（`syncFetch`、per-lane 读取点、核心层 ini 字面量、`Server.cpp` Settings/静态 Registry） |
 | C-6 | **已关闭** | `ServerBootstrapOptions` + `SwitchPolicy` + `InputOwnershipService::ReclaimPolicy`（含 `borderSwitchGraceMs`）；`Server.cpp` 零 `Settings::value` |
 | C-7 | **已关闭** | `InputOwnershipService` + `InputOwnershipServiceTests`（`pro-test` 已绿） |
-| C-8 | **部分** | `ServerClipboardSlotEntity` 已分 text/image/file 槽位与 `ServerClipboardSlot` lane 视图；`Clipboard.h` 全格式单槽仍为屏障层遗留（§3.4.1 长期收敛） |
+| C-8 | **已关闭（server）** | `ServerClipboardLanes.h`：`m_barrier` / `m_text` / `m_image` / `m_file` 物理分槽；`Clipboard.h` 仍为屏障/OS 用全格式容器（与 server 槽位模型分离，见类注释） |

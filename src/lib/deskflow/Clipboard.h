@@ -14,6 +14,9 @@
 //! Memory buffer clipboard
 /*!
 This class implements a clipboard that stores data in memory.
+
+Server-side authoritative sync state is split per lane in `deskflow::clipboard::ServerClipboardSlotEntity`
+(`ServerClipboardLanes.h`); use `Clipboard` here for barrier wire marshall, OS bridge, and lane views.
 */
 class Clipboard : public IClipboard
 {

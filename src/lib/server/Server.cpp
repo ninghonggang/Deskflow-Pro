@@ -128,13 +128,13 @@ Server::Server(
   for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
     auto &clipboard = m_clipboardSlots.slot(id);
     clipboard.m_clipboardOwner = primaryName;
-    clipboard.m_clipboardSeqNum = m_seqNum;
-    if (clipboard.m_clipboard.open(0)) {
-      clipboard.m_clipboard.empty();
-      clipboard.m_clipboard.close();
+    clipboard.m_barrier.m_seqNum = m_seqNum;
+    if (clipboard.m_barrier.m_clipboard.open(0)) {
+      clipboard.m_barrier.m_clipboard.empty();
+      clipboard.m_barrier.m_clipboard.close();
     }
-    clipboard.m_clipboardData = clipboard.m_clipboard.marshall();
-    deskflow::clipboard::applyEagerLanesFromClipboard(clipboard, clipboard.m_clipboard);
+    clipboard.m_barrier.m_marshalledData = clipboard.m_barrier.m_clipboard.marshall();
+    deskflow::clipboard::applyEagerLanesFromClipboard(clipboard, clipboard.m_barrier.m_clipboard);
   }
 
   // install event handlers
@@ -1573,7 +1573,7 @@ void Server::syncClipboards()
     for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
       const auto &clipboard = m_clipboardSlots.slot(id);
       if (clipboard.m_clipboardOwner == getName(m_primaryClient)) {
-        onClipboardChanged(m_primaryClient, id, clipboard.m_clipboardSeqNum);
+        onClipboardChanged(m_primaryClient, id, clipboard.m_barrier.m_seqNum);
       }
     }
   }
@@ -1590,29 +1590,29 @@ void Server::syncClipboards()
     // so paste (Cmd+V) uses remote copy (Win→Mac) instead of stale local data.
     if (m_active == m_primaryClient && slotEntity.m_clipboardOwner != primaryName &&
         !slotEntity.m_clipboardOwner.empty()) {
-      if (!slotEntity.m_textClipboardData.empty() && slotEntity.m_textClipboard.open(0)) {
-        m_primaryClient->setClipboard(id, &slotEntity.m_textClipboard);
-        slotEntity.m_textClipboard.close();
-      } else if (!slotEntity.m_imageClipboardData.empty() && slotEntity.m_imageClipboard.open(0)) {
-        m_primaryClient->setClipboard(id, &slotEntity.m_imageClipboard);
-        slotEntity.m_imageClipboard.close();
+      if (!slotEntity.m_text.m_marshalledData.empty() && slotEntity.m_text.m_clipboard.open(0)) {
+        m_primaryClient->setClipboard(id, &slotEntity.m_text.m_clipboard);
+        slotEntity.m_text.m_clipboard.close();
+      } else if (!slotEntity.m_image.m_marshalledData.empty() && slotEntity.m_image.m_clipboard.open(0)) {
+        m_primaryClient->setClipboard(id, &slotEntity.m_image.m_clipboard);
+        slotEntity.m_image.m_clipboard.close();
       }
     }
-    if (slotEntity.m_textSeqNum != m_syncedTextSeq[id]) {
+    if (slotEntity.m_text.m_seqNum != m_syncedTextSeq[id]) {
       deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(
-          m_active, id, slotEntity.m_textClipboard, maxKb
+          m_active, id, slotEntity.m_text.m_clipboard, maxKb
       );
-      m_syncedTextSeq[id] = slotEntity.m_textSeqNum;
+      m_syncedTextSeq[id] = slotEntity.m_text.m_seqNum;
     }
-    if (slotEntity.m_imageSeqNum != m_syncedImageSeq[id]) {
+    if (slotEntity.m_image.m_seqNum != m_syncedImageSeq[id]) {
       deskflow::clipboard::defaultClipboardImageSync().pushToActive(
-          m_active, id, slotEntity.m_imageClipboard, maxKb
+          m_active, id, slotEntity.m_image.m_clipboard, maxKb
       );
-      m_syncedImageSeq[id] = slotEntity.m_imageSeqNum;
+      m_syncedImageSeq[id] = slotEntity.m_image.m_seqNum;
     }
-    if (slotEntity.m_fileOffer.m_active) {
+    if (slotEntity.m_file.m_offer.m_active) {
       m_clipboardOrchestrator.syncClipboardFileOffer(id);
-      m_syncedFileSeq[id] = slotEntity.m_fileSeqNum;
+      m_syncedFileSeq[id] = slotEntity.m_file.m_seqNum;
     }
   }
 }
@@ -2374,8 +2374,8 @@ bool Server::addClient(BaseClientProxy *client)
     auto &clipboard = m_clipboardSlots.slot(id);
     if (clipboard.m_clipboardOwner == name) {
       m_clipboardOrchestrator.primaryTransfer().resetFileOffer(id);
-      clipboard.m_clipboardSeqNum = 0;
-      clipboard.m_fileSeqNum = 0;
+      clipboard.m_barrier.m_seqNum = 0;
+      clipboard.m_file.m_seqNum = 0;
       m_syncedFileSeq[id] = 0;
     }
   }

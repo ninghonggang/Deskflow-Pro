@@ -20,44 +20,44 @@ void applyEagerLanesFromClipboard(ServerClipboardSlotEntity &entity, const Clipb
   const std::string fullMarshalled = source.marshall();
   if (hasText && marshalledPayloadHasTextLane(fullMarshalled)) {
     const std::string marshalled = textLane.marshall();
-    if (marshalled != entity.m_textClipboardData) {
-      entity.m_textClipboardData = marshalled;
-      Clipboard::copy(&entity.m_textClipboard, &textLane);
-      ++entity.m_textSeqNum;
+    if (marshalled != entity.m_text.m_marshalledData) {
+      entity.m_text.m_marshalledData = marshalled;
+      Clipboard::copy(&entity.m_text.m_clipboard, &textLane);
+      ++entity.m_text.m_seqNum;
     }
-  } else if (!entity.m_textClipboardData.empty() || entity.m_textSeqNum != 0) {
+  } else if (!entity.m_text.m_marshalledData.empty() || entity.m_text.m_seqNum != 0) {
     clearTextLane(entity);
   }
   if (hasImage && marshalledPayloadHasImageLane(fullMarshalled)) {
     const std::string marshalled = imageLane.marshall();
-    if (marshalled != entity.m_imageClipboardData) {
-      entity.m_imageClipboardData = marshalled;
-      Clipboard::copy(&entity.m_imageClipboard, &imageLane);
-      ++entity.m_imageSeqNum;
+    if (marshalled != entity.m_image.m_marshalledData) {
+      entity.m_image.m_marshalledData = marshalled;
+      Clipboard::copy(&entity.m_image.m_clipboard, &imageLane);
+      ++entity.m_image.m_seqNum;
     }
-  } else if (!entity.m_imageClipboardData.empty() || entity.m_imageSeqNum != 0) {
+  } else if (!entity.m_image.m_marshalledData.empty() || entity.m_image.m_seqNum != 0) {
     clearImageLane(entity);
   }
 }
 
 void clearTextLane(ServerClipboardSlotEntity &entity)
 {
-  entity.m_textClipboardData.clear();
-  if (entity.m_textClipboard.open(0)) {
-    entity.m_textClipboard.empty();
-    entity.m_textClipboard.close();
+  entity.m_text.m_marshalledData.clear();
+  if (entity.m_text.m_clipboard.open(0)) {
+    entity.m_text.m_clipboard.empty();
+    entity.m_text.m_clipboard.close();
   }
-  entity.m_textSeqNum = 0;
+  entity.m_text.m_seqNum = 0;
 }
 
 void clearImageLane(ServerClipboardSlotEntity &entity)
 {
-  entity.m_imageClipboardData.clear();
-  if (entity.m_imageClipboard.open(0)) {
-    entity.m_imageClipboard.empty();
-    entity.m_imageClipboard.close();
+  entity.m_image.m_marshalledData.clear();
+  if (entity.m_image.m_clipboard.open(0)) {
+    entity.m_image.m_clipboard.empty();
+    entity.m_image.m_clipboard.close();
   }
-  entity.m_imageSeqNum = 0;
+  entity.m_image.m_seqNum = 0;
 }
 
 void clearEagerLanes(ServerClipboardSlotEntity &entity)
@@ -68,7 +68,7 @@ void clearEagerLanes(ServerClipboardSlotEntity &entity)
 
 uint32_t bumpFileClipboardSeq(ServerClipboardSlotEntity &entity)
 {
-  return ++entity.m_fileSeqNum;
+  return ++entity.m_file.m_seqNum;
 }
 
 } // namespace deskflow::clipboard
