@@ -102,8 +102,8 @@ std::string MSWindowsClipboardBitmapConverter::toIClipboard(HANDLE data) const
     return std::string();
   }
   const uint32_t srcSize = static_cast<uint32_t>(GlobalSize(data));
-  const QByteArray raw(static_cast<const char *>(src), static_cast<qsizetype>(srcSize));
-  const QByteArray clipped = deskflow::ClipboardImage::clipDibPayload(raw);
+  const QByteArray dibBytes(static_cast<const char *>(src), static_cast<qsizetype>(srcSize));
+  const QByteArray clipped = deskflow::ClipboardImage::clipDibPayload(dibBytes);
 
   // check image type
   const BITMAPINFO *bitmap = static_cast<const BITMAPINFO *>(clipped.isEmpty() ? src : clipped.constData());
@@ -117,7 +117,7 @@ std::string MSWindowsClipboardBitmapConverter::toIClipboard(HANDLE data) const
     GlobalUnlock(data);
     return clipped.toStdString();
   }
-  if (clipped.isEmpty() && raw.size() >= static_cast<qsizetype>(sizeof(BITMAPINFOHEADER))) {
+  if (clipped.isEmpty() && dibBytes.size() >= static_cast<qsizetype>(sizeof(BITMAPINFOHEADER))) {
     LOG_WARN("clipboard bitmap: CF_DIB payload failed dib validation (%u bytes)", srcSize);
   }
 
