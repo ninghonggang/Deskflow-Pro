@@ -1937,14 +1937,13 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
   m_sinceMouseActivity.start();
 
   using deskflow::mesh::input::PrimaryMotionAction;
-  using deskflow::mesh::input::primaryMotionAction;
 
   const bool mesh = ipcMeshOutboundPeerConnectedForArbitration();
   const bool activeIsPrimary = m_active == m_primaryClient;
 
   // mouse move on primary (server's) computer
   if (!activeIsPrimary) {
-    const PrimaryMotionAction action = primaryMotionAction(mesh, false, localPhysical);
+    const PrimaryMotionAction action = m_inputOwnership.primaryMotion(mesh, false, localPhysical);
     if (action == PrimaryMotionAction::ReclaimPrimaryFromInjected ||
         action == PrimaryMotionAction::ReclaimPrimaryFromPhysical) {
       const int32_t mdx = std::abs(x - m_x);
@@ -1961,7 +1960,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
     return true;
   }
 
-  switch (primaryMotionAction(mesh, true, localPhysical)) {
+  switch (m_inputOwnership.primaryMotion(mesh, true, localPhysical)) {
   case PrimaryMotionAction::UpdateInjectedPositionOnly:
     m_xDelta2 = m_xDelta;
     m_yDelta2 = m_yDelta;
@@ -2121,9 +2120,8 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical)
 
   if (m_active != m_primaryClient && m_primaryClient != nullptr) {
     using deskflow::mesh::input::PrimaryMotionAction;
-    using deskflow::mesh::input::primaryMotionAction;
     const bool mesh = ipcMeshOutboundPeerConnectedForArbitration();
-    const PrimaryMotionAction action = primaryMotionAction(mesh, false, localPhysical);
+    const PrimaryMotionAction action = m_inputOwnership.primaryMotion(mesh, false, localPhysical);
     if (action == PrimaryMotionAction::ReclaimPrimaryFromInjected ||
         action == PrimaryMotionAction::ReclaimPrimaryFromPhysical) {
       if (shouldReclaimPrimaryFromLocalInput(dx, dy, false, localPhysical)) {
