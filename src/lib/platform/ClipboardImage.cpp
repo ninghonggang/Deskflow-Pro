@@ -145,6 +145,59 @@ QByteArray ClipboardImage::dibToImage(const QByteArray &dib, const char *format)
   return writeDibAsImage(dib, format, &buf) ? encoded : QByteArray{};
 }
 
+namespace {
+QImage cropTrailingFullyBlackRows(const QImage &image)
+{
+  if (image.isNull() || image.height() <= 1) {
+    return image;
+  }
+  const QImage rgb = (image.format() == QImage::Format_RGB32 || image.format() == QImage::Format_ARGB32)
+                         ? image
+                         : image.convertToFormat(QImage::Format_RGB32);
+  int bottom = rgb.height();
+  while (bottom > 1) {
+    const int y = bottom - 1;
+    const auto *line = rgb.constScanLine(y);
+    bool allBlack = true;
+    for (int x = 0; x < rgb.width(); ++x) {
+      const auto *pixel = line + x * 4;
+      if (pixel[0] | pixel[1] | pixel[2]) {
+        allBlack = false;
+        break;
+      }
+    }
+    if (!allBlack) {
+      break;
+    }
+    --bottom;
+  }
+  if (bottom == rgb.height()) {
+    return image;
+  }
+  LOG_INFO(
+      "clipboard bitmap: cropped %d trailing black row(s) from %dx%d", rgb.height() - bottom, rgb.width(), rgb.height()
+  );
+  return rgb.copy(0, 0, rgb.width(), bottom);
+}
+} // namespace
+
+QByteArray ClipboardImage::dibToPngForSync(const QByteArray &dib)
+{
+  const auto bmpFile = dibToBmp(dib);
+  if (bmpFile.isEmpty()) {
+    return dibToImage(dib, "PNG");
+  }
+  auto image = decode(bmpFile, "BMP");
+  if (image.isNull()) {
+    return {};
+  }
+  image = cropTrailingFullyBlackRows(image);
+  QByteArray png;
+  QBuffer buf(&png);
+  buf.open(QIODevice::WriteOnly);
+  return write(image, "PNG", &buf) ? png : QByteArray{};
+}
+
 bool ClipboardImage::writeDibAsImage(const QByteArray &dib, const char *format, QIODevice *device)
 {
   const auto bmpFile = dibToBmp(dib);

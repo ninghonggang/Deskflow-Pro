@@ -472,7 +472,7 @@ std::string MSWindowsClipboard::get(Format format) const
   std::string data;
   if (source == Format::Bitmap) {
     const QByteArray dibBytes = QByteArray::fromStdString(read(Format::Bitmap));
-    QByteArray png = deskflow::ClipboardImage::dibToImage(dibBytes, "PNG");
+    QByteArray png = deskflow::ClipboardImage::dibToPngForSync(dibBytes);
     if (png.isEmpty() && isAvailable(Format::PNG)) {
       png = QByteArray::fromStdString(read(Format::PNG));
     }

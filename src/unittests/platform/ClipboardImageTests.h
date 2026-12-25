@@ -24,6 +24,7 @@ private Q_SLOTS:
   void toPng_jpeg_returnsPngWithImageSize();
   void imageToDib_notAnImage_returnsEmpty();
   void clipDibPayload_trimsTrailingPadding();
+  void dibToPngForSync_cropsTrailingBlackRows();
   void clipDibPayload_doesNotExpandHeightFromPadding();
   void dibToImage_topDownNegativeHeight();
   void dibToBmp_emptyOrTruncatedHeader_returnsEmpty();
