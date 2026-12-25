@@ -989,7 +989,8 @@ void OSXComputer::checkClipboards()
     return;
   }
   LOG_DEBUG("clipboard changed");
-  sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
+  const auto grabSeq = static_cast<uint32_t>(changeCount);
+  sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard, grabSeq);
 }
 
 void OSXComputer::openScreensaver(bool notify)
@@ -1041,11 +1042,11 @@ void OSXComputer::sendEvent(EventTypes type, void *data) const
   m_events->addEvent(Event(type, getEventTarget(), data));
 }
 
-void OSXComputer::sendClipboardEvent(EventTypes type, ClipboardID id) const
+void OSXComputer::sendClipboardEvent(EventTypes type, ClipboardID id, uint32_t seqNum) const
 {
   ClipboardInfo *info = (ClipboardInfo *)malloc(sizeof(ClipboardInfo));
   info->m_id = id;
-  info->m_sequenceNumber = m_sequenceNumber;
+  info->m_sequenceNumber = seqNum;
   sendEvent(type, info);
 }
 

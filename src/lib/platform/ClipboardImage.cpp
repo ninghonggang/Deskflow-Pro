@@ -229,7 +229,38 @@ QByteArray ClipboardImage::clipDibPayload(const QByteArray &dib)
   const auto layout = analyseDib(dib);
   if (!layout.ok || layout.payloadSize == 0)
     return {};
-  return dib.left(static_cast<qsizetype>(layout.payloadSize));
+
+  QByteArray out = dib.left(static_cast<qsizetype>(layout.payloadSize));
+  if (out.size() < static_cast<qsizetype>(kBitmapInfoHeaderSize))
+    return out;
+
+  quint32 headerSize = 0;
+  readU32(out, 0, headerSize);
+  if (headerSize < kBitmapInfoHeaderSize)
+    return out;
+
+  qint32 width = 0;
+  qint32 height = 0;
+  quint16 bitCount = 0;
+  if (!readI32(out, 4, width) || !readI32(out, 8, height) || !readU16(out, 14, bitCount))
+    return out;
+  if (width <= 0 || bitCount == 0)
+    return out;
+
+  const quint32 absHeight = static_cast<quint32>(std::abs(static_cast<qint64>(height)));
+  const quint32 rowBytes = ((static_cast<quint32>(width) * bitCount + 31u) / 32u) * 4u;
+  const quint32 pixelOffset = headerSize <= static_cast<quint32>(out.size()) ? headerSize : 0;
+  const quint32 available = static_cast<quint32>(out.size()) - pixelOffset;
+  if (rowBytes == 0 || available < rowBytes)
+    return out;
+
+  const quint32 actualHeight = available / rowBytes;
+  if (actualHeight != 0 && actualHeight != absHeight) {
+    const qint32 signedHeight = height < 0 ? -static_cast<qint32>(actualHeight) : static_cast<qint32>(actualHeight);
+    qToLittleEndian<qint32>(signedHeight, reinterpret_cast<quint8 *>(out.data()) + 8);
+    qToLittleEndian<quint32>(available, reinterpret_cast<quint8 *>(out.data()) + 20);
+  }
+  return out;
 }
 
 QByteArray ClipboardImage::dibToBmp(const QByteArray &dib)

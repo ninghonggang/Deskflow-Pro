@@ -1135,7 +1135,7 @@ void MSWindowsComputer::sendEvent(EventTypes type, void *data)
   m_events->addEvent(Event(type, getEventTarget(), data));
 }
 
-void MSWindowsComputer::sendClipboardEvent(EventTypes type, ClipboardID id)
+void MSWindowsComputer::sendClipboardEvent(EventTypes type, ClipboardID id, uint32_t seqNum)
 {
   ClipboardInfo *info = (ClipboardInfo *)malloc(sizeof(ClipboardInfo));
   if (info == nullptr) {
@@ -1143,7 +1143,7 @@ void MSWindowsComputer::sendClipboardEvent(EventTypes type, ClipboardID id)
     return;
   }
   info->m_id = id;
-  info->m_sequenceNumber = m_sequenceNumber;
+  info->m_sequenceNumber = seqNum;
   sendEvent(type, info);
 }
 
@@ -1849,7 +1849,9 @@ void MSWindowsComputer::onClipboardRead()
       m_snapshotSequenceNumber = m_readingSequenceNumber;
       m_clipboardFilePaths = std::move(m_readingPaths);
       m_readingPaths.clear();
-      sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
+      const uint32_t grabSeq =
+          m_snapshotSequenceNumber != 0 ? static_cast<uint32_t>(m_snapshotSequenceNumber) : m_sequenceNumber;
+      sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard, grabSeq);
     }
   }
 }

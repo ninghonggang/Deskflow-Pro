@@ -125,7 +125,7 @@ private:
 
   // convenience function to send events
   void sendEvent(EventTypes type, void * = nullptr) const;
-  void sendClipboardEvent(EventTypes type, ClipboardID id) const;
+  void sendClipboardEvent(EventTypes type, ClipboardID id, uint32_t seqNum) const;
 
   // message handlers
   bool onMouseMove(CGEventRef event);
