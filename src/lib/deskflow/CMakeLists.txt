@@ -147,6 +147,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   ipc/MeshOutboundIpc.h
   ipc/MeshOutboundFileRelay.cpp
   ipc/MeshOutboundFileRelay.h
+  ipc/MeshOutboundClipboardRelay.cpp
+  ipc/MeshOutboundClipboardRelay.h
   ipc/MeshOutboundIpcServer.cpp
   ipc/MeshOutboundIpcServer.h
   connection/IPeerHandshake.h

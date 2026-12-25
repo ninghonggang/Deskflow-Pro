@@ -23,6 +23,7 @@
 #include "deskflow/mesh/MeshInfrastructureBootstrap.h"
 #include "deskflow/mesh/MeshScreenCatalogHandshake.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/ipc/MeshOutboundClipboardRelay.h"
 #include "deskflow/ipc/MeshOutboundIpc.h"
 #include "net/NetworkAddress.h"
 #include "net/SocketException.h"
@@ -288,6 +289,11 @@ void ClientApp::handleClientConnected()
   ipcSetMeshOutboundInputSwitchSink([this](const QString &targetScreen) {
     if (m_client != nullptr) {
       m_client->sendInputSwitchHint(targetScreen);
+    }
+  });
+  ipcSetMeshOutboundEagerClipboardSink([this](ClipboardID id, uint32_t seq, const std::string &marshalled) {
+    if (m_client != nullptr) {
+      m_client->relayEagerClipboardToAuthority(id, seq, marshalled);
     }
   });
 }

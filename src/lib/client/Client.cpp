@@ -24,6 +24,7 @@
 #include "deskflow/FileClip.h"
 #include "deskflow/FileClipboard.h"
 #include "deskflow/clipboard/CapabilityFlags.h"
+#include "deskflow/clipboard/ClipboardMarshalling.h"
 #include "deskflow/clipboard/ClipboardOrchestrator.h"
 #include "deskflow/clipboard/FilePromiseSyncFetchAdapter.h"
 #include "base/EventTypes.h"
@@ -787,6 +788,32 @@ void Client::handleShapeChanged()
 {
   LOG_DEBUG("resolution changed");
   m_server->onInfoChanged();
+}
+
+void Client::relayEagerClipboardToAuthority(ClipboardID id, uint32_t seq, const std::string &marshalled)
+{
+  if (!m_meshOutboundSession || m_server == nullptr || !m_ready) {
+    return;
+  }
+  if (marshalled.size() <= 4 || !deskflow::clipboard::clipboardMarshalledWithoutFiles(marshalled)) {
+    return;
+  }
+  const auto limitBytes = static_cast<size_t>(m_maximumClipboardSize) * 1024;
+  if (marshalled.size() > limitBytes) {
+    LOG_WARN("mesh clipboard relay: not sending clipboard, over limit");
+    return;
+  }
+  Clipboard clipboard;
+  clipboard.unmarshall(marshalled, 0);
+  m_ownClipboard[id] = true;
+  m_sentClipboard[id] = true;
+  m_dataClipboard[id] = marshalled;
+  m_timeClipboard[id] = clipboard.getTime();
+  if (!m_server->relayGrabClipboard(id, seq)) {
+    return;
+  }
+  m_server->onClipboardChanged(id, &clipboard);
+  LOG_INFO("mesh clipboard relay: sent eager clipboard %d seq=%u to authority", static_cast<int>(id), seq);
 }
 
 void Client::handleClipboardGrabbed(const Event &event)

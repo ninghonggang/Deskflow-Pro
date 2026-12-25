@@ -410,6 +410,14 @@ bool ServerProxy::onGrabClipboard(ClipboardID id)
   return true;
 }
 
+bool ServerProxy::relayGrabClipboard(ClipboardID id, uint32_t seq)
+{
+  LOG_DEBUG("mesh clipboard relay: grab clipboard %d seq=%u", static_cast<int>(id), seq);
+  ProtocolUtil::writef(m_stream, kMsgCClipboard, id, seq);
+  m_clipboardSeqNum = seq;
+  return true;
+}
+
 void ServerProxy::onClipboardChanged(ClipboardID id, const IClipboard *clipboard)
 {
   std::string data = IClipboard::marshall(clipboard);

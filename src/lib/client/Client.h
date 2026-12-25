@@ -178,6 +178,9 @@ public:
     return m_enableClipboard;
   }
 
+  //! Mesh-outbound session: push eager clipboard captured by the local server core to the authority server.
+  void relayEagerClipboardToAuthority(ClipboardID id, uint32_t seq, const std::string &marshalled);
+
   //! True when the server understands lazy file clipboard offers (protocol 1.9).
   bool serverSupportsFileClipboard() const
   {

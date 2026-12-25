@@ -52,6 +52,8 @@ public:
 
   void onInfoChanged();
   bool onGrabClipboard(ClipboardID);
+  //! Mesh joiner relay: send an explicit grab seq (does not bump seq like onGrabClipboard).
+  bool relayGrabClipboard(ClipboardID id, uint32_t seq);
   void onClipboardChanged(ClipboardID, const IClipboard *);
 
   //! Sequence number attached to the most recent clipboard grab sent to the server.

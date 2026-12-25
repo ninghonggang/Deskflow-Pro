@@ -9,6 +9,7 @@
 #include "common/Constants.h"
 #include "deskflow/ipc/MeshOutboundIpc.h"
 #include "deskflow/ClipboardTypes.h"
+#include "deskflow/ipc/MeshOutboundClipboardRelay.h"
 #include "deskflow/ipc/MeshOutboundFileRelay.h"
 
 #include <QLocalSocket>
@@ -31,6 +32,29 @@ void MeshOutboundIpcServer::processCommand(
     } else {
       writeToClientSocket(clientSocket, QStringLiteral("err"));
     }
+    return;
+  }
+  if (command == QStringLiteral("meshRelayEagerClipboard")) {
+    if (parts.size() < 2) {
+      writeToClientSocket(clientSocket, QStringLiteral("err"));
+      return;
+    }
+    const QStringList fields = parts.at(1).split(QLatin1Char(','));
+    if (fields.size() < 3) {
+      writeToClientSocket(clientSocket, QStringLiteral("err"));
+      return;
+    }
+    bool okId = false;
+    bool okSeq = false;
+    const int id = fields.at(0).toInt(&okId);
+    const uint32_t seq = fields.at(1).toUInt(&okSeq);
+    if (!okId || !okSeq || id < 0 || id >= static_cast<int>(kClipboardEnd)) {
+      writeToClientSocket(clientSocket, QStringLiteral("err"));
+      return;
+    }
+    const std::string marshalled = decodeEagerClipboardMarshalledFromIpc(fields.at(2));
+    writeToClientSocket(clientSocket, QStringLiteral("ok"));
+    ipcRequestMeshOutboundRelayEagerClipboard(static_cast<ClipboardID>(id), seq, marshalled);
     return;
   }
   if (command == QStringLiteral("meshPrimaryPasteFetch")) {

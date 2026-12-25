@@ -11,6 +11,7 @@
 #include "deskflow/IClipboard.h"
 #include "deskflow/clipboard/ClipboardMarshalling.h"
 #include "deskflow/clipboard/ClipboardOwnership.h"
+#include "deskflow/ipc/MeshOutboundClipboardRelay.h"
 
 #include <QString>
 
@@ -144,6 +145,9 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
   m_host.primaryMirrorClipboard(id, clipboard);
   slot.clipboardSeqNum = seqNum;
   slot.ownershipOrigin = ClipboardOwnershipOrigin::LocalUserCopy;
+  if (sender == m_host.primaryClientProxy()) {
+    meshRelayPrimaryEagerClipboardFromJoiner(id, seqNum, data);
+  }
   return true;
 }
 
