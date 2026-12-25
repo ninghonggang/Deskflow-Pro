@@ -107,30 +107,25 @@ std::string MSWindowsClipboardBitmapConverter::toIClipboard(HANDLE data) const
 
   // check image type
   const BITMAPINFO *bitmap = static_cast<const BITMAPINFO *>(clipped.isEmpty() ? src : clipped.constData());
+  LONG w = bitmap->bmiHeader.biWidth;
+  LONG h = bitmap->bmiHeader.biHeight;
+  const LONG absHeight = (h < 0) ? -h : h;
   LOG(
-      (CLOG_INFO "bitmap: %dx%d %d", bitmap->bmiHeader.biWidth, bitmap->bmiHeader.biHeight,
+      (CLOG_INFO "bitmap: %dx%d %d", w, absHeight,
        (int)bitmap->bmiHeader.biBitCount)
   );
-  if (!clipped.isEmpty() && bitmap->bmiHeader.biPlanes == 1 &&
-      (bitmap->bmiHeader.biBitCount == 24 || bitmap->bmiHeader.biBitCount == 32) &&
-      bitmap->bmiHeader.biCompression == BI_RGB) {
-    GlobalUnlock(data);
-    return clipped.toStdString();
-  }
   if (clipped.isEmpty() && dibBytes.size() >= static_cast<qsizetype>(sizeof(BITMAPINFOHEADER))) {
     LOG_WARN("clipboard bitmap: CF_DIB payload failed dib validation (%u bytes)", srcSize);
   }
 
-  // create a destination DIB section
+  // Always normalize via GDI: raw CF_DIB is often bottom-up 24bpp with padding. Sending it
+  // verbatim breaks dibToImage/PNG on the peer (truncated or half-black paste on Mac).
   LOG_INFO("convert image from: depth=%d comp=%d", bitmap->bmiHeader.biBitCount, bitmap->bmiHeader.biCompression);
   void *raw;
   BITMAPINFOHEADER info;
-  LONG w = bitmap->bmiHeader.biWidth;
-  LONG h = bitmap->bmiHeader.biHeight;
-  const LONG absHeight = (h < 0) ? -h : h;
   info.biSize = sizeof(BITMAPINFOHEADER);
   info.biWidth = w;
-  info.biHeight = h;
+  info.biHeight = -absHeight;
   info.biPlanes = 1;
   info.biBitCount = 32;
   info.biCompression = BI_RGB;
