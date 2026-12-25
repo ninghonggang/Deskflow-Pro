@@ -51,6 +51,10 @@ p, li { white-space: pre-wrap; }
         <source>&amp;Close</source>
         <translation type="unfinished">&amp;Cerrar</translation>
     </message>
+    <message>
+        <source>About %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ActionDialog</name>
@@ -186,6 +190,42 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <source>Hide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop the running file transfer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed: the source file is no longer available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed: checksum mismatch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed: the transfer timed out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed: the connection was lost</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled: the clipboard changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -376,7 +416,19 @@ p, li { white-space: pre-wrap; }
     <name>ComputerSetupModel</name>
     <message>
         <source>&lt;center&gt;Computer: &lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;&lt;br&gt;Double click to edit settings&lt;br&gt;Drag computer to the trashcan to remove it</source>
-        <translation type="unfinished">&lt;center&gt;Equipo: &lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;&lt;br&gt;Haz doble clic para editar la configuración&lt;br&gt;Arrastra el equipo a la papelera para eliminarlo</translation>
+        <translation type="obsolete">&lt;center&gt;Equipo: &lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;&lt;br&gt;Haz doble clic para editar la configuración&lt;br&gt;Arrastra el equipo a la papelera para eliminarlo</translation>
+    </message>
+    <message>
+        <source>&lt;center&gt;电脑：&lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;别名（扩展屏名）：%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;br&gt;双击编辑；拖到垃圾桶可移除</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -622,6 +674,63 @@ Do you want to connect to the server?
         <translation type="unfinished">Su clave TLS actual es más pequeña que el tamaño mínimo permitido. Se generará una nueva clave de 2048 bits.</translation>
     </message>
     <message>
+        <source>Core 未运行</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>组内连接拓扑</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>连接</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>+ 添加设备
+长密钥配对，组内设备平级加入</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>屏幕布局…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>添加设备…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>设置…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>诊断日志</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>在组内发布本机屏幕（监听）…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>加入组内对端…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>组内切换与热键…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>连接组内设备…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>组内设备</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>协议 %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Address missing</source>
         <translation type="unfinished">Dirección faltante</translation>
     </message>
@@ -816,6 +925,53 @@ Además, verifique que puede %1 el archivo de configuración del servidor: %2</t
     </message>
 </context>
 <context>
+    <name>PairingWizardDialog</name>
+    <message>
+        <source>添加设备 — 长密钥配对</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>在其他设备上选择「连接到设备」，并填写本机屏幕名与下方密钥。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>本机屏幕名</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>安全密钥</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>复制密钥</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>填写对端屏幕上显示的主机名、地址与密钥（TLS 指纹流程不变）。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>对端屏幕名</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>对端地址</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>连接</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>本机密钥</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>连接到设备</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>QObject</name>
     <message>
         <source>fatal error</source>
@@ -983,6 +1139,232 @@ Además, verifique que puede %1 el archivo de configuración del servidor: %2</t
     <message>
         <source>Super</source>
         <translation type="unfinished">Súper</translation>
+    </message>
+    <message>
+        <source>本机</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>安全密钥格式无效，请从对端复制完整密钥。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>请填写对端的屏幕/计算机名。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>请填写对端地址（IP 或主机名）。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>请填写对端地址。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>配对模块不可用。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>入站已连接 %n 台</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>入站已连接</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>入站连接中…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>入站监听中</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>入站未就绪</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Core 未运行</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>出站未启动</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>出站已连接</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>出站连接中…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> · </source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> · TLS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>已连接 %n 台</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>已连接</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>连接中…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>监听中</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>未连接</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1-显示器%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1-屏%2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>手工</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>默认</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>未知</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>等待对端布局同步…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>布局修订 %1 · %2 · 更新于 %3（连接后两端版本与时间对齐）</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>本机 %1 · %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>组内对等 · 已连接</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>组内对等 · 配对后越过屏幕边缘即可切换操作设备</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source> · 当前操作 %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>发现：组内已联通（TCP 24800 · 出站 UDP 24801 寻址）</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>发现：正在 UDP 24801 广播寻址（对端需在 server 网格登记本机屏名，且 TLS+指纹验证已开）</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>发现：UDP 24801 + 备用地址 %1（ShareMouse 式同网发现，非组密钥广播；密钥用于配对入组）</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>发现：对称 mesh 出站会 UDP 24801 广播；请同 Wi‑Fi/网段、放行 24800/24801，并在两台 screen 布局中互相有对方屏名</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>发现：正在搜索组内设备（UDP 24801）</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>发现：UDP 24801 · 上次成功 %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>发现：UDP 24801</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mac</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Windows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>组内对端</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>组内电脑</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>热键</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>高级</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>网格只摆放「组内电脑」（MeshComputer：安装 Deskflow 的对等设备），一台一格。
+扩展屏类型为 DisplayTile：本机附属显示器，仅用于布局预览与虚拟坐标，不参与 mesh 连接与键鼠传输；打开本页时自动登记为本机别名，不得与对端混在同一行。
+对端副屏：双击电脑 →「别名」登记（同样不单独占网格格）；不要留空隙、不要对角线只碰一角。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>
+
+提示：对称 mesh 下仅布局权威可改网格；非权威时此处为只读同步。</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>应用</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>取消</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>本机 %1 块显示器（扩展屏为别名，非组内电脑）</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>含 %1 个别名屏</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>双击可添加扩展屏别名</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>屏幕与布局</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1158,6 +1540,14 @@ Al habilitar esta opción, se deshabilitará la interfaz gráfica de usuario (GU
     <message>
         <source>Enable lock to computer at startup</source>
         <translation type="unfinished">Activar el bloqueo del ordenador al iniciar</translation>
+    </message>
+    <message>
+        <source>Block screen switch when a display is fullscreen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Block screen switch when a window is maximized</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
@@ -1415,7 +1805,7 @@ Al habilitar esta opción, se deshabilitará la interfaz gráfica de usuario (GU
     <message numerus="yes">
         <source>%1 is connected, with %n client(s): %2</source>
         <extracomment>Shown when in server mode and at least 1 client is connected %1 is replaced by the app name %2 will be a list of at least one client %n will be replaced by the number of clients (n is &gt;=1), it is not requried to be in the translation</extracomment>
-        <translation>
+        <translation type="vanished">
             <numerusform>%1 está conectado, con un cliente: %2</numerusform>
             <numerusform>%1 está conectado, con %n clientes: %2</numerusform>
         </translation>
@@ -1423,7 +1813,7 @@ Al habilitar esta opción, se deshabilitará la interfaz gráfica de usuario (GU
     <message>
         <source>Clients:
  %1</source>
-        <translation type="unfinished">Clientes:
+        <translation type="obsolete">Clientes:
  %1</translation>
     </message>
     <message>
@@ -1436,6 +1826,54 @@ Al habilitar esta opción, se deshabilitará la interfaz gráfica de usuario (GU
     </message>
     <message>
         <source>Clipboard not shared, %1 is over the %2 limit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 正在等待组内设备加入</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%1：组内 %n 台设备在线（%2）</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>组内设备：
+ %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File transfer cancelled</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File transfer failed: the source file is no longer available</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File transfer failed: checksum mismatch</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File transfer timed out</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File transfer failed: connection lost</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File transfer cancelled: the clipboard changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>File transfer failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
