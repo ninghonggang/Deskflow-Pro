@@ -7,11 +7,8 @@
 
 #include "base/Log.h"
 #include "common/Constants.h"
-#include "common/Settings.h"
-#include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/clipboard/ClipboardMarshalling.h"
 #include "deskflow/ipc/CoreIpc.h"
-#include "deskflow/mesh/MeshLayoutAuthority.h"
 
 #include <QLocalSocket>
 #include <QString>
@@ -44,24 +41,21 @@ QString encodeMarshalledForIpc(const std::string &marshalled)
   );
 }
 
-bool shouldRelayFromJoinerPrimary(const std::string &marshalled)
+bool shouldRelayPrimaryEagerToMeshPeer(const std::string &marshalled)
 {
   if (marshalled.size() <= 4) {
+    LOG_DEBUG("mesh clipboard relay: skip (empty marshalled)");
     return false;
   }
   if (!deskflow::clipboard::clipboardMarshalledWithoutFiles(marshalled)) {
+    LOG_DEBUG("mesh clipboard relay: skip (file clipboard uses lazy/COFR path)");
     return false;
   }
-  if (!deskflow::mesh::MeshRuntimeAccess::isMeshGroupConfigured()) {
+  if (!ipcMeshOutboundPeerConnectedForArbitration()) {
+    LOG_DEBUG("mesh clipboard relay: skip (mesh-outbound not connected on this core)");
     return false;
   }
-  const auto plan = deskflow::mesh::MeshRuntimeAccess::currentPlan();
-  const QString localName = Settings::value(Settings::Core::ComputerName).toString();
-  const QString localStableId = deskflow::mesh::localMeshHostStableId();
-  if (deskflow::mesh::isLocalLayoutAuthority(plan, localName, localStableId)) {
-    return false;
-  }
-  return ipcMeshOutboundPeerConnectedForArbitration();
+  return true;
 }
 
 } // namespace
@@ -90,7 +84,7 @@ void ipcRequestMeshOutboundRelayEagerClipboard(ClipboardID id, uint32_t seq, con
 
 void meshRelayPrimaryEagerClipboardFromJoiner(ClipboardID id, uint32_t seq, const std::string &marshalled)
 {
-  if (!shouldRelayFromJoinerPrimary(marshalled)) {
+  if (!shouldRelayPrimaryEagerToMeshPeer(marshalled)) {
     return;
   }
   const QString args =
