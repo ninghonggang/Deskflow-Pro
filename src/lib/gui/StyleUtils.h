@@ -39,14 +39,45 @@ inline QString iconMode()
   return isDarkMode() ? QStringLiteral("dark") : QStringLiteral("light");
 }
 
+inline QString iconPackThemeName()
+{
+  // Bundled QRC icons live under deskflow-light / deskflow-dark (not kAppId).
+  return QStringLiteral("deskflow-%1").arg(iconMode());
+}
+
+inline QIcon iconFromTheme(const QString &name)
+{
+  QIcon icon = QIcon::fromTheme(name);
+  if (!icon.isNull()) {
+    return icon;
+  }
+  const QString mode = iconMode();
+  const auto themed = [&](const QString &subdir) {
+    return QIcon(QStringLiteral(":/icons/deskflow-%1/%2/64/%3.svg").arg(mode, subdir, name));
+  };
+  icon = themed(QStringLiteral("devices"));
+  if (icon.isNull()) {
+    icon = themed(QStringLiteral("places"));
+  }
+  if (icon.isNull()) {
+    icon = themed(QStringLiteral("actions"));
+  }
+  return icon;
+}
+
+inline QPixmap iconPixmapFromTheme(const QString &name, const QSize &size)
+{
+  return iconFromTheme(name).pixmap(size);
+}
+
 inline void updateIconTheme()
 {
-  // Sets the fallback icon path and fallback theme
-  const auto themeName = QStringLiteral("%1-%2").arg(kAppId, iconMode());
-  if (QIcon::themeName().isEmpty() || QIcon::themeName().startsWith(kAppId))
+  const auto themeName = iconPackThemeName();
+  if (QIcon::themeName().isEmpty() || QIcon::themeName().startsWith(QStringLiteral("deskflow"))) {
     QIcon::setThemeName(themeName);
-  else
+  } else {
     QIcon::setFallbackThemeName(themeName);
+  }
   QIcon::setFallbackSearchPaths({QStringLiteral(":/icons/%1").arg(themeName)});
 }
 } // namespace deskflow::gui

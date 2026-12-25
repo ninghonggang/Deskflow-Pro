@@ -74,10 +74,20 @@ void SettingsDialogButtonBox::updateText()
   m_lblText->setText(tr("Settings are read only"));
   m_lblText->setToolTip(tr("%1 is not writable").arg(Settings::settingsFile()));
 
-  m_buttonBox->button(QDialogButtonBox::Save)->setToolTip(tr("Close and save changes"));
-  m_buttonBox->button(QDialogButtonBox::Cancel)->setToolTip(tr("Close and forget changes"));
-  m_buttonBox->button(QDialogButtonBox::Reset)->setToolTip(tr("Reset to stored values"));
-  m_buttonBox->button(QDialogButtonBox::RestoreDefaults)->setToolTip(tr("Reset to default values"));
+  auto *save = m_buttonBox->button(QDialogButtonBox::Save);
+  auto *cancel = m_buttonBox->button(QDialogButtonBox::Cancel);
+  auto *reset = m_buttonBox->button(QDialogButtonBox::Reset);
+  auto *restore = m_buttonBox->button(QDialogButtonBox::RestoreDefaults);
+
+  save->setText(tr("Save"));
+  cancel->setText(tr("Cancel"));
+  reset->setText(tr("Reset"));
+  restore->setText(tr("Restore Defaults"));
+
+  save->setToolTip(tr("Close and save changes"));
+  cancel->setToolTip(tr("Close and forget changes"));
+  reset->setToolTip(tr("Reset to stored values"));
+  restore->setToolTip(tr("Reset to default values"));
 }
 
 void SettingsDialogButtonBox::settingsWritableChanged(bool writable)

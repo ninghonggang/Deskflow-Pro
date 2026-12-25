@@ -511,7 +511,11 @@ QList<deskflow::gui::usecases::ProPeerRow> MainWindow::buildProPeerRows() const
     }
     parts << tr("组内设备");
     if (!proto.isEmpty()) {
-      parts << tr("协议 %1").arg(proto);
+      QString protoLabel = proto;
+      if (proto.compare(QStringLiteral("barrier"), Qt::CaseInsensitive) == 0) {
+        protoLabel = tr("键鼠共享");
+      }
+      parts << tr("协议 %1").arg(protoLabel);
     }
     row.detailLine = parts.join(QStringLiteral(" · "));
     rows.append(row);

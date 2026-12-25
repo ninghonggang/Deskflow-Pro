@@ -73,6 +73,26 @@ jobs:
           } else {
             Write-Warning "windeployqt or deskflow.exe not found; Qt DLLs may be missing"
           }
+          $trSrc = Join-Path $PWD "build/translations"
+          if (Test-Path $trSrc) {
+            $trDest = Join-Path $PWD "dist/translations"
+            New-Item -ItemType Directory -Force -Path $trDest | Out-Null
+            Copy-Item (Join-Path $trSrc "*.qm") -Destination $trDest -ErrorAction SilentlyContinue
+          }
+          $qtTr = (Get-Command windeployqt -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+          if ($qtTr) {
+            $qtTrDir = Join-Path (Split-Path (Split-Path $qtTr)) "translations"
+            if (Test-Path $qtTrDir) {
+              $trDest = Join-Path $PWD "dist/translations"
+              New-Item -ItemType Directory -Force -Path $trDest | Out-Null
+              foreach ($lang in @("zh_CN", "en")) {
+                $qtQm = Join-Path $qtTrDir "qtbase_$lang.qm"
+                if (Test-Path $qtQm) {
+                  Copy-Item $qtQm (Join-Path $trDest "qt_$lang.qm")
+                }
+              }
+            }
+          }
           Get-ChildItem dist -Recurse -File | Select-Object FullName, Length
 
       - name: Upload artifact

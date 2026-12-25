@@ -8,6 +8,9 @@
 
 #include "Computer.h"
 #include "config/ComputerConfig.h"
+
+#include "StyleUtils.h"
+
 #include <common/Settings.h>
 
 using enum KeyboardModifier;
@@ -16,6 +19,7 @@ using enum ComputerConfig::Fix;
 
 Computer::Computer(const QString &name)
 {
+  m_Pixmap = deskflow::gui::iconPixmapFromTheme(QStringLiteral("video-display"), QSize(96, 96));
   setName(name);
 }
 

@@ -1776,6 +1776,22 @@ Enabling this setting will disable the server config GUI.</source>
             <source>Reset to default values</source>
             <translation>重置为默认值</translation>
         </message>
+        <message>
+            <source>Save</source>
+            <translation>保存</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <source>Reset</source>
+            <translation>重置</translation>
+        </message>
+        <message>
+            <source>Restore Defaults</source>
+            <translation>恢复默认</translation>
+        </message>
     </context>
     <context>
         <name>StatusBar</name>

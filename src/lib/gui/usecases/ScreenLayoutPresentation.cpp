@@ -12,11 +12,11 @@
 #include "gui/config/Computer.h"
 #include "theme/ProBrandTheme.h"
 #include "widgets/ComputerSetupView.h"
-
 #include <QAbstractButton>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QGuiApplication>
+#include <QPalette>
 #include <QLabel>
 #include <QPushButton>
 #include <QScreen>
@@ -61,22 +61,31 @@ void ScreenLayoutPresentation::apply(QDialog &dialog)
     grid->setObjectName(QStringLiteral("computerSetupView"));
     grid->setMinimumHeight(280);
     grid->setStyleSheet(QStringLiteral(
-        "QTableView { background-color: #F8FAFC; color: #0F172A; gridline-color: #94A3B8; "
-        "alternate-background-color: #F1F5F9; selection-background-color: #DBEAFE; "
-        "selection-color: #0F172A; }"
+        "QTableView { background-color: #1E293B; color: #E2E8F0; gridline-color: #334155; "
+        "alternate-background-color: #1E293B; selection-background-color: #2563EB; "
+        "selection-color: #F8FAFC; }"
     ));
+    auto palette = grid->palette();
+    palette.setColor(QPalette::Base, QColor(QStringLiteral("#1E293B")));
+    palette.setColor(QPalette::Text, QColor(QStringLiteral("#E2E8F0")));
+    palette.setColor(QPalette::Highlight, QColor(QStringLiteral("#2563EB")));
+    palette.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#F8FAFC")));
+    grid->setPalette(palette);
   }
 
-  const auto boxes = dialog.findChildren<QDialogButtonBox *>();
-  for (auto *box : boxes) {
-    if (auto *ok = box->button(QDialogButtonBox::Ok)) {
-      ok->setText(QObject::tr("应用"));
-      if (auto *btn = qobject_cast<QPushButton *>(ok)) {
-        btn->setObjectName(QStringLiteral("btnScreenLayoutApply"));
-      }
+  for (auto *box : dialog.findChildren<QDialogButtonBox *>()) {
+    if (auto *save = box->button(QDialogButtonBox::Save)) {
+      save->setText(QObject::tr("应用"));
+      save->setObjectName(QStringLiteral("btnScreenLayoutApply"));
     }
     if (auto *cancel = box->button(QDialogButtonBox::Cancel)) {
       cancel->setText(QObject::tr("取消"));
+    }
+    if (auto *reset = box->button(QDialogButtonBox::Reset)) {
+      reset->setText(QObject::tr("重置"));
+    }
+    if (auto *restore = box->button(QDialogButtonBox::RestoreDefaults)) {
+      restore->setText(QObject::tr("恢复默认"));
     }
   }
 }

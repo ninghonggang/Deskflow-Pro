@@ -69,9 +69,6 @@ QVariant ComputerSetupModel::data(const QModelIndex &index, int role) const
   case Qt::DisplayRole:
     return computer(index).name();
 
-  case Qt::ForegroundRole:
-    return QColor(QStringLiteral("#0F172A"));
-
   default:
     break;
   }

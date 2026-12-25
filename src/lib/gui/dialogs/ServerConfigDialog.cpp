@@ -19,6 +19,8 @@
 #include "gui/widgets/SettingsDialogButtonBox.h"
 #include "usecases/LayoutSyncUseCase.h"
 
+#include "StyleUtils.h"
+
 #include <QFileDialog>
 #include <QMessageBox>
 
@@ -42,10 +44,10 @@ ServerConfigDialog::ServerConfigDialog(QWidget *parent, ServerConfig &config)
 
   loadFromConfig();
 
-  ui->lblRemoveComputer->setPixmap(QIcon::fromTheme("user-trash").pixmap(QSize(64, 64)));
+  ui->lblRemoveComputer->setPixmap(deskflow::gui::iconPixmapFromTheme(QStringLiteral("user-trash"), QSize(64, 64)));
   ui->lblNewComputer->setEnabled(!model().isFull());
-  ui->lblNewComputer->setPixmap(QIcon::fromTheme("video-display").pixmap(QSize(64, 64)));
-  ui->btnBrowseConfigFile->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::DocumentOpen));
+  ui->lblNewComputer->setPixmap(deskflow::gui::iconPixmapFromTheme(QStringLiteral("video-display"), QSize(64, 64)));
+  ui->btnBrowseConfigFile->setIcon(deskflow::gui::iconFromTheme(QStringLiteral("document-open")));
 
   if (!deskflow::platform::isWindows())
     ui->cbWin32KeepForeground->setVisible(false);

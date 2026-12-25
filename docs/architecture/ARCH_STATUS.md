@@ -117,4 +117,4 @@
 
 | 项 | 观察 | 状态 |
 |---|---|---|
-| Win 周期 `client dead` / `layout not installed` | `server is dead`：`b336665` 后 mesh-outbound 未见新发；`11:30` Win `bitmap: 1920x1160` 无 `malformed`。键盘布局 WARN 在语言同步关闭时属噪声 | **部分修复**（保活 + P0 DIB + 语言同步关时静默布局 WARN） |
+| Win 周期 `client dead` / `layout not installed` | 同上；joiner eager 剪贴板经 `MeshOutboundClipboardRelay` → outbound client → 权威 server（D-01 下 Win 仅 server 抓 OS） | **部分修复**（保活 + P0 DIB + layout WARN + joiner 中继） |
