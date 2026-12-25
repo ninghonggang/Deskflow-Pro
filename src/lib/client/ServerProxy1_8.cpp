@@ -7,6 +7,7 @@
 #include "client/ServerProxy1_8.h"
 
 #include "base/Log.h"
+#include "common/Settings.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ipc/CoreIpc.h"
@@ -74,6 +75,9 @@ void ServerProxy1_8::setServerLayouts()
   ProtocolUtil::readf(getStream(), kMsgDLanguageSynchronisation + 4, &serverLayouts);
   m_layoutManager.setRemoteLayouts(serverLayouts);
 
+  if (!Settings::value(Settings::Client::LanguageSync).toBool()) {
+    return;
+  }
   if (const auto missingLayouts = m_layoutManager.getMissedLayouts(); !missingLayouts.empty()) {
     LOG_WARN("server layouts missing on this computer: %s", missingLayouts.c_str());
     ipcSendToClient("missingKeyboardLayouts", QString::fromStdString(missingLayouts));
@@ -92,6 +96,9 @@ void ServerProxy1_8::setActiveServerLayout(const std::string_view &layout)
     m_serverLayout = layout;
   }
 
+  if (!Settings::value(Settings::Client::LanguageSync).toBool()) {
+    return;
+  }
   if (!m_layoutManager.isLayoutInstalled(m_serverLayout)) {
     if (!m_isUserNotifiedAboutLayoutSyncError) {
       LOG_WARN("current server layout is not installed on client");
