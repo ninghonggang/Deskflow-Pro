@@ -15,6 +15,8 @@
 #include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
 #include "deskflow/mesh/MeshLayoutMeshRow.h"
+
+using deskflow::mesh::meshComputerNamesForRow;
 #include "layout/ServerConfigLayoutCompiler.h"
 #include "deskflow/mesh/ScreenLayout.h"
 
@@ -50,7 +52,8 @@ std::optional<deskflow::mesh::ScreenLayout> captureLayoutFromServerConfig(const 
 {
   const auto &list = config.computers();
   const int gridWidth = Settings::value(Settings::Server::GridWidth).toInt();
-  if (gridWidth <= 0) {
+  const int gridHeight = Settings::value(Settings::Server::GridHeight).toInt();
+  if (gridWidth <= 0 || gridHeight <= 0) {
     return std::nullopt;
   }
 
@@ -65,23 +68,27 @@ std::optional<deskflow::mesh::ScreenLayout> captureLayoutFromServerConfig(const 
 
   const QStringList localExtended = collectLocalExtendedDisplayNames(config);
 
-  for (int i = 0; i < list.size(); ++i) {
-    const Computer &computer = list.at(i);
-    if (computer.isNull()) {
-      continue;
+  for (int row = 0; row < gridHeight; ++row) {
+    for (int col = 0; col < gridWidth; ++col) {
+      const int i = row * gridWidth + col;
+      if (i < 0 || i >= list.size()) {
+        continue;
+      }
+      const Computer &computer = list.at(i);
+      if (computer.isNull()) {
+        continue;
+      }
+      if (localExtended.contains(computer.name(), Qt::CaseInsensitive)) {
+        continue;
+      }
+      deskflow::mesh::ScreenPlacement placement;
+      placement.kind = deskflow::mesh::ScreenPlacementKind::MeshComputer;
+      placement.screenName = computer.name();
+      placement.hostComputerName = computer.name();
+      placement.isLocal = computer.isServer();
+      placement.virtualRect = QRect(col * kDefaultCellW, row * kDefaultCellH, kDefaultCellW, kDefaultCellH);
+      layout.placements.append(placement);
     }
-    if (localExtended.contains(computer.name(), Qt::CaseInsensitive)) {
-      continue;
-    }
-    deskflow::mesh::ScreenPlacement placement;
-    placement.kind = deskflow::mesh::ScreenPlacementKind::MeshComputer;
-    placement.screenName = computer.name();
-    placement.hostComputerName = computer.name();
-    placement.isLocal = computer.isServer();
-    const int col = i % gridWidth;
-    const int row = i / gridWidth;
-    placement.virtualRect = QRect(col * kDefaultCellW, row * kDefaultCellH, kDefaultCellW, kDefaultCellH);
-    layout.placements.append(placement);
   }
 
   if (layout.placements.isEmpty()) {
@@ -254,8 +261,14 @@ bool LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(ServerConfig &config)
   });
 
   QStringList meshRow;
-  meshRow.append(localName);
-  meshRow.append(remotes);
+  if (meshLayout.has_value()) {
+    meshRow = meshComputerNamesForRow(*meshLayout, localExtended);
+  }
+  if (meshRow.size() < 2) {
+    meshRow.clear();
+    meshRow.append(localName);
+    meshRow.append(remotes);
+  }
 
   if (config.arrangeComputersInGridRow(meshRow, layoutRow, localExtended)) {
     changed = true;
@@ -287,11 +300,7 @@ bool LayoutSyncUseCase::reloadAuthorityLayoutFromSettings(ServerConfig &config)
   QSettings fresh(Settings::settingsFile(), QSettings::IniFormat);
   fresh.sync();
   const auto json = fresh.value(Settings::Pairing::MeshAuthorityLayoutJson).toString();
-  bool changed = applyAuthorityLayoutJson(config, json);
-  if (syncLocalExtendedDisplaysToGrid(config)) {
-    changed = true;
-  }
-  return changed;
+  return applyAuthorityLayoutJson(config, json);
 }
 
 QString LayoutSyncUseCase::meshLayoutSyncStatusText()
@@ -325,7 +334,10 @@ bool LayoutSyncUseCase::persistAuthorityLayoutFromServerConfig(const ServerConfi
     return false;
   }
   ServerConfig &mutableConfig = const_cast<ServerConfig &>(config);
-  syncLocalExtendedDisplaysToGrid(mutableConfig);
+  const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
+  const QStringList localExtended = collectLocalExtendedDisplayNames(mutableConfig);
+  mutableConfig.absorbLocalExtendedScreensIntoServer(localName, localExtended);
+
   deskflow::common::adapters::SettingsLayoutStore store;
   deskflow::mesh::ScreenLayout layout;
   if (const auto captured = captureLayoutFromServerConfig(mutableConfig)) {

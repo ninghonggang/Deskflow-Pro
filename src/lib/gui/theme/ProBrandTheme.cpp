@@ -65,9 +65,9 @@ QString ProBrandTheme::screenLayoutStylesheet()
       "RemoveComputerWidget#lblRemoveComputer, NewComputerWidget#lblNewComputer {"
       "  background: #FFFFFF; border: 2px dashed #94A3B8; border-radius: 8px; min-width: 48px; min-height: 48px; }"
       "ComputerSetupView#computerSetupView {"
-      "  background-color: #1E293B; border-radius: 8px; border: 1px solid #475569; }"
-      "ComputerSetupView#computerSetupView::item { color: #E2E8F0; }"
-      "ComputerSetupView#computerSetupView::item:selected { background-color: #2563EB; color: #F8FAFC; }"
+      "  background-color: #F8FAFC; border-radius: 8px; border: 1px solid #CBD5E1; }"
+      "ComputerSetupView#computerSetupView::item { color: #0F172A; }"
+      "ComputerSetupView#computerSetupView::item:selected { background-color: #DBEAFE; color: #0F172A; }"
       "QPushButton#btnScreenLayoutApply { background-color: #2563EB; color: #FFFFFF; border-radius: 6px; "
       "padding: 8px 16px; border: 1px solid #1D4ED8; }"
   );

@@ -21,10 +21,9 @@ namespace deskflow::gui::usecases {
 bool ScreenLayoutUseCase::open(QWidget *parent, ServerConfig &config, CoreProcess &core, const QString &message)
 {
   if (SymmetricMeshUseCase::isEnabled()) {
-    LayoutSyncUseCase::reloadAuthorityLayoutFromSettings(config);
-  }
-  if (SymmetricMeshUseCase::isEnabled()) {
-    LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(config);
+    if (!LayoutSyncUseCase::reloadAuthorityLayoutFromSettings(config)) {
+      LayoutSyncUseCase::syncLocalExtendedDisplaysToGrid(config);
+    }
   }
 
   ServerConfigDialog dialog(parent, config);

@@ -61,15 +61,15 @@ void ScreenLayoutPresentation::apply(QDialog &dialog)
     grid->setObjectName(QStringLiteral("computerSetupView"));
     grid->setMinimumHeight(280);
     grid->setStyleSheet(QStringLiteral(
-        "QTableView { background-color: #1E293B; color: #E2E8F0; gridline-color: #334155; "
-        "alternate-background-color: #1E293B; selection-background-color: #2563EB; "
-        "selection-color: #F8FAFC; }"
+        "QTableView { background-color: #F8FAFC; color: #0F172A; gridline-color: #94A3B8; "
+        "alternate-background-color: #F1F5F9; selection-background-color: #DBEAFE; "
+        "selection-color: #0F172A; }"
     ));
     auto palette = grid->palette();
-    palette.setColor(QPalette::Base, QColor(QStringLiteral("#1E293B")));
-    palette.setColor(QPalette::Text, QColor(QStringLiteral("#E2E8F0")));
-    palette.setColor(QPalette::Highlight, QColor(QStringLiteral("#2563EB")));
-    palette.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#F8FAFC")));
+    palette.setColor(QPalette::Base, QColor(QStringLiteral("#F8FAFC")));
+    palette.setColor(QPalette::Text, QColor(QStringLiteral("#0F172A")));
+    palette.setColor(QPalette::Highlight, QColor(QStringLiteral("#DBEAFE")));
+    palette.setColor(QPalette::HighlightedText, QColor(QStringLiteral("#0F172A")));
     grid->setPalette(palette);
   }
 
