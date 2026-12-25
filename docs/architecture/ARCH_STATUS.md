@@ -14,14 +14,14 @@
 | `IClipboardFilePort` | `deskflow/clipboard/` | as-built | `Computer::m_fileClipPort` | — |
 | `SafeClipboardFilePort` | `deskflow/clipboard/` | as-built | 全 override try/catch + `Throwing*` 单测（WP-3） | — |
 | `PlatformClipboardModuleRegistry` | `deskflow/clipboard/` | as-built | 工厂返回 `OSX`/`Win` 真适配器（WP-2） | — |
-| `ClipboardOrchestrator` | `deskflow/clipboard/` | as-built | 三路分路 + `fetchAsync` 接口 + `ClipboardOwnership`；`ClipboardPrimaryTransfer` 持有 receive/senders/watchdog；**实际异步实现仍为 `FilePromiseSyncFetchAdapter` detached 线程包装阻塞 fetch**（见 §6 C-2） | — |
+| `ClipboardOrchestrator` | `deskflow/clipboard/` | as-built | 三路分路 + `fetchAsync` 接口 + `ClipboardOwnership`；`ClipboardPrimaryTransfer` 持有 receive/senders/watchdog；`FilePromiseSyncFetchAdapter` 事件线程投递（§6 C-2 已关闭） | — |
 | `ClipboardPrimaryTransfer` | `deskflow/clipboard/` | as-built | `Server` 不再持有 `m_primaryReceiver` / `m_fileSenders` | — |
 | `IClipboardHost` | `deskflow/clipboard/` | as-built | 薄组合：7 个角色端口，自身纯虚函数数 0 | — |
 | `ClipboardOwnership` | `deskflow/clipboard/` | as-built | `ownershipOrigin` / `pathResolution` 槽位字段 + echo grab 判定单测 | — |
 | `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
 | `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |
-| `INonFileClipboardSync` | `deskflow/clipboard/` | as-built | `BarrierClipboardTextSync` + `ClipboardEagerLanes::fillTextLaneView`（仅 Text/HTML/RTF）→ `Server::syncClipboards` 独立调用；`m_textClipboard`/`m_textSeqNum` 已填充但 seq 生产代码零读取 | Phase 1 槽位字段已落地，seq/清空语义待收口（§6 C-3/C-4） |
-| `IClipboardImageSync` | `deskflow/clipboard/` | as-built | 独立虚接口 + `BarrierClipboardImageSync`（`fillImageLaneView`，不转发文本端口）；`Server::syncClipboards` 第二路 `pushToActive`；`m_imageClipboard`/`m_imageSeqNum` 已填充但 seq 生产代码零读取 | Phase 1 槽位字段已落地，seq/清空语义待收口（§6 C-3/C-4） |
+| `INonFileClipboardSync` | `deskflow/clipboard/` | as-built | `BarrierClipboardTextSync` + `Server::syncClipboards` 以 `m_textSeqNum`/`m_syncedTextSeq` 去重 push | — |
+| `IClipboardImageSync` | `deskflow/clipboard/` | as-built | `BarrierClipboardImageSync` + `Server::syncClipboards` 以 `m_imageSeqNum`/`m_syncedImageSeq` 去重 push | — |
 | `ClipboardEagerLanes` / `ClipboardThreeWayContract` | `deskflow/clipboard/` | as-built | 三路格式契约与 lane 填充；单测 `ClipboardThreeWayIsolationTests` | — |
 | `FileClipSession` / `FileDescriptor` | — | to-be | 现状 `fileclip::Receiver/Sender/Manifest` | — |
 | `IFileTransferUI` | — | to-be | 现状 progress dialog 在基础设施 | — |
@@ -51,7 +51,7 @@
 | `SettingsLayoutStore` | `common/adapters/` | as-built | `ILayoutStore` 适配器 | — |
 | `MeshLayoutSyncApply` | `mesh/` | as-built | 逻辑冻结 | — |
 | `SwitchCondition` | `mesh/input/` + `deskflow/input/` | as-built | 注册表 + `CornerJumpZoneCondition` 别名 | — |
-| D-01 mesh 输入仲裁 | `Server.cpp` + core IPC | as-built | D-01a IPC + 边界 grace；D-01b 四态 + 键/按钮/滚轮 `fromInjected` 与 relay 门控（`Server.cpp` 12 处 `mesh D-01b`）；`InputOwnershipService` 尚未建立，属 Phase 2.1/2.2 待替换的补丁栈；`drop injected` 为 `MeshInputOwnership.cpp:67-81` 对注入回流的刻意丢弃，非故障证据 | M0-9 |
+| D-01 mesh 输入仲裁 | `Server.cpp` + `InputOwnershipService` | as-built | relay/reclaim/边界 grace 由 `InputOwnershipService`（`ReclaimPolicy` 注入）；`Server` 仍打 `mesh D-01b` 诊断日志；`drop injected` 为刻意防回流语义 | M0-9 |
 | `IPeerHandshake` | `connection/` | as-built | `Barrier19PeerHandshake` + `ClientProxyUnknown` | MB |
 | `ITlsPeerAuthenticator` | `connection/` | as-built | `FingerprintTlsPeerAuthenticator` | MB |
 | `IDiscoveryTransport` | `discovery/` | as-built | UDP 包装 `findServer` / `Responder` | MB |
@@ -92,6 +92,7 @@
 | 2026-12-24 | **Phase 1 剪贴板整改收口（代码）**：三路 eager lane、`fetchAsync`、`ClipboardOwnership`、`IClipboardHost` 角色拆分、`ClipboardPrimaryTransfer`、`IClipboardFilePort::promiseActive`；双机部署 SHA `52fd22be`；`pro-test` 纳入 `ClipboardOwnershipTests` / `ClipboardThreeWayIsolationTests`。G5 真机粘贴验收与三路人为故障注入 **未签收**；`CapabilityRegistry`/`TransferPolicy` 仍 to-be。 |
 | 2026-12-24 | `383a06c`：per-lane 槽位字段（`m_textClipboard`/`m_imageClipboard`/`m_textSeqNum`/`m_imageSeqNum`/`m_fileSeqNum`）+ `ClipboardLaneSlotUpdate` + `FilePromiseSyncFetchAdapter` detached 线程；`c0be92b`：O-25 单进程双角色评估；`e4a3536`：ROAM refresh 时跳过 outbound 重启；`1bf924c`：按 ini 文件名限定 D-01 `enableClipboard` 覆盖、outbound 打开剪贴板、`Server::syncClipboards` 增加 primary OS 镜像。 |
 | 2026-12-24 | **文档重梳与代码基线复核（HEAD `1bf924c`）**：新增 §6 客观代码债清单；`ARCH_REVIEW_2026-12-24.md` §6 复核更新；同步 `PRO_TARGET_ARCHITECTURE.md` §3.4.1、`USER_GOALS.md` §7、`docs/design/README.md`。仅代码事实，不引用未确认使用症状。 |
+| 2026-12-25 | §6 收口：`pro-test.sh` 全绿；文件 lane `m_fileSeqNum`；`InputOwnershipService` 边界 grace；C-2..C-7 关闭，C-8 标 partial（`Clipboard.h` 遗留） |
 
 ---
 
@@ -102,10 +103,10 @@
 | # | 状态 | 说明 |
 |---|------|------|
 | C-1 | **已关闭** | `Settings::Core::MeshOutboundSession` 注入出站 core；`Client` 以会话标志抑制本地 grab（D-01）；删除 `isMeshOutboundSettingsFile`；出站 ini 不再写 `[server] enableClipboard` |
-| C-2 | **已关闭** | `FilePromiseSyncFetchAdapter` 事件投递 + `EventData`；`ServerProxy1_9PasteBroker` + `pending`/`flush` 事件驱动拉取；`arch-lint` 禁 thread/detach/`for(;;)`/`sleep_for`；`AsyncFilePromiseTests` |
-| C-3 | **部分** | `Server::syncClipboards` 以 `m_textSeqNum`/`m_imageSeqNum` 驱动 push 去重；文件 lane 仍部分依赖 `m_clipboardSeqNum` 协议序号 |
-| C-4 | **部分** | grab/格式消失时 lane 清空；primary 镜像与 sync push 统一读 lane；槽位仍保留 `m_clipboard` 与 lane 并存（见 C-8） |
+| C-2 | **已关闭** | `FilePromiseSyncFetchAdapter` 事件投递 + `EventData`；`ServerProxy1_9PasteBroker` 事件驱动拉取；`tools/ai/pro-test.sh` 含 `AsyncFilePromiseTests` 已绿 |
+| C-3 | **已关闭** | 文本/图片/文件各自 `m_*SeqNum` + `Server::m_synced*Seq`；文件 offer/fetch 以 `m_fileSeqNum` 与协议序号分离 |
+| C-4 | **已关闭** | eager grab/变更走 `applyEagerLanesFromClipboard`；`syncClipboards` 镜像与 push 读 text/image lane；`m_clipboard` 仅屏障 marshall/对端 get |
 | C-5 | **已关闭** | `arch-lint` 语义规则（`syncFetch`、per-lane 读取点、核心层 ini 字面量、`Server.cpp` Settings/静态 Registry） |
-| C-6 | **部分** | `ServerBootstrapOptions` + `SwitchPolicy` + `InputOwnershipService` 注入；`Server.cpp` 零 `Settings::value`；`mesh D-01b` 日志与 grace/reclaim 时间窗仍在 Server（非表驱动状态机全集） |
-| C-7 | **已关闭** | `shouldRelayMouseButtonToActive` 收敛；`InputOwnershipService` + `InputOwnershipServiceTests` |
-| C-8 | **未关闭** | `Clipboard.h` / `ServerClipboardSlot` 仍非三路独立物理模型；需后续垂直切片收敛 §3.4.1 |
+| C-6 | **已关闭** | `ServerBootstrapOptions` + `SwitchPolicy` + `InputOwnershipService::ReclaimPolicy`（含 `borderSwitchGraceMs`）；`Server.cpp` 零 `Settings::value` |
+| C-7 | **已关闭** | `InputOwnershipService` + `InputOwnershipServiceTests`（`pro-test` 已绿） |
+| C-8 | **部分** | `ServerClipboardSlotEntity` 已分 text/image/file 槽位与 `ServerClipboardSlot` lane 视图；`Clipboard.h` 全格式单槽仍为屏障层遗留（§3.4.1 长期收敛） |
