@@ -118,8 +118,13 @@ std::string MSWindowsClipboardBitmapConverter::toIClipboard(HANDLE data) const
     LOG_WARN("clipboard bitmap: CF_DIB payload failed dib validation (%u bytes)", srcSize);
   }
 
-  // Always normalize via GDI: raw CF_DIB is often bottom-up 24bpp with padding. Sending it
-  // verbatim breaks dibToImage/PNG on the peer (truncated or half-black paste on Mac).
+  if (!clipped.isEmpty() && bitmap->bmiHeader.biPlanes == 1 &&
+      (bitmap->bmiHeader.biBitCount == 24 || bitmap->bmiHeader.biBitCount == 32) &&
+      bitmap->bmiHeader.biCompression == BI_RGB) {
+    GlobalUnlock(data);
+    return clipped.toStdString();
+  }
+
   LOG_INFO("convert image from: depth=%d comp=%d", bitmap->bmiHeader.biBitCount, bitmap->bmiHeader.biCompression);
   void *raw;
   BITMAPINFOHEADER info;

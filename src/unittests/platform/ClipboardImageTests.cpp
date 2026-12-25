@@ -166,6 +166,28 @@ void ClipboardImageTests::dibToBmp_emptyOrTruncatedHeader_returnsEmpty()
   QVERIFY(ClipboardImage::dibToBmp(QByteArray(8, 0)).isEmpty());
 }
 
+void ClipboardImageTests::clipDibPayload_doesNotExpandHeightFromPadding()
+{
+  QImage image(8, 3, QImage::Format_RGB32);
+  image.fill(Qt::green);
+  const QByteArray png = imageToPngBytes(image);
+  QVERIFY(!png.isEmpty());
+  const auto dib = ClipboardImage::imageToDib(png, "PNG");
+  QVERIFY(!dib.isEmpty());
+
+  const qint32 declaredHeight = qFromLittleEndian<qint32>(dib.constData() + 8);
+  const quint32 absDeclared = static_cast<quint32>(std::abs(static_cast<qint64>(declaredHeight)));
+
+  QByteArray padded = dib;
+  const quint32 rowBytes = ((8u * 32u + 31u) / 32u) * 4u;
+  padded.append(QByteArray(static_cast<int>(rowBytes * 20), '\x00'));
+
+  const auto clipped = ClipboardImage::clipDibPayload(padded);
+  const qint32 clippedHeight = qFromLittleEndian<qint32>(clipped.constData() + 8);
+  QCOMPARE(std::abs(clippedHeight), static_cast<int>(absDeclared));
+  QVERIFY(!ClipboardImage::dibToImage(clipped, "PNG").isEmpty());
+}
+
 void ClipboardImageTests::dibToImage_oversizedGlobalBuffer_stillDecodes()
 {
   QImage image(4, 4, QImage::Format_RGB32);

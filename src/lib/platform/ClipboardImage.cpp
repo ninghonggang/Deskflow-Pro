@@ -255,10 +255,18 @@ QByteArray ClipboardImage::clipDibPayload(const QByteArray &dib)
     return out;
 
   const quint32 actualHeight = available / rowBytes;
-  if (actualHeight != 0 && actualHeight != absHeight) {
+  // Only shrink when the declared height needs more pixels than the buffer holds.
+  // Do not grow height from trailing GlobalAlloc padding (Snipaste and others): that
+  // pastes extra black rows on the peer.
+  if (actualHeight != 0 && actualHeight < absHeight) {
     const qint32 signedHeight = height < 0 ? -static_cast<qint32>(actualHeight) : static_cast<qint32>(actualHeight);
     qToLittleEndian<qint32>(signedHeight, reinterpret_cast<quint8 *>(out.data()) + 8);
-    qToLittleEndian<quint32>(available, reinterpret_cast<quint8 *>(out.data()) + 20);
+    qToLittleEndian<quint32>(actualHeight * rowBytes, reinterpret_cast<quint8 *>(out.data()) + 20);
+    out.truncate(static_cast<qsizetype>(pixelOffset + actualHeight * rowBytes));
+  } else if (rowBytes > 0 && absHeight > 0) {
+    const quint32 expectedBytes = absHeight * rowBytes;
+    if (available > expectedBytes)
+      out.truncate(static_cast<qsizetype>(pixelOffset + expectedBytes));
   }
   return out;
 }
