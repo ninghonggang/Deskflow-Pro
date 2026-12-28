@@ -7,6 +7,7 @@
 #include "server/ServerClipboardHost.h"
 
 #include "deskflow/ipc/CoreIpc.h"
+#include "server/PrimaryClient.h"
 #include "server/Server.h"
 
 void ServerClipboardHost::sendIpc(const QString &tag, const QString &payload)

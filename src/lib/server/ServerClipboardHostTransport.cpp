@@ -8,6 +8,7 @@
 
 #include "io/IStream.h"
 #include "server/BaseClientProxy.h"
+#include "server/PrimaryClient.h"
 #include "server/Server.h"
 
 bool ServerClipboardHost::primaryGetClipboard(ClipboardID id, Clipboard *out)

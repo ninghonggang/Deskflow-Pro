@@ -8,6 +8,7 @@
 
 #include "deskflow/clipboard/ClipboardLaneSlotUpdate.h"
 #include "server/BaseClientProxy.h"
+#include "server/PrimaryClient.h"
 #include "server/Server.h"
 
 void ServerClipboardHost::markAllClipboardsDirtyExceptPrimary(ClipboardID id)

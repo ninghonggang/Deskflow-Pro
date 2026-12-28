@@ -9,6 +9,7 @@
 #include "base/Event.h"
 #include "base/EventTypes.h"
 #include "deskflow/FileClip.h"
+#include "deskflow/FileClipboard.h"
 #include "deskflow/ipc/MeshOutboundFileRelay.h"
 #include "server/BaseClientProxy.h"
 #include "server/PrimaryClient.h"

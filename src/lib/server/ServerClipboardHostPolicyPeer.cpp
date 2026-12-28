@@ -6,7 +6,9 @@
 
 #include "server/ServerClipboardHost.h"
 
+#include "deskflow/Computer.h"
 #include "server/BaseClientProxy.h"
+#include "server/PrimaryClient.h"
 #include "server/Server.h"
 
 bool ServerClipboardHost::clipboardEnabled() const
