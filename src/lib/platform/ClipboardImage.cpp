@@ -146,7 +146,8 @@ QByteArray ClipboardImage::dibToImage(const QByteArray &dib, const char *format)
 }
 
 namespace {
-constexpr int kContentChannelMin = 40;
+// Snipaste virtual canvases keep padding rows that are mostly black but not pixel-perfect zero.
+constexpr int kEmptyRowAvgChannelSum = 8;
 
 QImage asRgb32(const QImage &image)
 {
@@ -156,21 +157,22 @@ QImage asRgb32(const QImage &image)
   return image.convertToFormat(QImage::Format_RGB32);
 }
 
-bool rowHasVisibleContent(const QImage &rgb, int y)
+qint64 rowBgrSum(const QImage &rgb, int y)
 {
+  qint64 sum = 0;
   const int width = rgb.width();
-  const int minBright = std::max(4, width / 400);
-  int bright = 0;
   const auto *line = rgb.constScanLine(y);
   for (int x = 0; x < width; ++x) {
     const auto *pixel = line + x * 4;
-    if (pixel[0] > kContentChannelMin || pixel[1] > kContentChannelMin || pixel[2] > kContentChannelMin) {
-      if (++bright >= minBright) {
-        return true;
-      }
-    }
+    sum += pixel[0] + pixel[1] + pixel[2];
   }
-  return false;
+  return sum;
+}
+
+bool rowLooksLikeEmptyPadding(const QImage &rgb, int y)
+{
+  const qint64 threshold = static_cast<qint64>(rgb.width()) * 3 * kEmptyRowAvgChannelSum;
+  return rowBgrSum(rgb, y) < threshold;
 }
 
 QImage cropVirtualCanvasPadding(const QImage &image)
@@ -181,17 +183,15 @@ QImage cropVirtualCanvasPadding(const QImage &image)
   const QImage rgb = asRgb32(image);
   const int width = rgb.width();
   const int height = rgb.height();
-  int first = height;
-  int last = -1;
-  for (int y = 0; y < height; ++y) {
-    if (rowHasVisibleContent(rgb, y)) {
-      if (y < first) {
-        first = y;
-      }
-      last = y;
-    }
+  int first = 0;
+  int last = height - 1;
+  while (first < height && rowLooksLikeEmptyPadding(rgb, first)) {
+    ++first;
   }
-  if (last < 0 || (first == 0 && last == height - 1)) {
+  while (last > first && rowLooksLikeEmptyPadding(rgb, last)) {
+    --last;
+  }
+  if (first == 0 && last == height - 1) {
     return image;
   }
   LOG_INFO("clipboard image: cropped virtual padding %dx%d -> %dx%d", width, height, width, last - first + 1);

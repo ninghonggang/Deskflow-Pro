@@ -175,6 +175,11 @@ void ClipboardImageTests::pngForSync_cropsTrailingBlackRows()
       image.setPixel(x, y, qRgb(40, 41, 42));
     }
   }
+  // sparse noise on padding rows (Snipaste-style) must not block crop
+  for (int y = 12; y < image.height(); ++y) {
+    image.setPixel(0, y, qRgb(50, 50, 50));
+    image.setPixel(1, y, qRgb(50, 50, 50));
+  }
   const QByteArray png = imageToPngBytes(image);
   const QByteArray synced = ClipboardImage::pngForSync(png);
   QVERIFY(!synced.isEmpty());
