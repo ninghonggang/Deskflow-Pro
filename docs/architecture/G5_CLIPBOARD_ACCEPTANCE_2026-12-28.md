@@ -24,9 +24,9 @@ bash tools/ai/g5-clipboard-acceptance.sh -n 12000
 
 `notifyInputMayPaste()` 取消 pending idle-sync 后，可对**当前 active lane**补一次轻量 sync（或仅 bump 在途 grab），避免 50ms 内粘贴丢同步。
 
-## B-2 方案方向（本轮未改代码）
+## B-2 修复（2026-12-28）
 
-若要保持 lazy 语义且不破 1418：**staging 预取仅元数据/路径占位**，字节流在 `WM_RENDERFORMAT` 内同步拉取并完成 `SetClipboardData`；Mac 侧避免 copy 时立即 `file clip: streaming`（与 offer 协议对齐）。
+Win `fileClipSetPromise` 不再在 COFR 安装时 `startFilePromisePrefetch`；仅在 `WM_RENDERFORMAT` 且粘贴手势成立时启动 CFET 预取（与设计 §3 ②③ 对齐）。部署后复测：跨屏无 Mac `file clip: streaming`，Win Ctrl+V 才有。
 
 ## 签字门禁
 

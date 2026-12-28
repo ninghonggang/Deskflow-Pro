@@ -350,6 +350,7 @@ private:
   bool m_filePromiseActive = false;
   DWORD m_filePromiseInstallSequence = 0;
   bool m_filePromiseStagingReady = false;
+  bool m_filePromisePrefetchStarted = false;
   std::vector<std::string> m_filePromiseStagedPaths;
   std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> m_filePromiseProvider;
   void startFilePromisePrefetch();

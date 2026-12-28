@@ -666,8 +666,8 @@ bool MSWindowsComputer::fileClipSetPromise(
   m_clipboardFilePaths.clear();
   // Only gestures made after the offer arrived count as a paste.
   s_lastPasteGestureTick.store(0);
+  m_filePromisePrefetchStarted = false;
   startPasteGestureWatch();
-  startFilePromisePrefetch();
   return available;
 }
 
@@ -683,6 +683,7 @@ void MSWindowsComputer::fileClipClearPromise()
   m_filePromiseActive = false;
   m_filePromiseInstallSequence = 0;
   m_filePromiseStagingReady = false;
+  m_filePromisePrefetchStarted = false;
   m_filePromiseStagedPaths.clear();
   m_filePromiseProvider = nullptr;
   stopPasteGestureWatch();
@@ -690,9 +691,10 @@ void MSWindowsComputer::fileClipClearPromise()
 
 void MSWindowsComputer::startFilePromisePrefetch()
 {
-  if (!m_filePromiseActive || m_filePromiseProvider == nullptr) {
+  if (!m_filePromiseActive || m_filePromiseProvider == nullptr || m_filePromisePrefetchStarted) {
     return;
   }
+  m_filePromisePrefetchStarted = true;
   m_filePromiseStagingReady = false;
   m_filePromiseStagedPaths.clear();
   const HWND hwnd = m_window;
@@ -807,6 +809,7 @@ void MSWindowsComputer::onRenderFormat(UINT format)
     return;
   }
   if (shouldDeferDelayedRenderUntilStagingReady(m_filePromiseStagingReady)) {
+    startFilePromisePrefetch();
     LOG_DEBUG("file promise: WM_RENDERFORMAT before prefetch ready; waiting for next paste request");
     return;
   }
@@ -1351,6 +1354,7 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
     m_filePromiseActive = false;
     m_filePromiseInstallSequence = 0;
     m_filePromiseStagingReady = false;
+    m_filePromisePrefetchStarted = false;
     m_filePromiseStagedPaths.clear();
     m_filePromiseProvider = nullptr;
     stopPasteGestureWatch();

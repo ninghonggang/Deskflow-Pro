@@ -14,7 +14,7 @@ inline bool maySetClipboardDataForDelayedFileRender(bool insideWmRenderFormat, b
   return insideWmRenderFormat || openClipboardSucceeded;
 }
 
-//! WM_RENDERFORMAT must return without blocking when prefetch is still in flight.
+//! WM_RENDERFORMAT must return without blocking while async paste prefetch (CFET) is in flight.
 inline bool shouldDeferDelayedRenderUntilStagingReady(bool stagingReady)
 {
   return !stagingReady;

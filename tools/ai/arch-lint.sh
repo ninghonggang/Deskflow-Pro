@@ -246,6 +246,12 @@ if awk '/void MSWindowsComputer::onFilePromiseStagingReady/,/^}/' src/lib/platfo
 fi
 
 win_cpp='src/lib/platform/MSWindowsComputer.cpp'
+if awk '/bool MSWindowsComputer::fileClipSetPromise/,/^}/' "$win_cpp" 2>/dev/null \
+  | grep -q 'startFilePromisePrefetch'; then
+  echo "[FAIL] fileClipSetPromise must not prefetch on COFR install (lazy §3 step ②); use WM_RENDERFORMAT + paste gesture"
+  fail=1
+fi
+
 if grep -q 'completeRenderFormat' "$win_cpp" 2>/dev/null; then
   if awk '/void MSWindowsComputer::completeRenderFormat/,/^}/' "$win_cpp" 2>/dev/null \
     | grep -qE 'SetClipboardData'; then
