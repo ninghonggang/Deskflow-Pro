@@ -690,7 +690,7 @@ bool MSWindowsComputer::pasteGesturePending() const
 
 void MSWindowsComputer::onRenderFormat(UINT format)
 {
-  LOG_DEBUG("file promise: WM_RENDERFORMAT format=%u active=%d", format, m_filePromiseActive ? 1 : 0);
+  LOG_INFO("file promise: WM_RENDERFORMAT format=%u active=%d", format, m_filePromiseActive ? 1 : 0);
   if (format != CF_HDROP) {
     return;
   }
@@ -723,6 +723,11 @@ void MSWindowsComputer::onRenderFormat(UINT format)
       if (event.getType() == EventTypes::Quit) {
         m_events->addEvent(std::move(event));
         break;
+      }
+      // Never nest DispatchMessage while answering WM_RENDERFORMAT (stack overflow / clipboard fault).
+      if (event.getType() == EventTypes::System) {
+        Event::deleteData(event);
+        continue;
       }
       m_events->dispatchEvent(event);
       Event::deleteData(event);

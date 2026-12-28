@@ -183,6 +183,13 @@ void ClipboardOrchestrator::enqueuePrimaryFileFetch(
       return;
     }
   }
+  ServerClipboardSlot slot = m_host.clipboardSlot(id);
+  if (slot.fileOfferActive && slot.fileSeqNum == seq && !slot.fileOfferPaths.empty()) {
+    if (done) {
+      done(true, pickFilePathsForItem(slot.fileOfferPaths, itemIndex));
+    }
+    return;
+  }
   auto *request = new ClipboardFileFetchEventData{id, seq, itemIndex, std::move(done)};
   m_host.postFileFetchEvent(request);
 }
