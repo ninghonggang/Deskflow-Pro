@@ -623,12 +623,8 @@ bool MSWindowsComputer::fileClipSetPromise(
   }
   EmptyClipboard();
   const HANDLE delayed = SetClipboardData(CF_HDROP, nullptr);
-  HGLOBAL ownership = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, 1);
-  if (ownership != nullptr) {
-    if (SetClipboardData(MSWindowsClipboard::getOwnershipFormat(), ownership) == nullptr) {
-      LOG_WARN("file promise: failed to mark deskflow clipboard ownership (error=%lu)", GetLastError());
-      GlobalFree(ownership);
-    }
+  if (!MSWindowsClipboard::stampOwnershipMarker()) {
+    LOG_WARN("file promise: failed to mark deskflow clipboard ownership (error=%lu)", GetLastError());
   }
   CloseClipboard();
   const bool available = IsClipboardFormatAvailable(CF_HDROP) != FALSE;

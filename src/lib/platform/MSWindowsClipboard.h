@@ -45,6 +45,9 @@ public:
   //! Test if clipboard is owned by deskflow
   static bool isOwnedByDeskflow();
 
+  //! Mark open clipboard as owned by deskflow (after EmptyClipboard).
+  static bool stampOwnershipMarker();
+
   // IClipboard overrides
   bool empty() override;
   void add(Format, const std::string &data) override;

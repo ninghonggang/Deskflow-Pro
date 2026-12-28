@@ -718,6 +718,19 @@ bool MSWindowsClipboard::isOwnedByDeskflow()
   return (IsClipboardFormatAvailable(getOwnershipFormat()) != 0);
 }
 
+bool MSWindowsClipboard::stampOwnershipMarker()
+{
+  HGLOBAL data = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, 1);
+  if (data == nullptr) {
+    return false;
+  }
+  if (SetClipboardData(getOwnershipFormat(), data) == nullptr) {
+    GlobalFree(data);
+    return false;
+  }
+  return true;
+}
+
 UINT MSWindowsClipboard::getOwnershipFormat()
 {
   // create ownership format if we haven't yet
