@@ -683,6 +683,10 @@ Do you want to connect to the server?
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>键鼠共享</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>协议 %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1353,6 +1357,14 @@ Additionally, check you are able to %1 the server config file: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>重置</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>恢复默认</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>本机 %1 块显示器（扩展屏为别名，非组内电脑）</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1754,6 +1766,22 @@ Enabling this setting will disable the server config GUI.</source>
     <message>
         <source>%1 is not writable</source>
         <translation type="unfinished">%1 недоступен для записи</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Restore Defaults</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Close and save changes</source>

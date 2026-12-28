@@ -715,6 +715,10 @@ Vuoi connetterti al server?
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>键鼠共享</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>协议 %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1351,6 +1355,14 @@ Inoltre, verifica di poter %1 il file di configurazione del server: %2</translat
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>重置</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>恢复默认</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>本机 %1 块显示器（扩展屏为别名，非组内电脑）</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1754,6 +1766,22 @@ L&apos;abilitazione di questa impostazione disabiliterà l&apos;interfaccia graf
     <message>
         <source>%1 is not writable</source>
         <translation type="unfinished">%1 non è scrivibile</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Restore Defaults</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Close and save changes</source>
