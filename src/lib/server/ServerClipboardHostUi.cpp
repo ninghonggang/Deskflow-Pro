@@ -34,6 +34,21 @@ void ServerClipboardHost::syncClipboardsToActive()
   m_server.syncClipboards();
 }
 
+void ServerClipboardHost::syncTextLanesToActive()
+{
+  m_server.syncTextLanesToActive();
+}
+
+void ServerClipboardHost::syncImageLanesToActive()
+{
+  m_server.syncImageLanesToActive();
+}
+
+void ServerClipboardHost::syncFileOfferLanesToActive()
+{
+  m_server.syncFileOfferLanesToActive();
+}
+
 void ServerClipboardHost::resyncPrimaryClipboardAfterGrab(ClipboardID id, uint32_t seqNum)
 {
   m_server.onClipboardChanged(m_server.m_primaryClient, id, seqNum);

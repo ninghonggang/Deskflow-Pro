@@ -384,6 +384,9 @@ private:
   void syncClipboardsWhenMouseIdle();
   void notifyInputMayPaste();
   void syncClipboards();
+  void syncTextLanesToActive();
+  void syncImageLanesToActive();
+  void syncFileOfferLanesToActive();
   void syncTextClipboardLanes();
   void syncImageClipboardLanes();
   void syncFileOfferClipboardLanes();

@@ -73,6 +73,24 @@ void Server::syncFileOfferClipboardLanes()
   }
 }
 
+void Server::syncTextLanesToActive()
+{
+  syncTextClipboardLanes();
+}
+
+void Server::syncImageLanesToActive()
+{
+  syncImageClipboardLanes();
+}
+
+void Server::syncFileOfferLanesToActive()
+{
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    m_clipboardOrchestrator.tryResolvePrimaryDelayedFilePaths(id);
+  }
+  syncFileOfferClipboardLanes();
+}
+
 void Server::syncClipboards()
 {
   if (m_primaryClipboardStale) {
@@ -85,12 +103,8 @@ void Server::syncClipboards()
     }
   }
 
-  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-    m_clipboardOrchestrator.tryResolvePrimaryDelayedFilePaths(id);
-  }
-
   syncPrimaryClipboardOsMirror();
-  syncTextClipboardLanes();
-  syncImageClipboardLanes();
-  syncFileOfferClipboardLanes();
+  syncTextLanesToActive();
+  syncImageLanesToActive();
+  syncFileOfferLanesToActive();
 }

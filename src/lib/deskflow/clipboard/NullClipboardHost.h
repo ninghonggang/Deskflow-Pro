@@ -39,6 +39,9 @@ public:
   void notifyClipboardFailed(const QString &, const char *, const char *) override {}
   void sendClipboardProgress(const QString &, qint64, qint64, const QString &) override {}
   void syncClipboardsToActive() override {}
+  void syncTextLanesToActive() override {}
+  void syncImageLanesToActive() override {}
+  void syncFileOfferLanesToActive() override {}
   void resyncPrimaryClipboardAfterGrab(ClipboardID, uint32_t) override {}
   void propagateClipboardGrabOwnership(BaseClientProxy *, ClipboardID) override {}
   bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *) override { return false; }

@@ -250,7 +250,7 @@ void ClipboardOrchestrator::onFileClipboardOffer(
   );
   slot.ownershipOrigin = ClipboardOwnershipOrigin::RemoteOfferInstall;
   slot.pathResolution = ClipboardPathResolution::Ready;
-  m_host.syncClipboardsToActive();
+  m_host.syncFileOfferLanesToActive();
 }
 
 void ClipboardOrchestrator::adoptMeshOutboundRelayedFileOffer(
@@ -301,7 +301,7 @@ void ClipboardOrchestrator::adoptMeshOutboundRelayedFileOffer(
       "file offer: mesh-outbound relay adopted \"%s\" id=%d seq=%u (%u file(s), %llu bytes)", owner.c_str(),
       static_cast<int>(id), fileSeq, manifest->fileCount(), static_cast<unsigned long long>(total)
   );
-  m_host.syncClipboardsToActive();
+  m_host.syncFileOfferLanesToActive();
 }
 
 } // namespace deskflow::clipboard
