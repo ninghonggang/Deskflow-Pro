@@ -254,6 +254,12 @@ if grep -qE 'syncFetch\(|FilePromiseSyncFetchAdapter.*syncFetch' src/lib/deskflo
   fail=1
 fi
 
+if awk '/void MSWindowsComputer::onRenderFormat/,/^}/' src/lib/platform/MSWindowsComputer.cpp 2>/dev/null \
+  | grep -qE 'getEvent|dispatchEvent|EventTypes::System'; then
+  echo "[FAIL] MSWindowsComputer::onRenderFormat must not pump/dispatch the event queue or drop System events"
+  fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then
   exit 1
 fi

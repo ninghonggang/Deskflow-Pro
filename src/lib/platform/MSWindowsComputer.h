@@ -277,6 +277,7 @@ private:
 
   static HINSTANCE s_windowInstance;
   static constexpr UINT kClipboardReadMessage = WM_APP + 0x0020;
+  static constexpr UINT kClipboardRenderFormatMessage = WM_APP + 0x0021;
 
   // true if computer is being used as a primary computer, false otherwise
   bool m_isPrimary;
@@ -346,9 +347,11 @@ private:
   std::vector<std::string> m_readingPaths;
   //! Lazy file offer: CF_HDROP is registered for delayed rendering
   bool m_filePromiseActive = false;
+  DWORD m_filePromiseInstallSequence = 0;
   bool m_filePromiseRendering = false;
   std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> m_filePromiseProvider;
   void onRenderFormat(UINT format);
+  void completeRenderFormat(LPARAM payload);
   void startPasteGestureWatch();
   void stopPasteGestureWatch();
   bool pasteGesturePending() const;

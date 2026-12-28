@@ -1,6 +1,14 @@
 # SPDX-FileCopyrightText: (C) 2025 - 2026 Deskflow Developers
 # SPDX-License-Identifier: MIT
 
+create_test(
+  NAME WinClipboardLaneGateTests
+  DEPENDS platform
+  LIBS base arch
+  SOURCE WinClipboardLaneGateTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
+)
+
 if (WIN32 OR UNIX)
   create_test(
     NAME ClipboardImageTests

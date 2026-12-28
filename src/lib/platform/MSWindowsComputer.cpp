@@ -33,6 +33,7 @@
 #include "platform/MSWindowsEventQueueBuffer.h"
 #include "platform/MSWindowsKeyState.h"
 #include "platform/MSWindowsScreenSaver.h"
+#include "platform/WinClipboardLaneGate.h"
 
 #include <Shlobj.h>
 #include <algorithm>
@@ -45,6 +46,15 @@
 // suppress warning about GetVersionEx, which is used indirectly in this
 // compilation unit.
 #pragma warning(disable : 4996)
+
+namespace {
+
+struct FileRenderPayload {
+  bool ok = false;
+  std::vector<std::string> paths;
+};
+
+} // namespace
 
 //
 // add backwards compatible multihead support (and suppress bogus warning).
@@ -557,9 +567,19 @@ bool MSWindowsComputer::getClipboard(ClipboardID, IClipboard *dst) const
     }
     // A delayed CF_HDROP promise from the server is not shareable payload; do not
     // reuse an empty snapshot that only exists because of that placeholder.
-    if (m_filePromiseActive) {
-      LOG_DEBUG("file promise: ignoring empty clipboard snapshot while the lazy offer is active (seq=%u)",
-                m_snapshotSequenceNumber);
+    const DWORD clipboardSeq = GetClipboardSequenceNumber();
+    if (deskflow::platform::win::shouldIgnoreEmptySnapshotForFileOffer(
+            m_filePromiseActive,
+            static_cast<uint32_t>(m_filePromiseInstallSequence),
+            static_cast<uint32_t>(clipboardSeq),
+            snapshotData.size(),
+            !m_clipboardFilePaths.empty()
+        )) {
+      LOG_DEBUG(
+          "file promise: ignoring empty placeholder snapshot (offer seq=%u, current seq=%u)",
+          m_filePromiseInstallSequence,
+          clipboardSeq
+      );
       return false;
     }
     LOG_INFO("file clip: empty clipboard snapshot (seq=%u), re-reading synchronously",
@@ -634,6 +654,7 @@ bool MSWindowsComputer::fileClipSetPromise(
   );
   m_filePromiseProvider = std::move(provider);
   m_filePromiseActive = true;
+  m_filePromiseInstallSequence = GetClipboardSequenceNumber();
   m_filePromiseRendering = false;
   m_ownClipboard = true;
   m_clipboardSequenceNumber = GetClipboardSequenceNumber();
@@ -655,6 +676,7 @@ void MSWindowsComputer::clearFilePromise()
 void MSWindowsComputer::fileClipClearPromise()
 {
   m_filePromiseActive = false;
+  m_filePromiseInstallSequence = 0;
   m_filePromiseRendering = false;
   m_filePromiseProvider = nullptr;
   stopPasteGestureWatch();
@@ -688,6 +710,31 @@ bool MSWindowsComputer::pasteGesturePending() const
   return pasteModifierDown() && pasteKeyDown();
 }
 
+void MSWindowsComputer::completeRenderFormat(LPARAM lParam)
+{
+  std::unique_ptr<FileRenderPayload> payload(reinterpret_cast<FileRenderPayload *>(lParam));
+  m_filePromiseRendering = false;
+  std::vector<std::string> paths;
+  if (payload && payload->ok) {
+    paths = std::move(payload->paths);
+  }
+  if (paths.empty()) {
+    LOG_WARN("file promise: no staged files available when the paste asked for them");
+  }
+  HANDLE handle = makeComputerDropFiles(paths);
+  if (handle != nullptr) {
+    const HANDLE result = SetClipboardData(CF_HDROP, handle);
+    LOG_DEBUG("file promise: rendered %zu file(s), SetClipboardData=%p error=%lu", paths.size(), result, GetLastError());
+    if (result == nullptr) {
+      GlobalFree(handle);
+    }
+  }
+  m_filePromiseActive = false;
+  m_filePromiseInstallSequence = 0;
+  m_filePromiseProvider = nullptr;
+  stopPasteGestureWatch();
+}
+
 void MSWindowsComputer::onRenderFormat(UINT format)
 {
   LOG_INFO("file promise: WM_RENDERFORMAT format=%u active=%d", format, m_filePromiseActive ? 1 : 0);
@@ -704,53 +751,23 @@ void MSWindowsComputer::onRenderFormat(UINT format)
   if (m_filePromiseRendering) {
     return;
   }
-  std::vector<std::string> paths;
   if (m_filePromiseActive && m_filePromiseProvider != nullptr) {
     m_filePromiseRendering = true;
-    bool fetchDone = false;
-    m_filePromiseProvider->fetchAsync(-1, [&](bool ok, std::vector<std::string> fetched) {
-      if (ok) {
-        paths = std::move(fetched);
+    const HWND hwnd = m_window;
+    auto provider = m_filePromiseProvider;
+    provider->fetchAsync(-1, [hwnd, provider](bool ok, std::vector<std::string> fetched) {
+      auto *payload = new FileRenderPayload();
+      payload->ok = ok;
+      payload->paths = std::move(fetched);
+      if (!hwnd || !PostMessage(hwnd, MSWindowsComputer::kClipboardRenderFormatMessage, 0, reinterpret_cast<LPARAM>(payload))) {
+        LOG_WARN("file promise: failed to queue render completion (hwnd=%p ok=%d)", hwnd, ok ? 1 : 0);
+        delete payload;
       }
-      fetchDone = true;
+      (void)provider;
     });
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(deskflow::fileclip::kInactivityTimeoutSeconds);
-    while (!fetchDone && std::chrono::steady_clock::now() < deadline) {
-      Event event;
-      if (!m_events->getEvent(event, 0.05)) {
-        continue;
-      }
-      if (event.getType() == EventTypes::Quit) {
-        m_events->addEvent(std::move(event));
-        break;
-      }
-      // Never nest DispatchMessage while answering WM_RENDERFORMAT (stack overflow / clipboard fault).
-      if (event.getType() == EventTypes::System) {
-        Event::deleteData(event);
-        continue;
-      }
-      m_events->dispatchEvent(event);
-      Event::deleteData(event);
-    }
-    if (!fetchDone) {
-      LOG_WARN("file promise: timed out waiting for async file paths in WM_RENDERFORMAT");
-    }
-    m_filePromiseRendering = false;
+    return;
   }
-  if (paths.empty()) {
-    LOG_WARN("file promise: no staged files available when the paste asked for them");
-  }
-  HANDLE handle = makeComputerDropFiles(paths);
-  if (handle != nullptr) {
-    const HANDLE result = SetClipboardData(CF_HDROP, handle);
-    LOG_DEBUG("file promise: rendered %zu file(s), SetClipboardData=%p error=%lu", paths.size(), result, GetLastError());
-    if (result == nullptr) {
-      GlobalFree(handle);
-    }
-  }
-  m_filePromiseActive = false;
-  m_filePromiseProvider = nullptr;
-  stopPasteGestureWatch();
+  completeRenderFormat(reinterpret_cast<LPARAM>(new FileRenderPayload()));
 }
 
 void MSWindowsComputer::getShape(int32_t &x, int32_t &y, int32_t &w, int32_t &h) const
@@ -1289,6 +1306,7 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
 
   case WM_DESTROYCLIPBOARD:
     m_filePromiseActive = false;
+    m_filePromiseInstallSequence = 0;
     m_filePromiseRendering = false;
     m_filePromiseProvider = nullptr;
     stopPasteGestureWatch();
@@ -1308,6 +1326,11 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
 
   case kClipboardReadMessage:
     onClipboardRead();
+    *result = 0;
+    return true;
+
+  case kClipboardRenderFormatMessage:
+    completeRenderFormat(lParam);
     *result = 0;
     return true;
 
@@ -1729,6 +1752,7 @@ void MSWindowsComputer::onClipboardChange()
   if (!MSWindowsClipboard::isOwnedByDeskflow()) {
     // Another application replaced the clipboard: any lazy file offer is gone.
     m_filePromiseActive = false;
+    m_filePromiseInstallSequence = 0;
     m_filePromiseRendering = false;
     m_filePromiseProvider = nullptr;
     stopPasteGestureWatch();
@@ -1749,10 +1773,6 @@ void MSWindowsComputer::onClipboardChange()
 
 void MSWindowsComputer::startClipboardRead()
 {
-  if (m_filePromiseActive) {
-    LOG_DEBUG("file clip: skipping background read while lazy file promise is active");
-    return;
-  }
   if (m_clipboardReader.joinable()) {
     LOG_DEBUG("clipboard changed while reading, reading again when done");
     return;
@@ -1852,12 +1872,18 @@ void MSWindowsComputer::onClipboardRead()
     m_readingPaths.clear();
     ipcSendToClient(QStringLiteral("clipboardPreparingCancelled"));
     startClipboardRead();
-  } else if (m_filePromiseActive) {
-    LOG_DEBUG("discarding clipboard read, lazy file promise is active");
-    ipcSendToClient(QStringLiteral("clipboardPreparingCancelled"));
   } else {
     const auto snapshotBytes = m_readingClipboard ? IClipboard::marshall(m_readingClipboard.get()).size() : 0;
-    if (snapshotBytes <= 4 && m_readingPaths.empty()) {
+    if (deskflow::platform::win::shouldDiscardBackgroundReadForFilePromise(
+            m_filePromiseActive,
+            static_cast<uint32_t>(m_filePromiseInstallSequence),
+            static_cast<uint32_t>(m_readingSequenceNumber),
+            snapshotBytes,
+            !m_readingPaths.empty()
+        )) {
+      LOG_DEBUG("discarding clipboard read, placeholder only while file offer seq=%u", m_filePromiseInstallSequence);
+      ipcSendToClient(QStringLiteral("clipboardPreparingCancelled"));
+    } else if (snapshotBytes <= 4 && m_readingPaths.empty()) {
       LOG_DEBUG("discarding empty clipboard read (no eager formats or file paths)");
       ipcSendToClient(QStringLiteral("clipboardPreparingCancelled"));
     } else {
