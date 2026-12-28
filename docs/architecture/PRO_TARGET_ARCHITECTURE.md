@@ -102,6 +102,9 @@ GUI：`src/lib/gui/usecases/*` **只**调应用服务；`ports/*` 注入 core �
 **宿主边界**：`IClipboardHost` 57 虚函数按角色拆为 `IClipboardSlotStore`、`IPrimaryTransferPort`、`IPeerClipboardTransport`、`IClipboardPolicyView`、`IClipboardUiPort`，禁止恢复单体肥宿主。  
 **验收**：`ARCH_RECTIFY_2026-12-22.md` §5 G5 + 三路故障隔离专项（人为禁用/失败一路，另两路仍双向可用）；执行单 `docs/dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md`。
 
+**As-built 进度（勿与 To-Be 混淆）**：`CLIPBOARD_PHASE1_STATUS.md`（基线与 §3.4.1 met/partial 对照）。  
+**OS 约束**：Windows/macOS 仅一块系统剪贴板；To-Be 要求 **逻辑三路 + 平台调用门禁**（file-promise 期不触发 image 延迟渲染、后台读 lane-scoped 等），**不要求**也不可能存在多块 OS 剪贴板。
+
 ### 3.5 Discovery & Pairing
 
 | 端口 | 职责 | 实现 |

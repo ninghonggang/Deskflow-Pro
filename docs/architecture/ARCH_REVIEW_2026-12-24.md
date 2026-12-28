@@ -111,8 +111,28 @@
 
 ---
 
-## 5. 变更记录
+## 5. As-built 复核（2026-12-28 · 基线 `4bba5b2`）
+
+> 本节不推翻 §0–§4 对 **共享内核** 的诊断；仅对照 2026-12-24 之后已合入的 Phase 1a 代码与当前文档。
+
+| §4 根治项 | 2026-12-28 状态 | 备注 |
+|-----------|-----------------|------|
+| 1. 设计隔离硬约束成文 | **met** | `ClipboardThreeWayContract.h`、`CLIPBOARD_PHASE1_STATUS.md` |
+| 2. 异步 `fetchAsync` | **met** | C-2 关闭；见 `ARCH_STATUS` §6 |
+| 3. `ClipboardOwnership` 状态机 | **met** | 替代纯 2s 回声窗为方向；真机 G5 未签收 |
+| 4. 拆 `IClipboardHost` | **largely met** | 角色端口 + `ClipboardPrimaryTransfer` |
+| 5. text/image/file 真分路 | **partial** | **Server push / lane 槽** 已分；**`IClipboard` 全格式容器、平台单适配器、`copy` 全表扫描** 仍在 |
+| 6. arch-lint + 单测 | **partial** | `ClipboardThreeWayIsolationTests` 等已有；**G5/隔离专项、平台 lane 规则** 未闭环 |
+
+**§1 表格勘误（相对 HEAD `f613c61`）**：`ClipboardOrchestrator` 在 `ARCH_STATUS` §1 已为 **as-built**；`IClipboardImageSync` **不再**为 `INonFileClipboardSync` 别名（实现已独立）。**但** §0「中间态」结论仍成立，直至 `CLIPBOARD_PHASE1_STATUS.md` §2 F1–F5 全满足。
+
+**2026-12-28 运行时摘录（文件 lane）**：Mac `file clip: primary offered` 有日志；Win 延迟 `CF_HDROP`（handle null）+ 后台读 `OpenClipboard` error=5 — 属 **平台层未 lane-scoped**，非 wire 中断证据。
+
+---
+
+## 6. 变更记录
 
 | 日期 | 说明 |
 |------|------|
 | 2026-12-24 | 初版：整体架构/DDD 审核、级联故障传导链、设计文档缺陷清单与根治方向 |
+| 2026-12-28 | §5 As-built 复核（`4bba5b2`）；与 `CLIPBOARD_PHASE1_STATUS.md` 对齐 |

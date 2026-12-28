@@ -1,3 +1,5 @@
+> **执行状态（2026-12-28）**：**部分完成**。Step 1–4（契约/异步/ownership/host 瘦身/arch-lint 基线）已在 main 合入（见 `ARCH_STATUS` §6、基线 `4bba5b2`）。**Step 5（G5 + 三路故障隔离真机）未签收**；平台 `MSWindowsClipboard` 全格式路径、MB-CL 目录分路 → **`CLIPBOARD_PHASE1_STATUS.md` §6 Phase 1b**。下文保留原始任务描述。
+
 任务：执行 Deskflow-Pro 架构整改 **Phase 1（剪贴板域真分路）**，根治「改一个连接问题影响双机粘贴、改粘贴影响文件复制、改文件复制影响图片粘贴」的级联故障。本单是 `docs/dev/CURSOR_PROMPT_ARCH_RECTIFY_2026-12-22.md` 的 Phase 1 强化执行单，不改 Phase 2–4 范围。
 
 【背景与现场结论】

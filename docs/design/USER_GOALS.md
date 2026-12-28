@@ -82,10 +82,10 @@
 | G4 布局 | `MeshLayoutUseCase` 镜像相邻格；配对/启动自动 `addClientAdjacent` |
 | G5 密钥 | GUI 长密钥；`PairingGroupKey` 读 settings；入组写入 `pairing/groupKey` |
 | G3 | 对称开启时隐藏「编辑」降级菜单；Pro **入站/出站** 双徽章（见 `MESH_PRODUCT_SPEC.md` §6） |
-| G7 | 自动化：`tools/ai/pro-test.sh`（含剪贴板 + mesh 单测）；**A1–A15 真机** 仍建议双机抽测；**三路隔离未收口**（`ARCH_STATUS.md`：`ClipboardOrchestrator` 仍 `partial`），按 `docs/dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md` 执行 Phase 1 |
+| G7 | **partial**：编排/Server 三路 lane + 异步文件端口已落地（`ARCH_STATUS` §1 as-built）；**未封口**——平台剪贴板仍单适配器、G5/三路隔离真机未签收（`CLIPBOARD_PHASE1_STATUS.md`）；下一步 Phase 1b 平台门禁 + 文件双向 + `MB-CL` |
 | 架构 §8 core 编排器 | `MeshOrchestrator` 在 **plan 层** + GUI 执行；未合并为单进程双角色 |
 | **G1/G2 真机闭环** | **进行中**：`MESH_DEVELOPMENT_TRACKER.md` §Release R1、Epic **M0** |
-| **架构（DDD/策略/插件）** | **整改执行中（非终态）**：真源 `docs/architecture/ARCH_RECTIFY_2026-12-22.md` + `ARCH_REVIEW_2026-12-24.md` + `PRO_TARGET_ARCHITECTURE.md`（§3.4.1 三路隔离）；当前为「DDD 骨架 + 共享内核 + 同步端口」中间态，先完成剪贴板 Phase 1（`CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md`）再去 `partial`；`MESH_DEVELOPMENT_TRACKER.md` §Epic MB |
+| **架构（DDD/策略/插件）** | **整改执行中**：剪贴板 **Phase 1a**（编排） largely done、**Phase 1 整体 partial**（见 `CLIPBOARD_PHASE1_STATUS.md`）；Epic **MB-CL** 平台三分支 + `CapabilityRegistry` to-be；`ARCH_RECTIFY` Phase 2+ 待 R1/G5 闸门 |
 | **ShareMouse 对齐** | `MESH_GLOBAL_PLAN.md` / `MESH_PRODUCT_SPEC.md`（情报：WorkBuddy `ShareMouse-Intel/`，非运行时） |
 | **任务状态** | **只维护** [`MESH_DEVELOPMENT_TRACKER.md`](./MESH_DEVELOPMENT_TRACKER.md) |
 
