@@ -720,6 +720,12 @@ void MSWindowsComputer::onRenderFormat(UINT format)
       if (!m_events->getEvent(event, 0.05)) {
         continue;
       }
+      if (event.getType() == EventTypes::Quit) {
+        m_events->addEvent(std::move(event));
+        break;
+      }
+      m_events->dispatchEvent(event);
+      Event::deleteData(event);
     }
     if (!fetchDone) {
       LOG_WARN("file promise: timed out waiting for async file paths in WM_RENDERFORMAT");
