@@ -20,7 +20,7 @@ public:
 
   struct ReclaimPolicy {
     MeshMillis graceAfterSwitchMs{600};
-    MeshMillis borderSwitchGraceMs{400};
+    MeshMillis borderSwitchGraceMs{800};
     int32_t minPhysicalMotion{12};
   };
 

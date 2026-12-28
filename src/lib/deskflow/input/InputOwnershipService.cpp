@@ -67,6 +67,9 @@ bool InputOwnershipService::shouldReclaimPrimaryFromPointer(
     if (!meshOutboundSessionConnected) {
       return false;
     }
+    if (msSinceLastSwitch >= 0 && msSinceLastSwitch < m_reclaim.graceAfterSwitchMs) {
+      return false;
+    }
     return isButton || (std::abs(motionDx) + std::abs(motionDy) >= 1);
   }
   if (meshOutboundSessionConnected) {

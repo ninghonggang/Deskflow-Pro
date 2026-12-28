@@ -35,14 +35,17 @@ void InputOwnershipServiceTests::relayPhysicalWhenMesh()
 void InputOwnershipServiceTests::reclaimInjectedMotion()
 {
   deskflow::input::InputOwnershipService service;
-  QVERIFY(service.shouldReclaimPrimaryFromPointer(true, false, 1, 0, false, 0));
+  QVERIFY(!service.shouldReclaimPrimaryFromPointer(true, false, 1, 0, false, 0));
+  QVERIFY(!service.shouldReclaimPrimaryFromPointer(true, false, 1, 0, false, 300));
+  QVERIFY(service.shouldReclaimPrimaryFromPointer(true, false, 1, 0, false, 600));
 }
 
 void InputOwnershipServiceTests::borderSwitchGrace()
 {
   deskflow::input::InputOwnershipService service;
   QVERIFY(service.shouldSuppressBorderSwitch(true, 100));
-  QVERIFY(!service.shouldSuppressBorderSwitch(true, 500));
+  QVERIFY(service.shouldSuppressBorderSwitch(true, 700));
+  QVERIFY(!service.shouldSuppressBorderSwitch(true, 900));
   QVERIFY(!service.shouldSuppressBorderSwitch(false, 100));
 }
 

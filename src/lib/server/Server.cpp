@@ -579,11 +579,17 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
     m_active = dst;
     m_sinceLastComputerSwitch.start();
 
+    int32_t enterX = x;
+    int32_t enterY = y;
+    sanitizeEnterPosition(dst, enterX, enterY);
+    m_x = enterX;
+    m_y = enterY;
+
     // increment enter sequence number
     ++m_seqNum;
 
     // enter new computer
-    m_active->enter(x, y, m_seqNum, m_primaryClient->getToggleMask(), forScreensaver);
+    m_active->enter(enterX, enterY, m_seqNum, m_primaryClient->getToggleMask(), forScreensaver);
 
     if (m_enableClipboard) {
       syncClipboardsWhenMouseIdle();
@@ -821,9 +827,40 @@ BaseClientProxy *Server::mapToNeighbor(BaseClientProxy *src, Direction srcSide, 
   // zone on the destination screen. Without this, a remote client (e.g.
   // Windows in symmetric mesh) can land on its shared edge and switch
   // straight back within one event — Mac→Win ping-pong.
-  avoidJumpZone(dst, srcSide, x, y);
+  sanitizeEnterPosition(dst, x, y);
 
   return dst;
+}
+
+void Server::sanitizeEnterPosition(const BaseClientProxy *dst, int32_t &x, int32_t &y) const
+{
+  if (dst == nullptr) {
+    return;
+  }
+
+  const std::string dstName(getName(dst));
+  int32_t dx;
+  int32_t dy;
+  int32_t dw;
+  int32_t dh;
+  dst->getShape(dx, dy, dw, dh);
+  const int32_t z = getJumpZoneSize(dst);
+
+  using enum Direction;
+  if (!m_config->getNeighbor(dstName, Left, mapToFraction(dst, Left, x, y), nullptr).empty() && x < dx + z) {
+    x = dx + z;
+  }
+  if (!m_config->getNeighbor(dstName, Right, mapToFraction(dst, Right, x, y), nullptr).empty() &&
+      x > dx + dw - 1 - z) {
+    x = dx + dw - 1 - z;
+  }
+  if (!m_config->getNeighbor(dstName, Top, mapToFraction(dst, Top, x, y), nullptr).empty() && y < dy + z) {
+    y = dy + z;
+  }
+  if (!m_config->getNeighbor(dstName, Bottom, mapToFraction(dst, Bottom, x, y), nullptr).empty() &&
+      y > dy + dh - 1 - z) {
+    y = dy + dh - 1 - z;
+  }
 }
 
 void Server::avoidJumpZone(const BaseClientProxy *dst, Direction dir, int32_t &x, int32_t &y) const

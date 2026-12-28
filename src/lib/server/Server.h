@@ -302,6 +302,10 @@ private:
   // after entering the client in the given direction.
   void avoidJumpZone(const BaseClientProxy *, Direction, int32_t &x, int32_t &y) const;
 
+  // Nudge off every jump zone that borders a neighbor (corner entries may only
+  // map one axis in mapToNeighbor; avoids Mac↔Win ping-pong on shared edges).
+  void sanitizeEnterPosition(const BaseClientProxy *dst, int32_t &x, int32_t &y) const;
+
   // test if a switch is permitted.  this includes testing user
   // options like switch delay and tracking any state required to
   // implement them.  returns true iff a switch is permitted.
