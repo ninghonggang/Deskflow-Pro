@@ -43,10 +43,6 @@ if(WIN32)
     MSWindowsClipboardAnyTextConverter.h
     MSWindowsClipboardBitmapConverter.cpp
     MSWindowsClipboardBitmapConverter.h
-    MSWindowsClipboardDibImage.cpp
-    MSWindowsClipboardDibImage.h
-    MSWindowsClipboardHBitmapConverter.cpp
-    MSWindowsClipboardHBitmapConverter.h
     MSWindowsClipboardFacade.cpp
     MSWindowsClipboardFacade.h
     MSWindowsClipboardHTMLConverter.cpp

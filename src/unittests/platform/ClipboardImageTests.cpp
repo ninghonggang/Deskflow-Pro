@@ -125,23 +125,6 @@ void ClipboardImageTests::imageToDib_notAnImage_returnsEmpty()
   QVERIFY(ClipboardImage::imageToDib("not an image", "PNG").isEmpty());
 }
 
-void ClipboardImageTests::clipDibPayload_trimsTrailingPadding()
-{
-  QImage image(3, 2, QImage::Format_RGB32);
-  image.fill(Qt::magenta);
-  const QByteArray png = imageToPngBytes(image);
-  QVERIFY(!png.isEmpty());
-  const auto dib = ClipboardImage::imageToDib(png, "PNG");
-  QVERIFY(!dib.isEmpty());
-
-  QByteArray padded = dib;
-  padded.append(QByteArray(4096, '\xcd'));
-  const auto clipped = ClipboardImage::clipDibPayload(padded);
-
-  QCOMPARE(clipped.size(), dib.size());
-  QCOMPARE(ClipboardImage::clipDibPayload(dib), dib);
-}
-
 void ClipboardImageTests::dibToImage_topDownNegativeHeight()
 {
   QImage image(2, 2, QImage::Format_RGB32);
@@ -164,75 +147,6 @@ void ClipboardImageTests::dibToBmp_emptyOrTruncatedHeader_returnsEmpty()
 {
   QVERIFY(ClipboardImage::dibToBmp({}).isEmpty());
   QVERIFY(ClipboardImage::dibToBmp(QByteArray(8, 0)).isEmpty());
-}
-
-void ClipboardImageTests::pngForSync_cropsTrailingBlackRows()
-{
-  QImage image(40, 60, QImage::Format_RGB32);
-  image.fill(Qt::black);
-  for (int y = 0; y < 12; ++y) {
-    for (int x = 0; x < image.width(); ++x) {
-      image.setPixel(x, y, qRgb(40, 41, 42));
-    }
-  }
-  // sparse noise on padding rows (Snipaste-style) must not block crop
-  for (int y = 12; y < image.height(); ++y) {
-    image.setPixel(0, y, qRgb(50, 50, 50));
-    image.setPixel(1, y, qRgb(50, 50, 50));
-  }
-  const QByteArray png = imageToPngBytes(image);
-  const QByteArray synced = ClipboardImage::pngForSync(png);
-  QVERIFY(!synced.isEmpty());
-  const int outHeight = QImage::fromData(synced, "PNG").height();
-  QVERIFY(outHeight < image.height());
-  QVERIFY(outHeight >= 10);
-}
-
-void ClipboardImageTests::dibToPngForSync_cropsTrailingBlackRows()
-{
-  QImage image(3, 2, QImage::Format_RGB32);
-  image.fill(Qt::magenta);
-  const QByteArray dib = ClipboardImage::imageToDib(imageToPngBytes(image), "PNG");
-  QVERIFY(!dib.isEmpty());
-  const QByteArray png = ClipboardImage::dibToPngForSync(dib);
-  QVERIFY(!png.isEmpty());
-  QCOMPARE(QImage::fromData(png, "PNG").size(), image.size());
-}
-
-void ClipboardImageTests::clipDibPayload_doesNotExpandHeightFromPadding()
-{
-  QImage image(8, 3, QImage::Format_RGB32);
-  image.fill(Qt::green);
-  const QByteArray png = imageToPngBytes(image);
-  QVERIFY(!png.isEmpty());
-  const auto dib = ClipboardImage::imageToDib(png, "PNG");
-  QVERIFY(!dib.isEmpty());
-
-  const qint32 declaredHeight = qFromLittleEndian<qint32>(dib.constData() + 8);
-  const quint32 absDeclared = static_cast<quint32>(std::abs(static_cast<qint64>(declaredHeight)));
-
-  QByteArray padded = dib;
-  const quint32 rowBytes = ((8u * 32u + 31u) / 32u) * 4u;
-  padded.append(QByteArray(static_cast<int>(rowBytes * 20), '\x00'));
-
-  const auto clipped = ClipboardImage::clipDibPayload(padded);
-  const qint32 clippedHeight = qFromLittleEndian<qint32>(clipped.constData() + 8);
-  QCOMPARE(std::abs(clippedHeight), static_cast<int>(absDeclared));
-  QVERIFY(!ClipboardImage::dibToImage(clipped, "PNG").isEmpty());
-}
-
-void ClipboardImageTests::dibToImage_oversizedGlobalBuffer_stillDecodes()
-{
-  QImage image(4, 4, QImage::Format_RGB32);
-  image.fill(Qt::cyan);
-  const QByteArray png = imageToPngBytes(image);
-  QVERIFY(!png.isEmpty());
-  QByteArray dib = ClipboardImage::imageToDib(png, "PNG");
-  dib.append(QByteArray(8192, '\x00'));
-
-  const auto encoded = ClipboardImage::dibToImage(dib, "PNG");
-  QVERIFY(!encoded.isEmpty());
-  QCOMPARE(QImage::fromData(encoded, "PNG").size(), image.size());
 }
 
 QTEST_MAIN(ClipboardImageTests)

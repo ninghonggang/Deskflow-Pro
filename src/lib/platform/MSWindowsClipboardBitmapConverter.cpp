@@ -9,10 +9,6 @@
 #include "platform/MSWindowsClipboardBitmapConverter.h"
 
 #include "base/Log.h"
-#include "platform/ClipboardImage.h"
-#include "platform/MSWindowsClipboardDibImage.h"
-
-#include <QByteArray>
 
 #include <QtEndian>
 
@@ -93,30 +89,70 @@ std::string MSWindowsClipboardBitmapConverter::toIClipboard(HANDLE data) const
     return std::string();
   }
   const uint32_t srcSize = static_cast<uint32_t>(GlobalSize(data));
-  const QByteArray dibBytes(static_cast<const char *>(src), static_cast<qsizetype>(srcSize));
-  const QByteArray clipped = deskflow::ClipboardImage::clipDibPayload(dibBytes);
 
-  const BITMAPINFO *bitmap = static_cast<const BITMAPINFO *>(clipped.isEmpty() ? src : clipped.constData());
-  const LONG w = bitmap->bmiHeader.biWidth;
-  const LONG h = bitmap->bmiHeader.biHeight;
-  const LONG absHeight = (h < 0) ? -h : h;
+  const BITMAPINFO *bitmap = static_cast<const BITMAPINFO *>(src);
   LOG(
-      (CLOG_INFO "bitmap: %dx%d %d", w, absHeight,
+      (CLOG_INFO "bitmap: %dx%d %d", bitmap->bmiHeader.biWidth, bitmap->bmiHeader.biHeight,
        (int)bitmap->bmiHeader.biBitCount)
   );
-  if (clipped.isEmpty() && dibBytes.size() >= static_cast<qsizetype>(sizeof(BITMAPINFOHEADER))) {
-    LOG_WARN("clipboard bitmap: CF_DIB payload failed dib validation (%u bytes)", srcSize);
-  }
-
-  const void *srcBits = deskflow::winClipboard::dibPixelBits(bitmap);
-  std::string image;
-  if (!deskflow::winClipboard::normalizeClipboardDibToTopDown32bpp(bitmap, srcBits, image)) {
-    LOG_WARN("clipboard bitmap: GDI normalize failed (depth=%d comp=%d)", bitmap->bmiHeader.biBitCount,
-             bitmap->bmiHeader.biCompression);
+  if (bitmap->bmiHeader.biPlanes == 1 && (bitmap->bmiHeader.biBitCount == 24 || bitmap->bmiHeader.biBitCount == 32) &&
+      bitmap->bmiHeader.biCompression == BI_RGB) {
+    std::string image(static_cast<char const *>(src), srcSize);
     GlobalUnlock(data);
-    return {};
+    return image;
   }
 
+  LOG_INFO("convert image from: depth=%d comp=%d", bitmap->bmiHeader.biBitCount, bitmap->bmiHeader.biCompression);
+  void *raw;
+  BITMAPINFOHEADER info;
+  LONG w = bitmap->bmiHeader.biWidth;
+  LONG h = bitmap->bmiHeader.biHeight;
+  const LONG absHeight = (h < 0) ? -h : h;
+  info.biSize = sizeof(BITMAPINFOHEADER);
+  info.biWidth = w;
+  info.biHeight = h;
+  info.biPlanes = 1;
+  info.biBitCount = 32;
+  info.biCompression = BI_RGB;
+  info.biSizeImage = 0;
+  info.biXPelsPerMeter = 1000;
+  info.biYPelsPerMeter = 1000;
+  info.biClrUsed = 0;
+  info.biClrImportant = 0;
+  HDC dc = GetDC(nullptr);
+  HBITMAP dst = CreateDIBSection(dc, (BITMAPINFO *)&info, DIB_RGB_COLORS, &raw, nullptr, 0);
+  if (dst == nullptr || raw == nullptr) {
+    LOG_WARN("failed to allocate destination bitmap for clipboard image");
+    ReleaseDC(nullptr, dc);
+    GlobalUnlock(data);
+    return std::string();
+  }
+
+  const char *srcBits = (const char *)bitmap + bitmap->bmiHeader.biSize;
+  if (bitmap->bmiHeader.biBitCount >= 16) {
+    if (bitmap->bmiHeader.biCompression == BI_BITFIELDS &&
+        (bitmap->bmiHeader.biBitCount == 16 || bitmap->bmiHeader.biBitCount == 32)) {
+      srcBits += 3 * sizeof(DWORD);
+    }
+  } else if (bitmap->bmiHeader.biClrUsed != 0) {
+    srcBits += bitmap->bmiHeader.biClrUsed * sizeof(RGBQUAD);
+  } else {
+    srcBits += (1i64 << bitmap->bmiHeader.biBitCount) * sizeof(RGBQUAD);
+  }
+
+  HDC dstDC = CreateCompatibleDC(dc);
+  HGDIOBJ oldBitmap = SelectObject(dstDC, dst);
+  SetDIBitsToDevice(dstDC, 0, 0, w, absHeight, 0, 0, 0, absHeight, srcBits, bitmap, DIB_RGB_COLORS);
+  SelectObject(dstDC, oldBitmap);
+  DeleteDC(dstDC);
+  GdiFlush();
+
+  std::string image((const char *)&info, info.biSize);
+  image.append((const char *)raw, static_cast<size_t>(4) * static_cast<size_t>(w) * static_cast<size_t>(absHeight));
+
+  DeleteObject(dst);
+  ReleaseDC(nullptr, dc);
   GlobalUnlock(data);
+
   return image;
 }
