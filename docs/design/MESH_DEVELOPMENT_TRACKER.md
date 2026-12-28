@@ -18,7 +18,8 @@
 | 菜单栏无托盘图标 | Pro 主题 ID 与 qrc 路径不一致 → `No Icon set` | P0-GUI-1 `done` 待安装签收 |
 | 日志反复 `opening new socket` + TLS | 出站 **握手未完成**（B-03）或 Win 未 listen | P0-CONN-1 |
 
-**开发排期原则**：在 R1 **verified** 之前，不展开 Phase 1–4 大 refactor；仅允许 Phase 0 已收口项 + 连通止血。
+**开发排期原则**：在 R1 **verified** 之前，不展开 **Phase 2–4** 大 refactor（输入所有权/O-25、策略注入大扫除）；Phase 0 止血 + 连通优先。  
+**例外（2026-12-24 已合入）**：`ARCH_RECTIFY` **剪贴板 Phase 1a**（编排/三路 lane）可在 R1 并行；**Phase 1 封口**与 G3 **verified** 仍以 `CLIPBOARD_PHASE1_STATUS.md` §2 为准，**不等同**于 Tracker 上「Phase 1–4 全开」。
 
 ---
 
@@ -166,7 +167,7 @@
 |------|------|------|
 | G1 对等键鼠过屏 | `blocked` | R1-6、D01-* |
 | G2 对称 mesh 连接 | `blocked` | R1-1~5、ROAM-2 |
-| G3 剪贴板（含文件延迟） | `partial` | Phase 0 P0-1 已修；R1-7 / Phase 1 |
+| G3 剪贴板（含文件延迟） | `partial` | Phase 1a 编排已合入；**封口**见 `CLIPBOARD_PHASE1_STATUS.md`（G5 文件/三路隔离、平台 lane）；R1-7 文本 partial |
 | G4 屏幕布局权威 | `done` 代码 | R1 真机布局一致待核 |
 | G5–G8 | `todo`/`partial` | 见 `USER_GOALS.md`；无签收证据 |
 

@@ -1,7 +1,8 @@
 # Deskflow-Pro 架构实现状态（as-built 真源）
 
 > 与 `PRO_TARGET_ARCHITECTURE.md`（to-be）对照使用。Agent 动手前更新本表；WP 完成后迁移状态并削减豁免行。  
-> 审查与整改真源：`ARCH_RECTIFY_2026-12-22.md` · `ARCH_REVIEW_2026-12-24.md`（含 §6 复核更新）· `ARCH_REVIEW_2026-12-18.md` · 执行单：`docs/dev/CURSOR_HANDOVER_ARCH_FIX.md`（WP-0..WP-6，已被 2026-12-22 整改取代）
+> **剪贴板 Phase 1 是否「封口」**：见 **`CLIPBOARD_PHASE1_STATUS.md`**（完成定义 + §3.4.1 对照；勿仅因本表 Orchestrator 为 as-built 即宣称三路改完）。  
+> 审查与整改真源：`ARCH_RECTIFY_2026-12-22.md` · `ARCH_REVIEW_2026-12-24.md`（§6 见 2026-12-28 复核）· `ARCH_REVIEW_2026-12-18.md` · 执行单：`docs/dev/CURSOR_HANDOVER_ARCH_FIX.md`（WP-0..WP-6，已被 2026-12-22 整改取代）
 
 **状态词**：`as-built` 已接线可用 · `partial` 骨架/双路径 · `dead` 零引用待删 · `to-be` 仅设计
 
@@ -111,10 +112,20 @@
 | C-5 | **部分关闭** | `arch-lint` 已有 Phase-1 / lane / Settings 规则；**2026-12-25** 增补 `Server.cpp` 禁止 `primaryMotionAction` / `CornerSwitchCondition` / `mesh D-01b` 字面量 |
 | C-6 | **部分关闭** | `isSwitchOkay` 与边界阻塞日志经 `SwitchPolicy`；`ServerBootstrapOptions` 注入；`borderSwitchGraceMs` 在 `InputOwnershipService` |
 | C-7 | **部分关闭** | 指针主屏/次屏运动经 `m_inputOwnership.primaryMotion`；relay/reclaim 仍经 `meshRelay*` / `shouldReclaimPrimaryFromLocalInput` 薄封装 |
-| C-8 | **部分关闭（server）** | `ServerClipboardLanes.h` 物理分槽已落地；**裁决**：`Clipboard.h` **保留**为屏障/OS marshall 的全格式容器，**不**并入 lane 槽位（与 `ServerClipboardSlotEntity` 并存，非重复债） |
+| C-8 | **部分关闭（server）** | `ServerClipboardLanes.h` 物理分槽已落地；**裁决**：`Clipboard.h` **保留**为屏障/OS marshall 的全格式容器，**不**并入 lane 槽位（与 `ServerClipboardSlotEntity` 并存）。**平台层**仍单适配器 + 全格式 `copy` → 见 `CLIPBOARD_PHASE1_STATUS.md` §4–§6 |
+| **Phase 1 封口** | **partial** | Phase 1a（编排/Server） largely as-built；**F1–F5 未全满足**（G5/三路隔离真机、`CapabilityRegistry`、平台 lane 门禁、MB-CL） |
 
 ### 6.1 运行时未决（仅记录，不臆断根因）
 
 | 项 | 观察 | 状态 |
 |---|---|---|
 | Win 周期 `client dead` / `layout not installed` | 同上；joiner eager 剪贴板经 `MeshOutboundClipboardRelay` → outbound client → 权威 server（D-01 下 Win 仅 server 抓 OS） | **部分修复**（保活 + P0 DIB + layout WARN + joiner 中继） |
+| Mac↔Win **文件**剪贴板 | 2026-12-28：Mac offer 有日志；Win 延迟 CF_HDROP 空壳 + 后台读风暴（`error=5`）；与 image 修路径共用 Win 剪贴板 API | **open**；Phase 1b 平台门禁 + G5 文件子集 |
+
+---
+
+## 7. 变更日志（续）
+
+| 日期 | 变更 |
+|------|------|
+| 2026-12-28 | 新增 `CLIPBOARD_PHASE1_STATUS.md`；§6 增 Phase 1 封口 partial、文件剪贴板 open 项；统一「Orchestrator as-built ≠ Phase 1 done」口径 |

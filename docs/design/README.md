@@ -31,7 +31,8 @@
 | [../dev/CURSOR_PROMPT_REVIEW_SKILL_ALIGN_2026-12-23.md](../dev/CURSOR_PROMPT_REVIEW_SKILL_ALIGN_2026-12-23.md) | Cursor 只读复核提示词：按更新后的 skill/技术 guard 复核架构与三个止血 commit | 2026-12-23 |
 | [../dev/CURSOR_PROMPT_GUI_DNS_BLOCK_2026-12-23.md](../dev/CURSOR_PROMPT_GUI_DNS_BLOCK_2026-12-23.md) | Cursor 修复提示词：Mac GUI 主线程同步 DNS/mDNS 反查卡死（beachball） | **2026-12-23 · 根因已定位（`e47a764` 已修）** |
 | [../architecture/ARCH_REVIEW_2026-12-24.md](../architecture/ARCH_REVIEW_2026-12-24.md) | 整体架构/DDD 审核：规划 vs 落地、级联故障传导链（文件:行）、设计文档缺陷清单 | **2026-12-24** |
-| [../dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md](../dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md) | Cursor Phase 1 强化执行单：文本/图片/文件三路真分路 + 异步端口 + 拆 57 虚函数宿主 | **2026-12-24 · 待执行** |
+| [../architecture/CLIPBOARD_PHASE1_STATUS.md](../architecture/CLIPBOARD_PHASE1_STATUS.md) | **剪贴板 Phase 1 完成定义**、§3.4.1 对照、Phase 1b/MB-CL backlog | **2026-12-28 · 真源** |
+| [../dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md](../dev/CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md) | Cursor Phase 1 强化执行单：文本/图片/文件三路真分路 + 异步端口 + 拆 57 虚函数宿主 | **2026-12-24 · 部分完成**（Step 1–4  largely；**Step 5 G5/隔离专项未签收**；平台分路 → Phase 1b / MB-CL） |
 
 ## 行为真源（非 redesign）
 
