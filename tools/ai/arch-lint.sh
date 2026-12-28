@@ -239,6 +239,33 @@ if awk '/void MSWindowsComputer::onRenderFormat/,/^}/' src/lib/platform/MSWindow
   fail=1
 fi
 
+if awk '/void MSWindowsComputer::onFilePromiseStagingReady/,/^}/' src/lib/platform/MSWindowsComputer.cpp 2>/dev/null \
+  | grep -qE 'SetClipboardData'; then
+  echo "[FAIL] onFilePromiseStagingReady must not call SetClipboardData (staging only; render inside WM_RENDERFORMAT)"
+  fail=1
+fi
+
+win_cpp='src/lib/platform/MSWindowsComputer.cpp'
+if grep -q 'completeRenderFormat' "$win_cpp" 2>/dev/null; then
+  if awk '/void MSWindowsComputer::completeRenderFormat/,/^}/' "$win_cpp" 2>/dev/null \
+    | grep -qE 'SetClipboardData'; then
+    echo "[FAIL] completeRenderFormat must not SetClipboardData without WM_RENDERFORMAT/OpenClipboard contract"
+    fail=1
+  fi
+fi
+
+# arch-lint self-test: rules must match known violations
+if ! printf '%s\n' 'void MSWindowsComputer::onRenderFormat(UINT f) { getEvent(); }' \
+  | grep -qE 'getEvent|dispatchEvent|EventTypes::System'; then
+  echo "[FAIL] arch-lint self-test: onRenderFormat pump rule did not match synthetic violation"
+  fail=1
+fi
+if ! printf '%s\n' 'void MSWindowsComputer::onFilePromiseStagingReady(LPARAM l) { SetClipboardData(CF_HDROP, h); }' \
+  | grep -qE 'SetClipboardData'; then
+  echo "[FAIL] arch-lint self-test: staging SetClipboardData rule did not match synthetic violation"
+  fail=1
+fi
+
 if [[ $fail -ne 0 ]]; then
   exit 1
 fi

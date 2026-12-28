@@ -277,7 +277,8 @@ private:
 
   static HINSTANCE s_windowInstance;
   static constexpr UINT kClipboardReadMessage = WM_APP + 0x0020;
-  static constexpr UINT kClipboardRenderFormatMessage = WM_APP + 0x0021;
+  //! Prefetch completed on the event thread; applied on the window thread (never SetClipboardData here).
+  static constexpr UINT kClipboardStagingReadyMessage = WM_APP + 0x0021;
 
   // true if computer is being used as a primary computer, false otherwise
   bool m_isPrimary;
@@ -348,10 +349,13 @@ private:
   //! Lazy file offer: CF_HDROP is registered for delayed rendering
   bool m_filePromiseActive = false;
   DWORD m_filePromiseInstallSequence = 0;
-  bool m_filePromiseRendering = false;
+  bool m_filePromiseStagingReady = false;
+  std::vector<std::string> m_filePromiseStagedPaths;
   std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> m_filePromiseProvider;
+  void startFilePromisePrefetch();
+  void onFilePromiseStagingReady(LPARAM payload);
+  void commitDelayedHdropFromStagedPaths();
   void onRenderFormat(UINT format);
-  void completeRenderFormat(LPARAM payload);
   void startPasteGestureWatch();
   void stopPasteGestureWatch();
   bool pasteGesturePending() const;

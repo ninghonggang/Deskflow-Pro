@@ -113,6 +113,7 @@
 | C-6 | **已关闭** | `isSwitchOkay` 与边界阻塞诊断均经 `m_switchPolicy.evaluate(switchCtx)`；`ServerBootstrapOptions` 注入 |
 | C-7 | **已关闭** | `InputOwnershipService` 内联 mesh 运动/回收规则 + `nudgeCursorOffJumpZone`；`Server` 仅传形状上下文 |
 | C-8 | **已关闭** | Server：`ServerClipboardLaneSync` 三路同步；Orchestrator `Offer`/`Fetch`/`Receive`；Win `WinClipboardLaneGate`；`ServerClipboardHost` 按 role 分编译单元转发；lazy 由 Orchestrator/Client 实例 + `Computer::applyLazyFileClipboardPolicy`，`ClipboardLazyFileScope` 仅 RAII。**裁决**：`Clipboard.h` 仍为屏障专用全格式容器，lane 槽不得回退共用 |
+| 2026-12-28 | P0-2 回归修复：`completeRenderFormat` 跨消息 `SetClipboardData` 导致 Win32 error 1418；改为 offer 时 `fetchAsync` 预取 staging，`SetClipboardData` 仅在 `WM_RENDERFORMAT` 内执行 |
 | **Phase 1 封口** | **partial** | C-8 结构拆分已落地；G5 真机三路故障注入与 `CapabilityRegistry` 决策仍待验 |
 
 ### 6.1 运行时未决（仅记录，不臆断根因）

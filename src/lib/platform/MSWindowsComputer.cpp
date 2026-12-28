@@ -29,6 +29,7 @@
 #include "deskflow/KeyMap.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "platform/MSWindowsClipboard.h"
+#include "platform/WinFileRenderPolicy.h"
 #include "platform/MSWindowsDesks.h"
 #include "platform/MSWindowsEventQueueBuffer.h"
 #include "platform/MSWindowsKeyState.h"
@@ -49,7 +50,7 @@
 
 namespace {
 
-struct FileRenderPayload {
+struct FileStagingPayload {
   bool ok = false;
   std::vector<std::string> paths;
 };
@@ -253,7 +254,8 @@ MSWindowsComputer::~MSWindowsComputer()
     m_clipboardReader.join();
   }
   m_filePromiseActive = false;
-  m_filePromiseRendering = false;
+  m_filePromiseStagingReady = false;
+  m_filePromiseStagedPaths.clear();
   m_filePromiseProvider = nullptr;
   stopPasteGestureWatch();
   if (m_isEnabled) {
@@ -450,7 +452,8 @@ bool MSWindowsComputer::setClipboard(ClipboardID id, const IClipboard *src)
 
   // Writing the clipboard replaces any lazy file offer we installed.
   m_filePromiseActive = false;
-  m_filePromiseRendering = false;
+  m_filePromiseStagingReady = false;
+  m_filePromiseStagedPaths.clear();
   m_filePromiseProvider = nullptr;
   stopPasteGestureWatch();
 
@@ -655,7 +658,8 @@ bool MSWindowsComputer::fileClipSetPromise(
   m_filePromiseProvider = std::move(provider);
   m_filePromiseActive = true;
   m_filePromiseInstallSequence = GetClipboardSequenceNumber();
-  m_filePromiseRendering = false;
+  m_filePromiseStagingReady = false;
+  m_filePromiseStagedPaths.clear();
   m_ownClipboard = true;
   m_clipboardSequenceNumber = GetClipboardSequenceNumber();
   m_clipboardSnapshot.reset();
@@ -663,6 +667,7 @@ bool MSWindowsComputer::fileClipSetPromise(
   // Only gestures made after the offer arrived count as a paste.
   s_lastPasteGestureTick.store(0);
   startPasteGestureWatch();
+  startFilePromisePrefetch();
   return available;
 }
 
@@ -677,7 +682,80 @@ void MSWindowsComputer::fileClipClearPromise()
 {
   m_filePromiseActive = false;
   m_filePromiseInstallSequence = 0;
-  m_filePromiseRendering = false;
+  m_filePromiseStagingReady = false;
+  m_filePromiseStagedPaths.clear();
+  m_filePromiseProvider = nullptr;
+  stopPasteGestureWatch();
+}
+
+void MSWindowsComputer::startFilePromisePrefetch()
+{
+  if (!m_filePromiseActive || m_filePromiseProvider == nullptr) {
+    return;
+  }
+  m_filePromiseStagingReady = false;
+  m_filePromiseStagedPaths.clear();
+  const HWND hwnd = m_window;
+  auto provider = m_filePromiseProvider;
+  provider->fetchAsync(-1, [hwnd](bool ok, std::vector<std::string> fetched) {
+    auto *payload = new FileStagingPayload();
+    payload->ok = ok;
+    payload->paths = std::move(fetched);
+    if (hwnd == nullptr || !IsWindow(hwnd)) {
+      delete payload;
+      return;
+    }
+    if (!PostMessage(
+            hwnd, MSWindowsComputer::kClipboardStagingReadyMessage, 0, reinterpret_cast<LPARAM>(payload)
+        )) {
+      LOG_WARN("file promise: failed to post staging ready (hwnd=%p ok=%d error=%lu)", hwnd, ok ? 1 : 0, GetLastError());
+      delete payload;
+    }
+  });
+}
+
+void MSWindowsComputer::onFilePromiseStagingReady(LPARAM lParam)
+{
+  std::unique_ptr<FileStagingPayload> payload(reinterpret_cast<FileStagingPayload *>(lParam));
+  if (payload == nullptr || !payload->ok || payload->paths.empty()) {
+    m_filePromiseStagingReady = false;
+    m_filePromiseStagedPaths.clear();
+    if (!m_filePromiseActive) {
+      return;
+    }
+    LOG_WARN("file promise: prefetch failed or returned no paths");
+    return;
+  }
+  m_filePromiseStagedPaths = std::move(payload->paths);
+  m_filePromiseStagingReady = true;
+  LOG_DEBUG("file promise: prefetched %zu path(s) for delayed CF_HDROP", m_filePromiseStagedPaths.size());
+}
+
+void MSWindowsComputer::commitDelayedHdropFromStagedPaths()
+{
+  using deskflow::platform::win::maySetClipboardDataForDelayedFileRender;
+  if (!maySetClipboardDataForDelayedFileRender(true, false)) {
+    LOG_WARN("file promise: internal error: commitDelayedHdrop outside WM_RENDERFORMAT");
+    return;
+  }
+  std::vector<std::string> paths = m_filePromiseStagedPaths;
+  if (paths.empty()) {
+    LOG_WARN("file promise: no staged files available when the paste asked for them");
+  }
+  HANDLE handle = makeComputerDropFiles(paths);
+  if (handle != nullptr) {
+    const HANDLE result = SetClipboardData(CF_HDROP, handle);
+    if (result == nullptr) {
+      LOG_WARN("file promise: SetClipboardData failed error=%lu", GetLastError());
+      GlobalFree(handle);
+    } else {
+      LOG_INFO("file promise: rendered %zu file(s), SetClipboardData=%p", paths.size(), result);
+    }
+  }
+  m_filePromiseActive = false;
+  m_filePromiseInstallSequence = 0;
+  m_filePromiseStagingReady = false;
+  m_filePromiseStagedPaths.clear();
   m_filePromiseProvider = nullptr;
   stopPasteGestureWatch();
 }
@@ -710,33 +788,10 @@ bool MSWindowsComputer::pasteGesturePending() const
   return pasteModifierDown() && pasteKeyDown();
 }
 
-void MSWindowsComputer::completeRenderFormat(LPARAM lParam)
-{
-  std::unique_ptr<FileRenderPayload> payload(reinterpret_cast<FileRenderPayload *>(lParam));
-  m_filePromiseRendering = false;
-  std::vector<std::string> paths;
-  if (payload && payload->ok) {
-    paths = std::move(payload->paths);
-  }
-  if (paths.empty()) {
-    LOG_WARN("file promise: no staged files available when the paste asked for them");
-  }
-  HANDLE handle = makeComputerDropFiles(paths);
-  if (handle != nullptr) {
-    const HANDLE result = SetClipboardData(CF_HDROP, handle);
-    LOG_DEBUG("file promise: rendered %zu file(s), SetClipboardData=%p error=%lu", paths.size(), result, GetLastError());
-    if (result == nullptr) {
-      GlobalFree(handle);
-    }
-  }
-  m_filePromiseActive = false;
-  m_filePromiseInstallSequence = 0;
-  m_filePromiseProvider = nullptr;
-  stopPasteGestureWatch();
-}
-
 void MSWindowsComputer::onRenderFormat(UINT format)
 {
+  using deskflow::platform::win::shouldDeferDelayedRenderUntilStagingReady;
+
   LOG_INFO("file promise: WM_RENDERFORMAT format=%u active=%d", format, m_filePromiseActive ? 1 : 0);
   if (format != CF_HDROP) {
     return;
@@ -748,26 +803,14 @@ void MSWindowsComputer::onRenderFormat(UINT format)
     LOG_DEBUG("file promise: render request without a paste, keeping the offer");
     return;
   }
-  if (m_filePromiseRendering) {
+  if (!m_filePromiseActive || m_filePromiseProvider == nullptr) {
     return;
   }
-  if (m_filePromiseActive && m_filePromiseProvider != nullptr) {
-    m_filePromiseRendering = true;
-    const HWND hwnd = m_window;
-    auto provider = m_filePromiseProvider;
-    provider->fetchAsync(-1, [hwnd, provider](bool ok, std::vector<std::string> fetched) {
-      auto *payload = new FileRenderPayload();
-      payload->ok = ok;
-      payload->paths = std::move(fetched);
-      if (!hwnd || !PostMessage(hwnd, MSWindowsComputer::kClipboardRenderFormatMessage, 0, reinterpret_cast<LPARAM>(payload))) {
-        LOG_WARN("file promise: failed to queue render completion (hwnd=%p ok=%d)", hwnd, ok ? 1 : 0);
-        delete payload;
-      }
-      (void)provider;
-    });
+  if (shouldDeferDelayedRenderUntilStagingReady(m_filePromiseStagingReady)) {
+    LOG_DEBUG("file promise: WM_RENDERFORMAT before prefetch ready; waiting for next paste request");
     return;
   }
-  completeRenderFormat(reinterpret_cast<LPARAM>(new FileRenderPayload()));
+  commitDelayedHdropFromStagedPaths();
 }
 
 void MSWindowsComputer::getShape(int32_t &x, int32_t &y, int32_t &w, int32_t &h) const
@@ -1307,7 +1350,8 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
   case WM_DESTROYCLIPBOARD:
     m_filePromiseActive = false;
     m_filePromiseInstallSequence = 0;
-    m_filePromiseRendering = false;
+    m_filePromiseStagingReady = false;
+    m_filePromiseStagedPaths.clear();
     m_filePromiseProvider = nullptr;
     stopPasteGestureWatch();
     *result = 0;
@@ -1329,8 +1373,8 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
     *result = 0;
     return true;
 
-  case kClipboardRenderFormatMessage:
-    completeRenderFormat(lParam);
+  case kClipboardStagingReadyMessage:
+    onFilePromiseStagingReady(lParam);
     *result = 0;
     return true;
 
@@ -1753,7 +1797,8 @@ void MSWindowsComputer::onClipboardChange()
     // Another application replaced the clipboard: any lazy file offer is gone.
     m_filePromiseActive = false;
     m_filePromiseInstallSequence = 0;
-    m_filePromiseRendering = false;
+    m_filePromiseStagingReady = false;
+    m_filePromiseStagedPaths.clear();
     m_filePromiseProvider = nullptr;
     stopPasteGestureWatch();
     if (m_ownClipboard) {
