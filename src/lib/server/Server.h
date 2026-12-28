@@ -402,10 +402,6 @@ private:
   bool onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical = true);
   void onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical = true);
   void onMouseWheel(int32_t xDelta, int32_t yDelta, bool localPhysical = true);
-  [[nodiscard]] bool shouldReclaimPrimaryFromLocalInput(
-      int32_t motionDx, int32_t motionDy, bool isButton, bool localPhysical
-  ) const;
-
   // add client to list and attach event handlers for client
   bool addClient(BaseClientProxy *);
 
@@ -428,7 +424,6 @@ private:
 
   // force the cursor off of \p client
   void forceLeaveClient(const BaseClientProxy *client);
-  void nudgeCursorOffJumpZone(BaseClientProxy *client, int32_t &x, int32_t &y) const;
   [[nodiscard]] bool shouldSuppressMeshBorderSwitch() const;
   [[nodiscard]] bool meshRelayPointerToActive(bool localPhysical) const;
   [[nodiscard]] bool meshRelayKeyToActive(bool localPhysical) const;

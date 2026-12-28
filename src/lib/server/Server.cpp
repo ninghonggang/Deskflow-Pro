@@ -1747,19 +1747,6 @@ bool Server::shouldSuppressMeshBorderSwitch() const
   return m_inputOwnership.shouldSuppressBorderSwitch(ipcMeshOutboundPeerConnectedForArbitration(), msSince);
 }
 
-void Server::nudgeCursorOffJumpZone(BaseClientProxy *client, int32_t &x, int32_t &y) const
-{
-  if (client == nullptr) {
-    return;
-  }
-  int32_t ax;
-  int32_t ay;
-  int32_t aw;
-  int32_t ah;
-  client->getShape(ax, ay, aw, ah);
-  deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(ax, ay, aw, ah, getJumpZoneSize(client), x, y);
-}
-
 bool Server::meshRelayPointerToActive(const bool localPhysical) const
 {
   return m_inputOwnership.shouldRelayPointerToActive(
@@ -1781,13 +1768,24 @@ void Server::meshTryReclaimInjectedInput(
   if (localPhysical || m_primaryClient == nullptr || m_active == m_primaryClient) {
     return;
   }
-  if (!shouldReclaimPrimaryFromLocalInput(motionDx, motionDy, isButton, false)) {
+  const deskflow::input::InputOwnershipService::MeshMillis msSince =
+      m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
+  if (!m_inputOwnership.shouldReclaimPrimaryFromPointer(
+          ipcMeshOutboundPeerConnectedForArbitration(), false, motionDx, motionDy, isButton, msSince
+      )) {
     return;
   }
   int32_t px = 0;
   int32_t py = 0;
   m_primaryClient->getCursorPos(px, py);
-  nudgeCursorOffJumpZone(m_primaryClient, px, py);
+  int32_t ax = 0;
+  int32_t ay = 0;
+  int32_t aw = 0;
+  int32_t ah = 0;
+  m_primaryClient->getShape(ax, ay, aw, ah);
+  deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
+      ax, ay, aw, ah, getJumpZoneSize(m_primaryClient), px, py
+  );
   LOG_INFO("mesh outbound: reclaiming primary from injected input at %d,%d", px, py);
   switchComputer(m_primaryClient, px, py, false);
 }
@@ -1810,17 +1808,6 @@ bool Server::meshConsumeSuppressedPointerUp(const ButtonID id, const bool localP
   return true;
 }
 
-bool Server::shouldReclaimPrimaryFromLocalInput(
-    int32_t motionDx, int32_t motionDy, bool isButton, bool localPhysical
-) const
-{
-  const deskflow::input::InputOwnershipService::MeshMillis msSince =
-      m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
-  return m_inputOwnership.shouldReclaimPrimaryFromPointer(
-      ipcMeshOutboundPeerConnectedForArbitration(), localPhysical, motionDx, motionDy, isButton, msSince
-  );
-}
-
 void Server::onMouseDown(ButtonID id, bool localPhysical)
 {
   LOG_VERBOSE("onMouseDown id=%d", id);
@@ -1839,8 +1826,19 @@ void Server::onMouseDown(ButtonID id, bool localPhysical)
     int32_t px = 0;
     int32_t py = 0;
     m_primaryClient->getCursorPos(px, py);
-    if (shouldReclaimPrimaryFromLocalInput(0, 0, true, localPhysical)) {
-      nudgeCursorOffJumpZone(m_primaryClient, px, py);
+    const deskflow::input::InputOwnershipService::MeshMillis msSince =
+        m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
+    if (m_inputOwnership.shouldReclaimPrimaryFromPointer(
+            ipcMeshOutboundPeerConnectedForArbitration(), localPhysical, 0, 0, true, msSince
+        )) {
+      int32_t ax = 0;
+      int32_t ay = 0;
+      int32_t aw = 0;
+      int32_t ah = 0;
+      m_primaryClient->getShape(ax, ay, aw, ah);
+      deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
+          ax, ay, aw, ah, getJumpZoneSize(m_primaryClient), px, py
+      );
       LOG_INFO("reclaiming primary from local mouse button at %d,%d", px, py);
       switchComputer(m_primaryClient, px, py, false);
     }
@@ -1885,10 +1883,21 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
         action == PrimaryMotionAction::ReclaimPrimaryFromPhysical) {
       const int32_t mdx = std::abs(x - m_x);
       const int32_t mdy = std::abs(y - m_y);
-      if (shouldReclaimPrimaryFromLocalInput(mdx, mdy, false, localPhysical)) {
+      const deskflow::input::InputOwnershipService::MeshMillis msSince =
+          m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
+      if (m_inputOwnership.shouldReclaimPrimaryFromPointer(
+              ipcMeshOutboundPeerConnectedForArbitration(), localPhysical, mdx, mdy, false, msSince
+          )) {
         int32_t px = x;
         int32_t py = y;
-        nudgeCursorOffJumpZone(m_primaryClient, px, py);
+        int32_t ax = 0;
+        int32_t ay = 0;
+        int32_t aw = 0;
+        int32_t ah = 0;
+        m_primaryClient->getShape(ax, ay, aw, ah);
+        deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
+            ax, ay, aw, ah, getJumpZoneSize(m_primaryClient), px, py
+        );
         const char *reason = localPhysical ? "local" : "injected";
         LOG_INFO("mesh outbound: reclaiming primary from %s mouse motion at %d,%d", reason, px, py);
         switchComputer(m_primaryClient, px, py, false);
@@ -2070,11 +2079,22 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical)
     const PrimaryMotionAction action = m_inputOwnership.primaryMotion(mesh, false, localPhysical);
     if (action == PrimaryMotionAction::ReclaimPrimaryFromInjected ||
         action == PrimaryMotionAction::ReclaimPrimaryFromPhysical) {
-      if (shouldReclaimPrimaryFromLocalInput(dx, dy, false, localPhysical)) {
+      const deskflow::input::InputOwnershipService::MeshMillis msSince =
+          m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
+      if (m_inputOwnership.shouldReclaimPrimaryFromPointer(
+              ipcMeshOutboundPeerConnectedForArbitration(), localPhysical, dx, dy, false, msSince
+          )) {
         int32_t px = 0;
         int32_t py = 0;
         m_primaryClient->getCursorPos(px, py);
-        nudgeCursorOffJumpZone(m_primaryClient, px, py);
+        int32_t ax = 0;
+        int32_t ay = 0;
+        int32_t aw = 0;
+        int32_t ah = 0;
+        m_primaryClient->getShape(ax, ay, aw, ah);
+        deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
+            ax, ay, aw, ah, getJumpZoneSize(m_primaryClient), px, py
+        );
         const char *reason = localPhysical ? "local" : "injected";
         LOG_INFO(
             "mesh outbound: reclaiming primary from %s secondary motion (%+d,%+d) at %d,%d", reason, dx, dy, px, py
