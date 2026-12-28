@@ -8,7 +8,7 @@
 | 2 | verify | P0-WIN 真机 | 代码：staging 完成后若粘贴手势仍在则重入 `onRenderFormat`；日志关键字 `rendered … SetClipboardData=`。 |
 | 3 | **done** | B-1 50ms 粘贴 | `notifyInputMayPaste` 取消 idle 后对 active 立即 `syncClipboards()`（2026-12-28）。 |
 | 4 | **done** | TLS 大文件流 | `fileclip::Sender` 每块等待 `StreamOutputFlushed` 再泵下一块，避免 SSL 输出积压（2026-12-28）。 |
-| 5 | open | 三路隔离回归 | `ARCH_REVIEW_2026-12-24` Phase 1；file offer 不得 skip 文本/图片 lane（已拆 lane，需 G5 故障隔离专项）。 |
+| 5 | verify | 三路隔离回归 | 实现已拆 `syncText/Image/FileOffer` lane（`ServerClipboardLaneSync.cpp`）；单测 `ClipboardThreeWayIsolationTests`；G5 故障注入留真机专项。 |
 | 6 | **done** | mesh-outbound file relay | `ipcMeshOutboundFilePasteFetch` 仅 `enqueuePrimaryFileFetch`→mesh relay 线程；COFR 只 `ipcNotifyMeshRelayFileOffer`（已核对）。 |
 | 7 | watch | 非 lazy 对端回退 | `peerSupportsLazyFile` 为 false 时仍 eager `marshall` 全剪贴板（遗留协议，文档允许）。 |
 
