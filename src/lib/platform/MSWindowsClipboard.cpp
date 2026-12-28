@@ -14,6 +14,7 @@
 #include "deskflow/ipc/CoreIpc.h"
 #include "platform/ClipboardImage.h"
 #include "platform/MSWindowsClipboardBitmapConverter.h"
+#include "platform/MSWindowsClipboardHBitmapConverter.h"
 #include "platform/MSWindowsClipboardFacade.h"
 #include "platform/MSWindowsClipboardHTMLConverter.h"
 #include "platform/MSWindowsClipboardImageConverter.h"
@@ -176,7 +177,7 @@ void renderDelayedImageClipboardFormats()
   const UINT imagePng = RegisterClipboardFormatW(L"image/png");
   const UINT jpeg = RegisterClipboardFormatW(L"image/jpeg");
   const UINT jfif = RegisterClipboardFormatW(L"JFIF");
-  const CLIPFORMAT formats[] = {CF_DIB, png, imagePng, jpeg, jfif};
+  const CLIPFORMAT formats[] = {CF_BITMAP, CF_DIB, png, imagePng, jpeg, jfif};
   for (const CLIPFORMAT cf : formats) {
     if (cf != 0 && IsClipboardFormatAvailable(cf) != FALSE) {
       SendMessageTimeoutW(owner, WM_RENDERFORMAT, cf, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 10000, &messageResult);
@@ -337,6 +338,8 @@ MSWindowsClipboard::MSWindowsClipboard(HWND window)
   m_converters.push_back(new MSWindowsClipboardRawConverter(L"image/gif", IClipboard::Format::GIF));
   m_converters.push_back(new MSWindowsClipboardRawConverter(L"image/svg+xml", IClipboard::Format::SVG));
 
+  // Snipaste: CF_BITMAP is the cropped capture; CF_DIB is often a full virtual-screen canvas.
+  m_converters.push_back(new MSWindowsClipboardHBitmapConverter);
   m_converters.push_back(new MSWindowsClipboardBitmapConverter);
   m_converters.push_back(new MSWindowsClipboardImageConverter(L"image/bmp", "BMP"));
 
