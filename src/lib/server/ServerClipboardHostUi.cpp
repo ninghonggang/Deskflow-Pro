@@ -34,16 +34,6 @@ void ServerClipboardHost::syncClipboardsToActive()
   m_server.syncClipboards();
 }
 
-void ServerClipboardHost::syncTextLanesToActive()
-{
-  m_server.syncTextLanesToActive();
-}
-
-void ServerClipboardHost::syncImageLanesToActive()
-{
-  m_server.syncImageLanesToActive();
-}
-
 void ServerClipboardHost::syncFileOfferLanesToActive()
 {
   m_server.syncFileOfferLanesToActive();

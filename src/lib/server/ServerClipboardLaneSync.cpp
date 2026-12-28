@@ -73,16 +73,6 @@ void Server::syncFileOfferClipboardLanes()
   }
 }
 
-void Server::syncTextLanesToActive()
-{
-  syncTextClipboardLanes();
-}
-
-void Server::syncImageLanesToActive()
-{
-  syncImageClipboardLanes();
-}
-
 void Server::syncFileOfferLanesToActive()
 {
   for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
@@ -104,7 +94,7 @@ void Server::syncClipboards()
   }
 
   syncPrimaryClipboardOsMirror();
-  syncTextLanesToActive();
-  syncImageLanesToActive();
+  syncTextClipboardLanes();
+  syncImageClipboardLanes();
   syncFileOfferLanesToActive();
 }

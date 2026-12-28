@@ -34,8 +34,6 @@ public:
   void notifyClipboardFailed(const QString &peer, const char *direction, const char *reason) override;
   void sendClipboardProgress(const QString &phase, qint64 done, qint64 total, const QString &peer) override;
   void syncClipboardsToActive() override;
-  void syncTextLanesToActive() override;
-  void syncImageLanesToActive() override;
   void syncFileOfferLanesToActive() override;
   void resyncPrimaryClipboardAfterGrab(ClipboardID id, uint32_t seqNum) override;
   void propagateClipboardGrabOwnership(BaseClientProxy *grabber, ClipboardID id) override;

@@ -266,6 +266,15 @@ if ! printf '%s\n' 'void MSWindowsComputer::onFilePromiseStagingReady(LPARAM l) 
   fail=1
 fi
 
+staging_viol_fixture="$ROOT/tools/ai/arch-lint-fixtures/mswindows-staging-setclipboard-violation.cpp"
+if [ -f "$staging_viol_fixture" ]; then
+  if ! awk '/void MSWindowsComputer::onFilePromiseStagingReady/,/^}/' "$staging_viol_fixture" 2>/dev/null \
+    | grep -qE 'SetClipboardData'; then
+    echo "[FAIL] arch-lint fixture must trip onFilePromiseStagingReady SetClipboardData rule"
+    fail=1
+  fi
+fi
+
 if [[ $fail -ne 0 ]]; then
   exit 1
 fi

@@ -7,6 +7,7 @@
 
 namespace deskflow::platform::win {
 
+//! Documented Win32 contract (compile-time guard in call sites / unit tests; not a runtime security boundary).
 //! `SetClipboardData(CF_HDROP)` is only valid while WM_RENDERFORMAT owns the clipboard or after `OpenClipboard` succeeded.
 inline bool maySetClipboardDataForDelayedFileRender(bool insideWmRenderFormat, bool openClipboardSucceeded)
 {
