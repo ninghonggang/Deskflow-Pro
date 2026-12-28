@@ -64,6 +64,10 @@ public:
       bool meshOutboundSessionConnected, MeshMillis msSinceLastSwitch
   ) const;
 
+  static void nudgeCursorOffJumpZone(
+      int32_t ax, int32_t ay, int32_t aw, int32_t ah, int32_t zoneSize, int32_t &x, int32_t &y
+  );
+
 private:
   ReclaimPolicy m_reclaim;
 };
