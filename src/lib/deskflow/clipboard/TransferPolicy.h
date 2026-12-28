@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/ICapabilityRegistry.h"
 
 #include <string>
@@ -18,6 +19,9 @@ class TransferPolicy
 public:
   //! Primary may read paths; every listed peer speaks protocol lazy file clip.
   static bool effectiveLazyFileClipboard(const ICapabilityRegistry &registry, const std::vector<std::string> &peerNames);
+
+  //! Client-side lazy read when connected to a 1.9+ server (no peer registry).
+  static bool clientEffectiveLazyFileClipboard(bool serverSupportsLazyFile, CapabilitySet localFileCapabilities);
 
   static bool peerSupportsLazyFileProtocol(const ICapabilityRegistry &registry, const std::string &peerName);
 

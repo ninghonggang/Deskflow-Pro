@@ -23,53 +23,21 @@ is_allowlisted() {
   return 1
 }
 
-# 1) lazy file flag state — single definition in ClipboardOrchestrator.cpp only
-ORCH_CPP='src/lib/deskflow/clipboard/ClipboardOrchestrator.cpp'
-
-for needle in setLazyFileClipboardEnabled s_lazyFileClipboardEnabled; do
+# 1) lazy file: no process-wide atomic / static sync helpers
+for needle in s_lazyFileClipboardEnabled setLazyFileClipboardEnabled syncClientLazyFileClipboard; do
   hits=$(grep -rn "$needle" src/lib --include='*.cpp' --include='*.h' --include='*.mm' || true)
-  if [[ -z "$hits" ]]; then
-    continue
-  fi
-  bad=$(echo "$hits" | grep -v "^${ORCH_CPP}:" || true)
-  if [[ -n "$bad" ]]; then
-    echo "[FAIL] ${needle} outside ${ORCH_CPP}:"
-    echo "$bad"
+  if [[ -n "$hits" ]]; then
+    echo "[FAIL] removed lazy file global API still referenced (${needle}):"
+    echo "$hits"
     fail=1
   fi
 done
 
 lazy_atom=$(grep -rn 'std::atomic<bool>.*[Ll]azy.*[Ff]ile' src/lib --include='*.cpp' --include='*.h' --include='*.mm' || true)
 if [[ -n "$lazy_atom" ]]; then
-  bad=$(echo "$lazy_atom" | grep -v "^${ORCH_CPP}:" || true)
-  if [[ -n "$bad" ]]; then
-    echo "[FAIL] lazy file std::atomic<bool> outside ${ORCH_CPP}:"
-    echo "$bad"
-    fail=1
-  fi
-fi
-
-# 1b) lazy file effective flag: Orchestrator read only at policy sync boundaries
-lazy_reader_hits=$(
-  grep -rn 'ClipboardOrchestrator::lazyFileClipboardEnabled' src/lib --include='*.cpp' --include='*.h' || true
-)
-if [[ -n "$lazy_reader_hits" ]]; then
-  allowed_lazy_reader='src/lib/deskflow/clipboard/ClipboardOrchestrator.cpp:src/lib/deskflow/clipboard/ClipboardLazyFileScope.cpp:src/lib/client/Client.cpp:src/lib/server/Server.cpp'
-  bad_lazy_reader=()
-  while IFS= read -r line; do
-    [[ -z "$line" ]] && continue
-    file="${line%%:*}"
-    rel="${file#${ROOT}/}"
-    case ":${allowed_lazy_reader}:" in
-      *":${rel}:"*) ;;
-      *) bad_lazy_reader+=("$line") ;;
-    esac
-  done <<< "$lazy_reader_hits"
-  if [[ ${#bad_lazy_reader[@]} -gt 0 ]]; then
-    echo "[FAIL] ClipboardOrchestrator::lazyFileClipboardEnabled outside policy sync sites:"
-    printf '%s\n' "${bad_lazy_reader[@]}"
-    fail=1
-  fi
+  echo "[FAIL] lazy file std::atomic<bool> in src/lib:"
+  echo "$lazy_atom"
+  fail=1
 fi
 
 # 2) mesh domain must not use app infrastructure (allowlist until WP-5)

@@ -25,7 +25,7 @@
 #include "deskflow/FileClipboard.h"
 #include "deskflow/clipboard/CapabilityFlags.h"
 #include "deskflow/clipboard/ClipboardMarshalling.h"
-#include "deskflow/clipboard/ClipboardOrchestrator.h"
+#include "deskflow/clipboard/TransferPolicy.h"
 #include "deskflow/clipboard/FilePromiseSyncFetchAdapter.h"
 #include "base/EventTypes.h"
 #include "deskflow/clipboard/PlatformClipboardModule.h"
@@ -626,9 +626,7 @@ bool Client::setupComputer(int16_t protocolMinor)
   }
 
   m_serverFileClipboard = protocolMinor >= 9;
-  const auto localCaps = deskflow::clipboard::PlatformClipboardModule::localFileCapabilities();
-  deskflow::clipboard::ClipboardOrchestrator::syncClientLazyFileClipboard(m_serverFileClipboard, localCaps);
-  m_computer->applyLazyFileClipboardPolicy(deskflow::clipboard::ClipboardOrchestrator::lazyFileClipboardEnabled());
+  syncLazyFileClipboardPolicy();
   if (m_server != nullptr) {
     m_events->addHandler(EventTypes::ComputerShapeChanged, getEventTarget(), [this](const auto &) {
       handleShapeChanged();
@@ -638,6 +636,19 @@ bool Client::setupComputer(int16_t protocolMinor)
     });
   }
   return m_server != nullptr;
+}
+
+void Client::syncLazyFileClipboardPolicy()
+{
+  const auto localCaps = deskflow::clipboard::PlatformClipboardModule::localFileCapabilities();
+  const bool lazy = deskflow::clipboard::TransferPolicy::clientEffectiveLazyFileClipboard(
+      m_serverFileClipboard, localCaps
+  );
+  if (lazy != m_lazyFileClipboardEffective) {
+    LOG_DEBUG("file clip: lazy file clipboard %s on the client", lazy ? "enabled" : "disabled");
+    m_lazyFileClipboardEffective = lazy;
+  }
+  m_computer->applyLazyFileClipboardPolicy(m_lazyFileClipboardEffective);
 }
 
 void Client::setupTimer()
@@ -684,7 +695,7 @@ void Client::cleanupComputer()
   if (m_server != nullptr) {
     clearFilePromise();
     m_serverFileClipboard = false;
-    deskflow::clipboard::ClipboardOrchestrator::syncClientLazyFileClipboard(false, 0);
+    m_lazyFileClipboardEffective = false;
     m_computer->applyLazyFileClipboardPolicy(false);
     for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
       clearFileOffer(id);

@@ -42,6 +42,11 @@ add_library(server STATIC
   Server.h
   ServerClipboardLaneSync.cpp
   ServerClipboardHost.cpp
+  ServerClipboardHostPolicyPeer.cpp
+  ServerClipboardHostSlot.cpp
+  ServerClipboardHostUi.cpp
+  ServerClipboardHostTransfer.cpp
+  ServerClipboardHostTransport.cpp
   ServerClipboardHost.h
   MeshLayoutRevisionPublisher.cpp
   MeshLayoutRevisionPublisher.h

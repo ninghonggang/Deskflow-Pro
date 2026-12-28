@@ -43,4 +43,9 @@ bool TransferPolicy::effectiveLazyFileClipboard(
   return true;
 }
 
+bool TransferPolicy::clientEffectiveLazyFileClipboard(bool serverSupportsLazyFile, CapabilitySet localFileCapabilities)
+{
+  return serverSupportsLazyFile && hasAll(localFileCapabilities, kPlatformFileRead | kPlatformFilePromise);
+}
+
 } // namespace deskflow::clipboard

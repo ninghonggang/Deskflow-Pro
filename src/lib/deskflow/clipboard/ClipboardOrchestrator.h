@@ -47,11 +47,11 @@ public:
   //! Recomputes lazy file flag from registry + connected peer names (primary / server).
   void syncLazyFileClipboard(const std::vector<std::string> &secondaryPeerNames);
 
-  //! Client-side lazy flag when connected to a 1.9+ server (no peer registry).
-  static void syncClientLazyFileClipboard(bool serverSupportsLazyFile, CapabilitySet localFileCapabilities);
-
-  //! Process-wide lazy file read (only writer: sync* methods in this class).
-  static bool lazyFileClipboardEnabled();
+  //! Lazy file read policy for this server orchestrator (writer: `syncLazyFileClipboard` only).
+  bool lazyFileClipboardEnabled() const
+  {
+    return m_lazyFileClipboardEffective;
+  }
 
   //! Protocol 1.9 primary file offer (paths from OS pasteboard).
   bool tryHandlePrimaryFileOffer(ClipboardID id, uint32_t seqNum, const std::vector<std::string> &paths);
@@ -112,6 +112,7 @@ private:
   CapabilityRegistry &m_registry;
   IClipboardHost &m_host;
   ClipboardPrimaryTransfer m_transfer;
+  bool m_lazyFileClipboardEffective = false;
 };
 
 } // namespace deskflow::clipboard

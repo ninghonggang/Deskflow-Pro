@@ -112,8 +112,8 @@
 | C-5 | **已关闭** | `arch-lint`：per-lane sync、`onRenderFormat` 禁泵队列、`sendRemaining` 禁忙等、`Server` 策略字面量 |
 | C-6 | **已关闭** | `isSwitchOkay` 与边界阻塞诊断均经 `m_switchPolicy.evaluate(switchCtx)`；`ServerBootstrapOptions` 注入 |
 | C-7 | **已关闭** | `InputOwnershipService` 内联 mesh 运动/回收规则 + `nudgeCursorOffJumpZone`；`Server` 仅传形状上下文 |
-| C-8 | **部分关闭** | Server：`ServerClipboardLaneSync` 三路独立同步；Orchestrator 文件拆 `Offer`/`Fetch`/`Receive`；Win `WinClipboardLaneGate` 平台门禁。**裁决**：`Clipboard.h` 仍为屏障专用全格式容器，lane 槽不得回退共用。**未完成**：`IClipboardHost` 按 role 拆适配器、lazy 进程级原子改注入 |
-| **Phase 1 封口** | **partial** | 平台 Win P0 门禁 + Server/Orchestrator 拆分已落地；G5 真机三路故障注入、`CapabilityRegistry` 决策、`ServerClipboardHost` 瘦身仍待验 |
+| C-8 | **已关闭** | Server：`ServerClipboardLaneSync` 三路同步；Orchestrator `Offer`/`Fetch`/`Receive`；Win `WinClipboardLaneGate`；`ServerClipboardHost` 按 role 分编译单元转发；lazy 由 Orchestrator/Client 实例 + `Computer::applyLazyFileClipboardPolicy`，`ClipboardLazyFileScope` 仅 RAII。**裁决**：`Clipboard.h` 仍为屏障专用全格式容器，lane 槽不得回退共用 |
+| **Phase 1 封口** | **partial** | C-8 结构拆分已落地；G5 真机三路故障注入与 `CapabilityRegistry` 决策仍待验 |
 
 ### 6.1 运行时未决（仅记录，不臆断根因）
 

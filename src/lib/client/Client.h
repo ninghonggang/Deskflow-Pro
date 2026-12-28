@@ -253,6 +253,7 @@ private:
   void cleanupComputer();
   void cleanupTimer();
   void cleanupStream();
+  void syncLazyFileClipboardPolicy();
   void handleConnected();
   void handleConnectionFailed(const Event &event);
   void handleConnectTimeout();
@@ -287,6 +288,7 @@ private:
   std::string m_dataClipboard[kClipboardEnd];
   //! Server understands lazy file clipboard offers (protocol 1.9).
   bool m_serverFileClipboard = false;
+  bool m_lazyFileClipboardEffective = false;
   //! Source paths captured when this client advertised a file offer.
   std::vector<std::string> m_fileOfferPaths[kClipboardEnd];
   //! Descriptor of the last file offer sent for each clipboard.

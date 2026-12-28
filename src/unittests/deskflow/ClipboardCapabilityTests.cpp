@@ -41,34 +41,27 @@ private Q_SLOTS:
   void serverSyncLazyFileClipboard_writesEnabledFlag()
   {
     using namespace deskflow::clipboard;
-    ClipboardOrchestrator::syncClientLazyFileClipboard(false, 0);
     CapabilityRegistry registry;
     registry.setLocalPrimaryCapabilities(kLocalMacFileCapabilities);
     registry.setPeerCapabilities("win", kProtoFileClipLazy);
     NullClipboardHost host;
     ClipboardOrchestrator orchestrator(registry, host);
     orchestrator.syncLazyFileClipboard({"win"});
-    QVERIFY(ClipboardOrchestrator::lazyFileClipboardEnabled());
+    QVERIFY(orchestrator.lazyFileClipboardEnabled());
     orchestrator.syncLazyFileClipboard({});
-    QVERIFY(!ClipboardOrchestrator::lazyFileClipboardEnabled());
+    QVERIFY(!orchestrator.lazyFileClipboardEnabled());
   }
 
   void clientLazyDecision_serverAndLocalCaps()
   {
     using namespace deskflow::clipboard;
-    ClipboardOrchestrator::syncClientLazyFileClipboard(false, 0);
-    QVERIFY(!ClipboardOrchestrator::lazyFileClipboardEnabled());
+    QVERIFY(!TransferPolicy::clientEffectiveLazyFileClipboard(false, 0));
 
-    ClipboardOrchestrator::syncClientLazyFileClipboard(
-        true, kLocalMacFileCapabilities
-    );
-    QVERIFY(ClipboardOrchestrator::lazyFileClipboardEnabled());
+    QVERIFY(TransferPolicy::clientEffectiveLazyFileClipboard(true, kLocalMacFileCapabilities));
 
-    ClipboardOrchestrator::syncClientLazyFileClipboard(true, kPlatformFileRead);
-    QVERIFY(!ClipboardOrchestrator::lazyFileClipboardEnabled());
+    QVERIFY(!TransferPolicy::clientEffectiveLazyFileClipboard(true, kPlatformFileRead));
 
-    ClipboardOrchestrator::syncClientLazyFileClipboard(false, kLocalMacFileCapabilities);
-    QVERIFY(!ClipboardOrchestrator::lazyFileClipboardEnabled());
+    QVERIFY(!TransferPolicy::clientEffectiveLazyFileClipboard(false, kLocalMacFileCapabilities));
   }
 
 private:

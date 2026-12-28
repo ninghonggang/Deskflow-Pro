@@ -7,7 +7,7 @@
 
 namespace deskflow::clipboard {
 
-//! RAII: while active, `effectiveLazyFileClipboard()` returns \p lazy (from `Computer` policy).
+//! RAII: while active, `effectiveLazyFileClipboard()` returns \p lazy (from `Computer` policy); otherwise false.
 //! Outside an active scope the effective flag is false (no Orchestrator fallback).
 class ClipboardLazyFileScope
 {
