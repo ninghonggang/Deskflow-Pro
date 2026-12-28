@@ -35,18 +35,20 @@
 #include <shlobj.h> // DROPFILES (CF_HDROP payload layout)
 
 #include <cstdint>
-#include <limits>
+#include <climits>
 
 namespace {
+
+constexpr int64_t kHugeRasterPixelCount = INT64_MAX;
 
 int64_t dibPixelCount(const std::string &dib)
 {
   if (dib.size() < sizeof(BITMAPINFOHEADER)) {
-    return std::numeric_limits<int64_t>::max();
+    return kHugeRasterPixelCount;
   }
   const auto *header = reinterpret_cast<const BITMAPINFOHEADER *>(dib.data());
   if (header->biWidth <= 0) {
-    return std::numeric_limits<int64_t>::max();
+    return kHugeRasterPixelCount;
   }
   const auto height = static_cast<int64_t>(std::abs(static_cast<int64_t>(header->biHeight)));
   return static_cast<int64_t>(header->biWidth) * height;
