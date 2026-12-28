@@ -599,7 +599,7 @@ std::string MSWindowsClipboard::get(Format format) const
     if (png.isEmpty()) {
       const std::string dibFromBitmap = readWin32Format(CF_BITMAP);
       const std::string dibFromDib = readWin32Format(CF_DIB);
-      int64_t bestPixels = std::numeric_limits<int64_t>::max();
+      int64_t bestPixels = kHugeRasterPixelCount;
       const std::string *bestDib = nullptr;
       const char *bestLabel = nullptr;
       const auto consider = [&](const std::string &dib, const char *label) {
