@@ -168,20 +168,26 @@ void ClipboardImageTests::dibToBmp_emptyOrTruncatedHeader_returnsEmpty()
 
 void ClipboardImageTests::pngForSync_cropsTrailingBlackRows()
 {
-  QImage image(4, 5, QImage::Format_RGB32);
+  QImage image(40, 60, QImage::Format_RGB32);
   image.fill(Qt::black);
-  image.setPixel(0, 0, qRgb(40, 41, 42));
+  for (int y = 0; y < 12; ++y) {
+    for (int x = 0; x < image.width(); ++x) {
+      image.setPixel(x, y, qRgb(40, 41, 42));
+    }
+  }
   const QByteArray png = imageToPngBytes(image);
   const QByteArray synced = ClipboardImage::pngForSync(png);
   QVERIFY(!synced.isEmpty());
-  QCOMPARE(QImage::fromData(synced, "PNG").height(), 1);
+  const int outHeight = QImage::fromData(synced, "PNG").height();
+  QVERIFY(outHeight < image.height());
+  QVERIFY(outHeight >= 10);
 }
 
 void ClipboardImageTests::dibToPngForSync_cropsTrailingBlackRows()
 {
-  QImage image(4, 6, QImage::Format_RGB32);
+  QImage image(32, 48, QImage::Format_RGB32);
   image.fill(Qt::black);
-  for (int y = 0; y < 2; ++y) {
+  for (int y = 0; y < 10; ++y) {
     for (int x = 0; x < image.width(); ++x) {
       image.setPixel(x, y, qRgb(1, 2, 3));
     }

@@ -146,42 +146,82 @@ QByteArray ClipboardImage::dibToImage(const QByteArray &dib, const char *format)
 }
 
 namespace {
-constexpr int kBlankRowChannelMax = 8;
+constexpr int kDarkChannelMax = 8;
+// Snipaste virtual canvases often leave faint JPEG residue in the padding.
+constexpr double kBlankRowFraction = 0.999;
+constexpr double kContentRowFraction = 0.0005;
 
-bool scanLineIsBlank(const uchar *line, int width)
+QImage asRgb32(const QImage &image)
 {
-  for (int x = 0; x < width; ++x) {
-    const auto *pixel = line + x * 4;
-    if (pixel[0] > kBlankRowChannelMax || pixel[1] > kBlankRowChannelMax || pixel[2] > kBlankRowChannelMax) {
-      return false;
-    }
+  if (image.format() == QImage::Format_RGB32 || image.format() == QImage::Format_ARGB32) {
+    return image;
   }
-  return true;
+  return image.convertToFormat(QImage::Format_RGB32);
 }
 
-QImage cropTrailingFullyBlackRows(const QImage &image)
+int countDarkPixelsOnRow(const uchar *line, int width)
+{
+  int dark = 0;
+  for (int x = 0; x < width; ++x) {
+    const auto *pixel = line + x * 4;
+    if (pixel[0] <= kDarkChannelMax && pixel[1] <= kDarkChannelMax && pixel[2] <= kDarkChannelMax) {
+      ++dark;
+    }
+  }
+  return dark;
+}
+
+bool rowIsMostlyBlank(const QImage &rgb, int y)
+{
+  const int width = rgb.width();
+  const int dark = countDarkPixelsOnRow(rgb.constScanLine(y), width);
+  return dark >= static_cast<int>(std::ceil(width * kBlankRowFraction));
+}
+
+bool rowHasVisibleContent(const QImage &rgb, int y)
+{
+  const int width = rgb.width();
+  const int dark = countDarkPixelsOnRow(rgb.constScanLine(y), width);
+  const int bright = width - dark;
+  return bright > static_cast<int>(std::ceil(width * kContentRowFraction));
+}
+
+QImage cropVirtualCanvasPadding(const QImage &image)
 {
   if (image.isNull() || image.height() <= 1) {
     return image;
   }
-  const QImage rgb = (image.format() == QImage::Format_RGB32 || image.format() == QImage::Format_ARGB32)
-                         ? image
-                         : image.convertToFormat(QImage::Format_RGB32);
-  int bottom = rgb.height();
-  while (bottom > 1) {
-    const int y = bottom - 1;
-    if (!scanLineIsBlank(rgb.constScanLine(y), rgb.width())) {
-      break;
-    }
+  const QImage rgb = asRgb32(image);
+  const int width = rgb.width();
+  const int height = rgb.height();
+
+  int top = 0;
+  int bottom = height;
+  while (top < bottom && rowIsMostlyBlank(rgb, top)) {
+    ++top;
+  }
+  while (bottom > top && rowIsMostlyBlank(rgb, bottom - 1)) {
     --bottom;
   }
-  if (bottom == rgb.height()) {
+
+  if (top == 0 && bottom == height) {
+    int lastContent = -1;
+    for (int y = height - 1; y >= 0; --y) {
+      if (rowHasVisibleContent(rgb, y)) {
+        lastContent = y;
+        break;
+      }
+    }
+    if (lastContent >= 0 && lastContent + 1 < height) {
+      bottom = lastContent + 1;
+    }
+  }
+
+  if (top == 0 && bottom == height) {
     return image;
   }
-  LOG_INFO(
-      "clipboard bitmap: cropped %d trailing black row(s) from %dx%d", rgb.height() - bottom, rgb.width(), rgb.height()
-  );
-  return rgb.copy(0, 0, rgb.width(), bottom);
+  LOG_INFO("clipboard image: cropped virtual padding %dx%d -> %dx%d", width, height, width, bottom - top);
+  return rgb.copy(0, top, width, bottom - top);
 }
 } // namespace
 
@@ -195,7 +235,8 @@ QByteArray ClipboardImage::dibToPngForSync(const QByteArray &dib)
   if (image.isNull()) {
     return {};
   }
-  image = cropTrailingFullyBlackRows(image);
+  LOG_INFO("clipboard image: decoded DIB %dx%d for sync", image.width(), image.height());
+  image = cropVirtualCanvasPadding(image);
   QByteArray png;
   QBuffer buf(&png);
   buf.open(QIODevice::WriteOnly);
@@ -211,7 +252,8 @@ QByteArray ClipboardImage::pngForSync(const QByteArray &png)
   if (image.isNull()) {
     return png;
   }
-  const QImage cropped = cropTrailingFullyBlackRows(image);
+  LOG_INFO("clipboard image: decoded PNG %dx%d for sync", image.width(), image.height());
+  const QImage cropped = cropVirtualCanvasPadding(image);
   if (cropped.size() == image.size()) {
     return png;
   }

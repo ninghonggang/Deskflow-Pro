@@ -470,6 +470,15 @@ std::string MSWindowsClipboard::get(Format format) const
   }
   const auto source = sourceToSend(format, std::bind_front(&MSWindowsClipboard::isAvailable, this));
   std::string data;
+  // Snipaste supplies a padded PNG and a CF_DIB; the DIB converts more reliably for mesh sync.
+  if (format == Format::PNG && isAvailable(Format::Bitmap)) {
+    LOG_INFO("clipboard image: sync encode via CF_DIB (PNG also on clipboard)");
+    const QByteArray dibBytes = QByteArray::fromStdString(read(Format::Bitmap));
+    QByteArray png = deskflow::ClipboardImage::dibToPngForSync(dibBytes);
+    if (!png.isEmpty()) {
+      return png.toStdString();
+    }
+  }
   if (source == Format::Bitmap) {
     LOG_INFO("clipboard image: sync encode via CF_DIB");
     const QByteArray dibBytes = QByteArray::fromStdString(read(Format::Bitmap));
