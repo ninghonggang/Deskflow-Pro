@@ -47,12 +47,11 @@ void ClipboardSender::sendClipboard(std::string data, ClipboardID id, uint32_t s
 
 void ClipboardSender::sendRemaining()
 {
-  if (m_sending) {
-    LOG_DEBUG("sending the rest of clipboard %d ahead of input", m_currentId);
+  if (!m_sending) {
+    return;
   }
-  while (m_sending) {
-    sendNextChunk();
-  }
+  LOG_DEBUG("advancing clipboard %d by one chunk ahead of input", m_currentId);
+  sendNextChunk();
 }
 
 void ClipboardSender::beginTransfer(ClipboardID id, Transfer transfer)

@@ -1552,68 +1552,16 @@ void Server::syncClipboardsWhenMouseIdle()
   }
 }
 
-void Server::syncClipboardsBeforeInput()
+void Server::notifyInputMayPaste()
 {
-  // a key or click may be a paste, so the clipboard has to reach the screen before it does
   if (m_clipboardSyncTimer != nullptr) {
     m_events->removeHandler(EventTypes::Timer, m_clipboardSyncTimer);
     m_events->deleteTimer(m_clipboardSyncTimer);
     m_clipboardSyncTimer = nullptr;
-    LOG_DEBUG("input before the mouse rested, syncing clipboards with screen: %s", getName(m_active).c_str());
-    syncClipboards();
+    LOG_DEBUG("input before idle sync: advancing in-flight clipboard to %s", getName(m_active).c_str());
   }
-  m_active->finishClipboardTransfers();
-}
-
-void Server::syncClipboards()
-{
-
-  if (m_primaryClipboardStale) {
-    m_primaryClipboardStale = false;
-    for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-      const auto &clipboard = m_clipboardSlots.slot(id);
-      if (clipboard.m_clipboardOwner == getName(m_primaryClient)) {
-        onClipboardChanged(m_primaryClient, id, clipboard.m_barrier.m_seqNum);
-      }
-    }
-  }
-
-  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-    m_clipboardOrchestrator.tryResolvePrimaryDelayedFilePaths(id);
-  }
-
-  const auto maxKb = static_cast<std::size_t>(m_maximumClipboardSize);
-  const std::string primaryName = getName(m_primaryClient);
-  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
-    const auto &slotEntity = m_clipboardSlots.slot(id);
-    // When the pointer is on the primary screen, mirror the owning peer into the OS clipboard
-    // so paste (Cmd+V) uses remote copy (Win→Mac) instead of stale local data.
-    if (m_active == m_primaryClient && slotEntity.m_clipboardOwner != primaryName &&
-        !slotEntity.m_clipboardOwner.empty()) {
-      if (!slotEntity.m_text.m_marshalledData.empty() && slotEntity.m_text.m_clipboard.open(0)) {
-        m_primaryClient->setClipboard(id, &slotEntity.m_text.m_clipboard);
-        slotEntity.m_text.m_clipboard.close();
-      } else if (!slotEntity.m_image.m_marshalledData.empty() && slotEntity.m_image.m_clipboard.open(0)) {
-        m_primaryClient->setClipboard(id, &slotEntity.m_image.m_clipboard);
-        slotEntity.m_image.m_clipboard.close();
-      }
-    }
-    if (slotEntity.m_text.m_seqNum != m_syncedTextSeq[id]) {
-      deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(
-          m_active, id, slotEntity.m_text.m_clipboard, maxKb
-      );
-      m_syncedTextSeq[id] = slotEntity.m_text.m_seqNum;
-    }
-    if (slotEntity.m_image.m_seqNum != m_syncedImageSeq[id]) {
-      deskflow::clipboard::defaultClipboardImageSync().pushToActive(
-          m_active, id, slotEntity.m_image.m_clipboard, maxKb
-      );
-      m_syncedImageSeq[id] = slotEntity.m_image.m_seqNum;
-    }
-    if (slotEntity.m_file.m_offer.m_active) {
-      m_clipboardOrchestrator.syncClipboardFileOffer(id);
-      m_syncedFileSeq[id] = slotEntity.m_file.m_seqNum;
-    }
+  if (m_active != nullptr) {
+    m_active->finishClipboardTransfers();
   }
 }
 
@@ -1720,7 +1668,7 @@ void Server::onKeyDown(
   if (button != 0) {
     m_meshSuppressedKeyButtons.erase(button);
   }
-  syncClipboardsBeforeInput();
+  notifyInputMayPaste();
 
   // relay
   if (!m_keyboardBroadcasting && IKeyState::KeyInfo::isDefault(computers)) {
@@ -1809,18 +1757,7 @@ void Server::nudgeCursorOffJumpZone(BaseClientProxy *client, int32_t &x, int32_t
   int32_t aw;
   int32_t ah;
   client->getShape(ax, ay, aw, ah);
-  const int32_t zoneSize = getJumpZoneSize(client);
-  const int32_t inset = zoneSize + 3;
-  if (x < ax + zoneSize) {
-    x = std::min(ax + aw - 1, ax + inset);
-  } else if (x >= ax + aw - zoneSize) {
-    x = std::max(ax, ax + aw - 1 - inset);
-  }
-  if (y < ay + zoneSize) {
-    y = std::min(ay + ah - 1, ay + inset);
-  } else if (y >= ay + ah - zoneSize) {
-    y = std::max(ay, ay + ah - 1 - inset);
-  }
+  deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(ax, ay, aw, ah, getJumpZoneSize(client), x, y);
 }
 
 bool Server::meshRelayPointerToActive(const bool localPhysical) const
@@ -1908,7 +1845,7 @@ void Server::onMouseDown(ButtonID id, bool localPhysical)
       switchComputer(m_primaryClient, px, py, false);
     }
   }
-  syncClipboardsBeforeInput();
+  notifyInputMayPaste();
 
   // relay
   m_active->mouseDown(id);
@@ -2078,22 +2015,28 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
           }
         }
         if (std::strcmp(detail, "unknown") == 0) {
+          deskflow::mesh::input::SwitchEvaluationContext switchCtx;
+          switchCtx.lockedToComputer = isLockedToComputer();
+          switchCtx.preventSwitchWhenFullScreen = m_bootstrapOptions.switchBlockFullscreen;
+          switchCtx.preventSwitchWhenMaximized = m_bootstrapOptions.switchBlockMaximized;
+          if (m_active == m_primaryClient) {
+            switchCtx.activeAppFullScreen = m_cachedPrimaryForeground.fullScreen;
+            switchCtx.activeAppMaximized = m_cachedPrimaryForeground.maximized;
+          }
           const Config::ScreenOptions *options = m_config->getOptions(getName(m_active));
           if (options == nullptr || !options->contains(kOptionComputerSwitchCorners)) {
             options = m_config->getOptions("");
           }
           if (options != nullptr && options->contains(kOptionComputerSwitchCorners)) {
-            deskflow::mesh::input::SwitchEvaluationContext cornerCtx;
-            cornerCtx.cornerMask = static_cast<uint32_t>(options->find(kOptionComputerSwitchCorners)->second);
+            switchCtx.cornerMask = static_cast<uint32_t>(options->find(kOptionComputerSwitchCorners)->second);
             const auto sizeIt = options->find(kOptionComputerSwitchCornerSize);
-            cornerCtx.cornerSize = sizeIt != options->end() ? sizeIt->second : 0;
-            cornerCtx.activeCornerBits = getCorner(m_active, xc, yc, cornerCtx.cornerSize);
-            cornerCtx.lockedToComputer = false;
-            const auto cornerDecision = m_switchPolicy.evaluate(cornerCtx);
-            if (!cornerDecision.allowed && cornerDecision.blockReason != nullptr &&
-                std::strcmp(cornerDecision.blockReason, "locked-to-computer") != 0) {
-              detail = "corner";
-            }
+            switchCtx.cornerSize = sizeIt != options->end() ? sizeIt->second : 0;
+            switchCtx.activeCornerBits = getCorner(m_active, xc, yc, switchCtx.cornerSize);
+          }
+          const auto cornerDecision = m_switchPolicy.evaluate(switchCtx);
+          if (!cornerDecision.allowed && cornerDecision.blockReason != nullptr &&
+              std::strcmp(cornerDecision.blockReason, "locked-to-computer") != 0) {
+            detail = "corner";
           }
         }
         if (std::strcmp(detail, "unknown") == 0 && isLockedToComputer()) {

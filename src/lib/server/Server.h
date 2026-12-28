@@ -382,8 +382,12 @@ private:
   void updateLazyFileClipboard();
   bool peerSupportsLazyFile(const BaseClientProxy *client) const;
   void syncClipboardsWhenMouseIdle();
-  void syncClipboardsBeforeInput();
+  void notifyInputMayPaste();
   void syncClipboards();
+  void syncTextClipboardLanes();
+  void syncImageClipboardLanes();
+  void syncFileOfferClipboardLanes();
+  void syncPrimaryClipboardOsMirror();
   qint64 msUntilMouseIdle() const;
   void onScreensaver(bool activated);
   void broadcastMeshHostState();

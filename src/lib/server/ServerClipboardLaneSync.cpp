@@ -1,0 +1,96 @@
+/*
+ * Deskflow-Pro
+ * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ */
+
+#include "server/Server.h"
+
+#include "server/PrimaryClient.h"
+
+#include "deskflow/clipboard/BarrierClipboardImageSync.h"
+#include "deskflow/clipboard/BarrierClipboardTextSync.h"
+
+void Server::syncPrimaryClipboardOsMirror()
+{
+  const std::string primaryName = getName(m_primaryClient);
+  if (m_active != m_primaryClient) {
+    return;
+  }
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    const auto &slotEntity = m_clipboardSlots.slot(id);
+    if (slotEntity.m_clipboardOwner == primaryName || slotEntity.m_clipboardOwner.empty()) {
+      continue;
+    }
+    if (!slotEntity.m_text.m_marshalledData.empty() && slotEntity.m_text.m_clipboard.open(0)) {
+      m_primaryClient->setClipboard(id, &slotEntity.m_text.m_clipboard);
+      slotEntity.m_text.m_clipboard.close();
+    } else if (!slotEntity.m_image.m_marshalledData.empty() && slotEntity.m_image.m_clipboard.open(0)) {
+      m_primaryClient->setClipboard(id, &slotEntity.m_image.m_clipboard);
+      slotEntity.m_image.m_clipboard.close();
+    }
+  }
+}
+
+void Server::syncTextClipboardLanes()
+{
+  const auto maxKb = static_cast<std::size_t>(m_maximumClipboardSize);
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    const auto &slotEntity = m_clipboardSlots.slot(id);
+    if (slotEntity.m_text.m_seqNum == m_syncedTextSeq[id]) {
+      continue;
+    }
+    deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(
+        m_active, id, slotEntity.m_text.m_clipboard, maxKb
+    );
+    m_syncedTextSeq[id] = slotEntity.m_text.m_seqNum;
+  }
+}
+
+void Server::syncImageClipboardLanes()
+{
+  const auto maxKb = static_cast<std::size_t>(m_maximumClipboardSize);
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    const auto &slotEntity = m_clipboardSlots.slot(id);
+    if (slotEntity.m_image.m_seqNum == m_syncedImageSeq[id]) {
+      continue;
+    }
+    deskflow::clipboard::defaultClipboardImageSync().pushToActive(
+        m_active, id, slotEntity.m_image.m_clipboard, maxKb
+    );
+    m_syncedImageSeq[id] = slotEntity.m_image.m_seqNum;
+  }
+}
+
+void Server::syncFileOfferClipboardLanes()
+{
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    const auto &slotEntity = m_clipboardSlots.slot(id);
+    if (!slotEntity.m_file.m_offer.m_active) {
+      continue;
+    }
+    m_clipboardOrchestrator.syncClipboardFileOffer(id);
+    m_syncedFileSeq[id] = slotEntity.m_file.m_seqNum;
+  }
+}
+
+void Server::syncClipboards()
+{
+  if (m_primaryClipboardStale) {
+    m_primaryClipboardStale = false;
+    for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+      const auto &clipboard = m_clipboardSlots.slot(id);
+      if (clipboard.m_clipboardOwner == getName(m_primaryClient)) {
+        onClipboardChanged(m_primaryClient, id, clipboard.m_barrier.m_seqNum);
+      }
+    }
+  }
+
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    m_clipboardOrchestrator.tryResolvePrimaryDelayedFilePaths(id);
+  }
+
+  syncPrimaryClipboardOsMirror();
+  syncTextClipboardLanes();
+  syncImageClipboardLanes();
+  syncFileOfferClipboardLanes();
+}

@@ -40,6 +40,7 @@ add_library(server STATIC
   PrimaryClient.h
   Server.cpp
   Server.h
+  ServerClipboardLaneSync.cpp
   ServerClipboardHost.cpp
   ServerClipboardHost.h
   MeshLayoutRevisionPublisher.cpp

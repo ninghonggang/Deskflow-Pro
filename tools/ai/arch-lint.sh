@@ -122,11 +122,22 @@ if grep -qn 'defaultNonFileClipboardSync' src/lib/deskflow/clipboard/BarrierClip
   fail=1
 fi
 
-if awk '/void Server::syncClipboards\(\)/,/^}/' src/lib/server/Server.cpp | grep -q 'if (m_clipboardOrchestrator.syncClipboardFileOffer'; then
-  if awk '/void Server::syncClipboards\(\)/,/^}/' src/lib/server/Server.cpp | grep -A1 'syncClipboardFileOffer' | grep -q 'continue'; then
-    echo "[FAIL] Server::syncClipboards: syncClipboardFileOffer must not be followed by continue (skips eager lanes)"
-    fail=1
-  fi
+if awk '/void Server::syncTextClipboardLanes\(\)/,/^}/' src/lib/server/ServerClipboardLaneSync.cpp | grep -q 'syncClipboardFileOffer'; then
+  echo "[FAIL] text lane sync must not call syncClipboardFileOffer"
+  fail=1
+fi
+if awk '/void Server::syncImageClipboardLanes\(\)/,/^}/' src/lib/server/ServerClipboardLaneSync.cpp | grep -q 'syncClipboardFileOffer'; then
+  echo "[FAIL] image lane sync must not call syncClipboardFileOffer"
+  fail=1
+fi
+if awk '/void Server::syncClipboards\(\)/,/^}/' src/lib/server/ServerClipboardLaneSync.cpp \
+  | grep -qE 'pushToActive|syncClipboardFileOffer'; then
+  echo "[FAIL] Server::syncClipboards must delegate to per-lane sync methods only"
+  fail=1
+fi
+if awk '/void ClipboardSender::sendRemaining/,/^}/' src/lib/deskflow/ClipboardSender.cpp | grep -qE 'while\s*\('; then
+  echo "[FAIL] ClipboardSender::sendRemaining must not busy-wait drain"
+  fail=1
 fi
 
 orch_wait=$(
