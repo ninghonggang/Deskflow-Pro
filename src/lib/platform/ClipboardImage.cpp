@@ -146,10 +146,7 @@ QByteArray ClipboardImage::dibToImage(const QByteArray &dib, const char *format)
 }
 
 namespace {
-constexpr int kDarkChannelMax = 8;
-// Snipaste virtual canvases often leave faint JPEG residue in the padding.
-constexpr double kBlankRowFraction = 0.999;
-constexpr double kContentRowFraction = 0.0005;
+constexpr int kContentChannelMin = 40;
 
 QImage asRgb32(const QImage &image)
 {
@@ -159,31 +156,21 @@ QImage asRgb32(const QImage &image)
   return image.convertToFormat(QImage::Format_RGB32);
 }
 
-int countDarkPixelsOnRow(const uchar *line, int width)
-{
-  int dark = 0;
-  for (int x = 0; x < width; ++x) {
-    const auto *pixel = line + x * 4;
-    if (pixel[0] <= kDarkChannelMax && pixel[1] <= kDarkChannelMax && pixel[2] <= kDarkChannelMax) {
-      ++dark;
-    }
-  }
-  return dark;
-}
-
-bool rowIsMostlyBlank(const QImage &rgb, int y)
-{
-  const int width = rgb.width();
-  const int dark = countDarkPixelsOnRow(rgb.constScanLine(y), width);
-  return dark >= static_cast<int>(std::ceil(width * kBlankRowFraction));
-}
-
 bool rowHasVisibleContent(const QImage &rgb, int y)
 {
   const int width = rgb.width();
-  const int dark = countDarkPixelsOnRow(rgb.constScanLine(y), width);
-  const int bright = width - dark;
-  return bright > static_cast<int>(std::ceil(width * kContentRowFraction));
+  const int minBright = std::max(4, width / 400);
+  int bright = 0;
+  const auto *line = rgb.constScanLine(y);
+  for (int x = 0; x < width; ++x) {
+    const auto *pixel = line + x * 4;
+    if (pixel[0] > kContentChannelMin || pixel[1] > kContentChannelMin || pixel[2] > kContentChannelMin) {
+      if (++bright >= minBright) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 QImage cropVirtualCanvasPadding(const QImage &image)
@@ -194,44 +181,66 @@ QImage cropVirtualCanvasPadding(const QImage &image)
   const QImage rgb = asRgb32(image);
   const int width = rgb.width();
   const int height = rgb.height();
-
-  int top = 0;
-  int bottom = height;
-  while (top < bottom && rowIsMostlyBlank(rgb, top)) {
-    ++top;
-  }
-  while (bottom > top && rowIsMostlyBlank(rgb, bottom - 1)) {
-    --bottom;
-  }
-
-  if (top == 0 && bottom == height) {
-    int lastContent = -1;
-    for (int y = height - 1; y >= 0; --y) {
-      if (rowHasVisibleContent(rgb, y)) {
-        lastContent = y;
-        break;
+  int first = height;
+  int last = -1;
+  for (int y = 0; y < height; ++y) {
+    if (rowHasVisibleContent(rgb, y)) {
+      if (y < first) {
+        first = y;
       }
-    }
-    if (lastContent >= 0 && lastContent + 1 < height) {
-      bottom = lastContent + 1;
+      last = y;
     }
   }
-
-  if (top == 0 && bottom == height) {
+  if (last < 0 || (first == 0 && last == height - 1)) {
     return image;
   }
-  LOG_INFO("clipboard image: cropped virtual padding %dx%d -> %dx%d", width, height, width, bottom - top);
-  return rgb.copy(0, top, width, bottom - top);
+  LOG_INFO("clipboard image: cropped virtual padding %dx%d -> %dx%d", width, height, width, last - first + 1);
+  return rgb.copy(0, first, width, last - first + 1);
+}
+
+QImage imageFromTopDown32bppDib(const QByteArray &dib)
+{
+  if (dib.size() < 40) {
+    return {};
+  }
+  const auto *raw = dib.constData();
+  const quint32 headerSize = qFromLittleEndian<quint32>(raw);
+  const qint32 width = qFromLittleEndian<qint32>(raw + 4);
+  const qint32 height = qFromLittleEndian<qint32>(raw + 8);
+  const quint16 bitCount = qFromLittleEndian<quint16>(raw + 14);
+  const quint32 compression = qFromLittleEndian<quint32>(raw + 16);
+  if (width <= 0 || headerSize < 40u || bitCount != 32 || compression != 0u) {
+    return {};
+  }
+  const int absHeight = static_cast<int>(std::abs(static_cast<qint64>(height)));
+  const qsizetype need =
+      static_cast<qsizetype>(headerSize) + static_cast<qsizetype>(width) * absHeight * static_cast<qsizetype>(4);
+  if (dib.size() < need) {
+    return {};
+  }
+  const auto *bits = reinterpret_cast<const uchar *>(dib.constData() + headerSize);
+  QImage wrapped(bits, width, absHeight, width * 4, QImage::Format_RGB32);
+  if (wrapped.isNull()) {
+    return {};
+  }
+  QImage copy = wrapped.copy();
+  if (height > 0) {
+    copy = copy.mirrored(false, true);
+  }
+  return copy;
 }
 } // namespace
 
 QByteArray ClipboardImage::dibToPngForSync(const QByteArray &dib)
 {
-  const auto bmpFile = dibToBmp(dib);
-  if (bmpFile.isEmpty()) {
-    return pngForSync(dibToImage(dib, "PNG"));
+  QImage image = imageFromTopDown32bppDib(dib);
+  if (image.isNull()) {
+    const auto bmpFile = dibToBmp(dib);
+    if (bmpFile.isEmpty()) {
+      return pngForSync(dibToImage(dib, "PNG"));
+    }
+    image = decode(bmpFile, "BMP");
   }
-  auto image = decode(bmpFile, "BMP");
   if (image.isNull()) {
     return {};
   }

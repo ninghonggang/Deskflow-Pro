@@ -14,6 +14,7 @@
 #include "deskflow/ipc/CoreIpc.h"
 #include "platform/ClipboardImage.h"
 #include "platform/MSWindowsClipboardBitmapConverter.h"
+#include "platform/MSWindowsClipboardHBitmapConverter.h"
 #include "platform/MSWindowsClipboardFacade.h"
 #include "platform/MSWindowsClipboardHTMLConverter.h"
 #include "platform/MSWindowsClipboardImageConverter.h"
@@ -276,7 +277,8 @@ MSWindowsClipboard::MSWindowsClipboard(HWND window)
   m_converters.push_back(new MSWindowsClipboardRawConverter(L"image/gif", IClipboard::Format::GIF));
   m_converters.push_back(new MSWindowsClipboardRawConverter(L"image/svg+xml", IClipboard::Format::SVG));
 
-  // raw pixels: the bitmap is written for apps that only paste bitmaps, and all of these are read to send as png
+  // CF_BITMAP before CF_DIB: Snipaste and others may expose a correct HBITMAP alongside a padded DIB.
+  m_converters.push_back(new MSWindowsClipboardHBitmapConverter);
   m_converters.push_back(new MSWindowsClipboardBitmapConverter);
   m_converters.push_back(new MSWindowsClipboardImageConverter(L"image/bmp", "BMP"));
 
