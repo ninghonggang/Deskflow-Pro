@@ -34,7 +34,23 @@
 #include <shellapi.h>
 #include <shlobj.h> // DROPFILES (CF_HDROP payload layout)
 
+#include <cstdint>
+#include <limits>
+
 namespace {
+
+int64_t dibPixelCount(const std::string &dib)
+{
+  if (dib.size() < sizeof(BITMAPINFOHEADER)) {
+    return std::numeric_limits<int64_t>::max();
+  }
+  const auto *header = reinterpret_cast<const BITMAPINFOHEADER *>(dib.data());
+  if (header->biWidth <= 0) {
+    return std::numeric_limits<int64_t>::max();
+  }
+  const auto height = static_cast<int64_t>(std::abs(static_cast<int64_t>(header->biHeight)));
+  return static_cast<int64_t>(header->biWidth) * height;
+}
 
 // Read a CF_HDROP handle into a list of local paths.
 std::vector<std::string> readDropFiles(HANDLE handle)
@@ -579,9 +595,31 @@ std::string MSWindowsClipboard::get(Format format) const
       }
     }
     if (png.isEmpty()) {
-      png = deskflow::ClipboardImage::dibToImage(QByteArray::fromStdString(read(Format::Bitmap)), "PNG");
-      if (!png.isEmpty()) {
-        LOG_INFO("clipboard image: sync encode via CF_DIB");
+      const std::string dibFromBitmap = readWin32Format(CF_BITMAP);
+      const std::string dibFromDib = readWin32Format(CF_DIB);
+      int64_t bestPixels = std::numeric_limits<int64_t>::max();
+      const std::string *bestDib = nullptr;
+      const char *bestLabel = nullptr;
+      const auto consider = [&](const std::string &dib, const char *label) {
+        if (dib.empty()) {
+          return;
+        }
+        const int64_t pixels = dibPixelCount(dib);
+        if (pixels < bestPixels) {
+          bestPixels = pixels;
+          bestDib = &dib;
+          bestLabel = label;
+        }
+      };
+      consider(dibFromBitmap, "CF_BITMAP");
+      consider(dibFromDib, "CF_DIB");
+      if (bestDib != nullptr) {
+        png = deskflow::ClipboardImage::dibToImage(QByteArray::fromStdString(*bestDib), "PNG");
+        if (!png.isEmpty()) {
+          LOG_INFO(
+              "clipboard image: sync encode via %s (%lld px)", bestLabel, static_cast<long long>(bestPixels)
+          );
+        }
       }
     }
     if (png.isEmpty()) {
@@ -677,6 +715,24 @@ std::string MSWindowsClipboard::read(Format format) const
 
   // convert
   return converter->toIClipboard(win32Data);
+}
+
+std::string MSWindowsClipboard::readWin32Format(UINT win32Format) const
+{
+  if (win32Format == 0 || IsClipboardFormatAvailable(win32Format) == FALSE) {
+    return {};
+  }
+  const HANDLE win32Data = GetClipboardData(win32Format);
+  if (win32Data == nullptr) {
+    return {};
+  }
+  for (ConverterList::const_iterator index = m_converters.begin(); index != m_converters.end(); ++index) {
+    IMSWindowsClipboardConverter *converter = *index;
+    if (converter->getWin32Format() == win32Format) {
+      return converter->toIClipboard(win32Data);
+    }
+  }
+  return {};
 }
 
 void MSWindowsClipboard::logUnreadableFormats() const
