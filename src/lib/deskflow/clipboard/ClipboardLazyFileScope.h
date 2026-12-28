@@ -18,7 +18,7 @@ public:
   ClipboardLazyFileScope(const ClipboardLazyFileScope &) = delete;
   ClipboardLazyFileScope &operator=(const ClipboardLazyFileScope &) = delete;
 
-  /** Orchestrator static flag, unless a scope is active. */
+  /** Thread-local scope override, else ClipboardOrchestrator lazy file policy. */
   static bool effectiveLazyFileClipboard();
 };
 

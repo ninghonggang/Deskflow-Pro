@@ -54,7 +54,7 @@ lazy_reader_hits=$(
   grep -rn 'ClipboardOrchestrator::lazyFileClipboardEnabled' src/lib --include='*.cpp' --include='*.h' || true
 )
 if [[ -n "$lazy_reader_hits" ]]; then
-  allowed_lazy_reader='src/lib/deskflow/clipboard/ClipboardOrchestrator.cpp:src/lib/client/Client.cpp:src/lib/server/Server.cpp'
+  allowed_lazy_reader='src/lib/deskflow/clipboard/ClipboardOrchestrator.cpp:src/lib/deskflow/clipboard/ClipboardLazyFileScope.cpp:src/lib/client/Client.cpp:src/lib/server/Server.cpp'
   bad_lazy_reader=()
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue

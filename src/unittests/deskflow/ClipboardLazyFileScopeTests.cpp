@@ -4,6 +4,7 @@
  */
 
 #include "deskflow/clipboard/ClipboardLazyFileScope.h"
+#include "deskflow/clipboard/ClipboardOrchestrator.h"
 
 #include <QtTest>
 
@@ -18,11 +19,13 @@ private Q_SLOTS:
 
 void ClipboardLazyFileScopeTests::defaultsFalseWithoutScope()
 {
+  deskflow::clipboard::ClipboardOrchestrator::syncClientLazyFileClipboard(false, 0);
   QVERIFY(!deskflow::clipboard::ClipboardLazyFileScope::effectiveLazyFileClipboard());
 }
 
 void ClipboardLazyFileScopeTests::scopedValueVisibleOnlyWhileActive()
 {
+  deskflow::clipboard::ClipboardOrchestrator::syncClientLazyFileClipboard(false, 0);
   {
     const deskflow::clipboard::ClipboardLazyFileScope scope(true);
     QVERIFY(deskflow::clipboard::ClipboardLazyFileScope::effectiveLazyFileClipboard());

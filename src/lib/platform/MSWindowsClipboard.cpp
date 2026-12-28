@@ -166,6 +166,24 @@ void renderDelayedClipboardFormats()
 
 // Snipaste and other tools often put a correct PNG on the clipboard (what Win
 // apps paste) beside a broken full-desktop CF_DIB. PNG may be delay-rendered.
+bool clipboardAdvertisesEagerImageFormat()
+{
+  if (IsClipboardFormatAvailable(CF_BITMAP) != FALSE || IsClipboardFormatAvailable(CF_DIB) != FALSE) {
+    return true;
+  }
+  const UINT png = RegisterClipboardFormatW(L"PNG");
+  const UINT imagePng = RegisterClipboardFormatW(L"image/png");
+  const UINT jpeg = RegisterClipboardFormatW(L"image/jpeg");
+  const UINT jfif = RegisterClipboardFormatW(L"JFIF");
+  const CLIPFORMAT formats[] = {png, imagePng, jpeg, jfif};
+  for (const CLIPFORMAT cf : formats) {
+    if (cf != 0 && IsClipboardFormatAvailable(cf) != FALSE) {
+      return true;
+    }
+  }
+  return false;
+}
+
 void renderDelayedImageClipboardFormats()
 {
   HWND owner = GetClipboardOwner();
@@ -532,7 +550,7 @@ std::string MSWindowsClipboard::get(Format format) const
     return deskflow::fileclip::pack(paths);
   }
   const bool wantsImage = format == IClipboard::Format::Bitmap || IClipboard::isImageFile(format);
-  if (wantsImage) {
+  if (wantsImage && clipboardAdvertisesEagerImageFormat()) {
     renderDelayedImageClipboardFormats();
   }
 

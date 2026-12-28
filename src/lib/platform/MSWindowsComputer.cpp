@@ -567,6 +567,7 @@ bool MSWindowsComputer::getClipboard(ClipboardID, IClipboard *dst) const
   }
 
   MSWindowsClipboard src(m_window);
+  const deskflow::clipboard::ClipboardLazyFileScope lazyScope(lazyFileClipboardReadPolicy());
   const bool copied = Clipboard::copy(dst, &src);
   src.logUnreadableFormats();
   return copied;
@@ -622,6 +623,13 @@ bool MSWindowsComputer::fileClipSetPromise(
   }
   EmptyClipboard();
   const HANDLE delayed = SetClipboardData(CF_HDROP, nullptr);
+  HGLOBAL ownership = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, 1);
+  if (ownership != nullptr) {
+    if (SetClipboardData(MSWindowsClipboard::getOwnershipFormat(), ownership) == nullptr) {
+      LOG_WARN("file promise: failed to mark deskflow clipboard ownership (error=%lu)", GetLastError());
+      GlobalFree(ownership);
+    }
+  }
   CloseClipboard();
   const bool available = IsClipboardFormatAvailable(CF_HDROP) != FALSE;
   LOG_DEBUG(
@@ -1772,6 +1780,7 @@ void MSWindowsComputer::startClipboardRead()
         continue;
       }
 
+      const deskflow::clipboard::ClipboardLazyFileScope lazyScope(lazyFileClipboardReadPolicy());
       MSWindowsClipboard src(nullptr);
       const bool copied = Clipboard::copy(clipboard, &src);
       src.logUnreadableFormats();

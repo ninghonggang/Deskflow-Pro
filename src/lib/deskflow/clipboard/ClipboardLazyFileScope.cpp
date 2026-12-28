@@ -5,6 +5,8 @@
 
 #include "deskflow/clipboard/ClipboardLazyFileScope.h"
 
+#include "deskflow/clipboard/ClipboardOrchestrator.h"
+
 #include <optional>
 
 namespace deskflow::clipboard {
@@ -27,7 +29,10 @@ ClipboardLazyFileScope::~ClipboardLazyFileScope()
 
 bool ClipboardLazyFileScope::effectiveLazyFileClipboard()
 {
-  return t_lazyOverride.value_or(false);
+  if (t_lazyOverride.has_value()) {
+    return *t_lazyOverride;
+  }
+  return ClipboardOrchestrator::lazyFileClipboardEnabled();
 }
 
 } // namespace deskflow::clipboard
