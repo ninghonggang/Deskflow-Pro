@@ -163,6 +163,67 @@ void renderDelayedClipboardFormats()
   SendMessageTimeoutW(owner, WM_RENDERALLFORMATS, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 10000, &messageResult);
 }
 
+// Snipaste and other tools often put a correct PNG on the clipboard (what Win
+// apps paste) beside a broken full-desktop CF_DIB. PNG may be delay-rendered.
+void renderDelayedImageClipboardFormats()
+{
+  HWND owner = GetClipboardOwner();
+  if (owner == nullptr) {
+    return;
+  }
+  DWORD_PTR messageResult = 0;
+  const UINT png = RegisterClipboardFormatW(L"PNG");
+  const UINT imagePng = RegisterClipboardFormatW(L"image/png");
+  const UINT jpeg = RegisterClipboardFormatW(L"image/jpeg");
+  const UINT jfif = RegisterClipboardFormatW(L"JFIF");
+  const CLIPFORMAT formats[] = {CF_DIB, png, imagePng, jpeg, jfif};
+  for (const CLIPFORMAT cf : formats) {
+    if (cf != 0 && IsClipboardFormatAvailable(cf) != FALSE) {
+      SendMessageTimeoutW(owner, WM_RENDERFORMAT, cf, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 10000, &messageResult);
+    }
+  }
+  SendMessageTimeoutW(owner, WM_RENDERALLFORMATS, 0, 0, SMTO_ABORTIFHUNG | SMTO_BLOCK, 10000, &messageResult);
+}
+
+std::string readClipboardBytesViaOle(CLIPFORMAT cf)
+{
+  if (cf == 0) {
+    return {};
+  }
+  const HRESULT init = OleInitialize(nullptr);
+  const bool uninitOle = init == S_OK || init == S_FALSE;
+  std::string bytes;
+  IDataObject *dataObj = nullptr;
+  if (FAILED(OleGetClipboard(&dataObj)) || dataObj == nullptr) {
+    if (uninitOle) {
+      OleUninitialize();
+    }
+    return bytes;
+  }
+
+  FORMATETC fmt{};
+  fmt.cfFormat = static_cast<CLIPFORMAT>(cf);
+  fmt.ptd = nullptr;
+  fmt.dwAspect = DVASPECT_CONTENT;
+  fmt.lindex = -1;
+  fmt.tymed = TYMED_HGLOBAL;
+
+  STGMEDIUM medium{};
+  if (SUCCEEDED(dataObj->GetData(&fmt, &medium)) && medium.tymed == TYMED_HGLOBAL && medium.hGlobal != nullptr) {
+    const auto *src = static_cast<const char *>(GlobalLock(medium.hGlobal));
+    if (src != nullptr) {
+      bytes.assign(src, GlobalSize(medium.hGlobal));
+      GlobalUnlock(medium.hGlobal);
+    }
+    ReleaseStgMedium(&medium);
+  }
+  dataObj->Release();
+  if (uninitOle) {
+    OleUninitialize();
+  }
+  return bytes;
+}
+
 // CF_HDROP via IDataObject (Explorer delayed render often ignores WM_RENDERFORMAT).
 std::vector<std::string> readClipboardFilePathsViaOle()
 {
@@ -467,15 +528,40 @@ std::string MSWindowsClipboard::get(Format format) const
     LOG_INFO("file clip: read %zu path(s) from CF_HDROP, packing", paths.size());
     return deskflow::fileclip::pack(paths);
   }
+  const bool wantsImage = format == IClipboard::Format::Bitmap || IClipboard::isImageFile(format);
+  if (wantsImage) {
+    renderDelayedImageClipboardFormats();
+  }
+
   const auto source = sourceToSend(format, std::bind_front(&MSWindowsClipboard::isAvailable, this));
   std::string data;
   if (source == Format::Bitmap) {
-    QByteArray png = deskflow::ClipboardImage::dibToImage(QByteArray::fromStdString(read(Format::Bitmap)), "PNG");
-    if (png.isEmpty() && isAvailable(Format::PNG)) {
+    QByteArray png;
+    if (isAvailable(Format::PNG)) {
       png = QByteArray::fromStdString(read(Format::PNG));
+    }
+    if (png.isEmpty()) {
+      const UINT pngFmt = RegisterClipboardFormatW(L"PNG");
+      const UINT imagePngFmt = RegisterClipboardFormatW(L"image/png");
+      png = QByteArray::fromStdString(readClipboardBytesViaOle(pngFmt));
+      if (png.isEmpty()) {
+        png = QByteArray::fromStdString(readClipboardBytesViaOle(imagePngFmt));
+      }
+    }
+    if (!png.isEmpty()) {
+      LOG_INFO("clipboard image: sync via native PNG (%s)", formatSize(static_cast<size_t>(png.size())).constData());
     }
     if (png.isEmpty() && isAvailable(Format::JPEG)) {
       png = deskflow::ClipboardImage::toPng(QByteArray::fromStdString(read(Format::JPEG)), "JPEG");
+      if (!png.isEmpty()) {
+        LOG_INFO("clipboard image: sync via native JPEG → PNG");
+      }
+    }
+    if (png.isEmpty()) {
+      png = deskflow::ClipboardImage::dibToImage(QByteArray::fromStdString(read(Format::Bitmap)), "PNG");
+      if (!png.isEmpty()) {
+        LOG_INFO("clipboard image: sync encode via CF_DIB");
+      }
     }
     if (png.isEmpty()) {
       LOG_WARN("clipboard bitmap: failed to encode image for send");
@@ -483,6 +569,14 @@ std::string MSWindowsClipboard::get(Format format) const
     data = png.toStdString();
   } else if (source) {
     data = read(*source);
+    if (data.empty() && *source == Format::PNG) {
+      const UINT pngFmt = RegisterClipboardFormatW(L"PNG");
+      const UINT imagePngFmt = RegisterClipboardFormatW(L"image/png");
+      data = readClipboardBytesViaOle(pngFmt);
+      if (data.empty()) {
+        data = readClipboardBytesViaOle(imagePngFmt);
+      }
+    }
   } else {
     LOG_WARN("clipboard has nothing to send for format: %d", format);
   }
