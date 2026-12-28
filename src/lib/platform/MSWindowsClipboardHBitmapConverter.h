@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "platform/IMSWindowsClipboardConverter.h"
+#include "platform/MSWindowsClipboard.h"
 
 class MSWindowsClipboardHBitmapConverter : public IMSWindowsClipboardConverter
 {
