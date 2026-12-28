@@ -97,6 +97,7 @@
 | 2026-12-25 | C-8：`ServerClipboardLanes.h` 三路物理槽 + barrier 缓存；`ARCH_STATUS` §6 C-8 关闭（server 层） |
 | 2026-12-25 | P0 Win 截图剪贴板 DIB；P1 `InputOwnershipService` / `SwitchPolicy` 收口；`arch-lint` Server 策略字面量守门 |
 | 2026-12-28 | P0-2 回归修复：Win `SetClipboardData` 须在 `WM_RENDERFORMAT` 内完成；offer 时预取 staging（error 1418） |
+| 2026-12-28 | G5：`tools/ai/g5-clipboard-acceptance.sh`；首轮结论 partial（P0-WIN BLOCK、B-2 lazy/eager 冲突）；C-1 删除未使用的 `syncText/ImageLanesToActive` 宿主 API |
 
 ---
 
@@ -115,14 +116,14 @@
 | C-7 | **已关闭** | `InputOwnershipService` 内联 mesh 运动/回收规则 + `nudgeCursorOffJumpZone`；`Server` 仅传形状上下文 |
 | C-8 | **已关闭** | Server：`ServerClipboardLaneSync` 三路同步；Orchestrator `Offer`/`Fetch`/`Receive`；Win `WinClipboardLaneGate`；`ServerClipboardHost` 按 role 分编译单元转发；lazy 由 Orchestrator/Client 实例 + `Computer::applyLazyFileClipboardPolicy`，`ClipboardLazyFileScope` 仅 RAII。**裁决**：`Clipboard.h` 仍为屏障专用全格式容器，lane 槽不得回退共用 |
 | — | **记录** | `NullClipboardHost`：单测/空实现桩（`ClipboardCapabilityTests` 等），**非生产路径**，不列入待拆生产债务 |
-| **Phase 1 封口** | **partial** | C-8 结构拆分已落地；G5 真机三路故障注入与 `CapabilityRegistry` 决策仍待验 |
+| **Phase 1 封口** | **partial · 不可签字** | 2026-12-28 G5：`tools/ai/g5-clipboard-acceptance.sh` 已入仓；**P0-WIN / G5-4 BLOCK**（Win `3497982c` 部署后无 `file promise: rendered` 日志）；**B-2 FAIL**（lazy 开启仍见 Mac `file clip: streaming` / Win offer 预取）。结构债 C-8 已关，真机文件粘贴与 lazy 语义待复测后签字 |
 
 ### 6.1 运行时未决（仅记录，不臆断根因）
 
 | 项 | 观察 | 状态 |
 |---|---|---|
 | Win 周期 `client dead` / `layout not installed` | 同上；joiner eager 剪贴板经 `MeshOutboundClipboardRelay` → outbound client → 权威 server（D-01 下 Win 仅 server 抓 OS） | **部分修复**（保活 + P0 DIB + layout WARN + joiner 中继） |
-| Mac↔Win **文件**剪贴板 | 2026-12-28：Mac offer 有日志；Win 延迟 CF_HDROP 空壳 + 后台读风暴（`error=5`）；与 image 修路径共用 Win 剪贴板 API | **open**；Phase 1b 平台门禁 + G5 文件子集 |
+| Mac↔Win **文件**剪贴板 | 2026-12-28：`3497982c` 已部署；Win 全日志仅见旧 `WM_RENDERALLFORMATS`，**无**部署后 `registered→prefetched→WM_RENDERFORMAT→rendered` 链；需真机 Mac 发 offer + Win 双击粘贴取证 | **G5 阻塞**（见 `g5-clipboard-acceptance.sh` P0-WIN） |
 
 ---
 
