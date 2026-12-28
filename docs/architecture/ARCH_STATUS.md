@@ -96,6 +96,7 @@
 | 2026-12-25 | §6 收口：`pro-test.sh` 全绿；文件 lane `m_fileSeqNum`；`InputOwnershipService` 边界 grace；C-2..C-7 关闭 |
 | 2026-12-25 | C-8：`ServerClipboardLanes.h` 三路物理槽 + barrier 缓存；`ARCH_STATUS` §6 C-8 关闭（server 层） |
 | 2026-12-25 | P0 Win 截图剪贴板 DIB；P1 `InputOwnershipService` / `SwitchPolicy` 收口；`arch-lint` Server 策略字面量守门 |
+| 2026-12-28 | P0-2 回归修复：Win `SetClipboardData` 须在 `WM_RENDERFORMAT` 内完成；offer 时预取 staging（error 1418） |
 
 ---
 
@@ -113,7 +114,7 @@
 | C-6 | **已关闭** | `isSwitchOkay` 与边界阻塞诊断均经 `m_switchPolicy.evaluate(switchCtx)`；`ServerBootstrapOptions` 注入 |
 | C-7 | **已关闭** | `InputOwnershipService` 内联 mesh 运动/回收规则 + `nudgeCursorOffJumpZone`；`Server` 仅传形状上下文 |
 | C-8 | **已关闭** | Server：`ServerClipboardLaneSync` 三路同步；Orchestrator `Offer`/`Fetch`/`Receive`；Win `WinClipboardLaneGate`；`ServerClipboardHost` 按 role 分编译单元转发；lazy 由 Orchestrator/Client 实例 + `Computer::applyLazyFileClipboardPolicy`，`ClipboardLazyFileScope` 仅 RAII。**裁决**：`Clipboard.h` 仍为屏障专用全格式容器，lane 槽不得回退共用 |
-| 2026-12-28 | P0-2 回归修复：`completeRenderFormat` 跨消息 `SetClipboardData` 导致 Win32 error 1418；改为 offer 时 `fetchAsync` 预取 staging，`SetClipboardData` 仅在 `WM_RENDERFORMAT` 内执行 |
+| — | **记录** | `NullClipboardHost`：单测/空实现桩（`ClipboardCapabilityTests` 等），**非生产路径**，不列入待拆生产债务 |
 | **Phase 1 封口** | **partial** | C-8 结构拆分已落地；G5 真机三路故障注入与 `CapabilityRegistry` 决策仍待验 |
 
 ### 6.1 运行时未决（仅记录，不臆断根因）
