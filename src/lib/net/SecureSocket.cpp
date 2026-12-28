@@ -591,11 +591,8 @@ void SecureSocket::checkResult(int status, int &retry)
 
   case SSL_ERROR_WANT_READ:
     setReadable(true);
-    // App data may need writable too (SSL_read → WANT_WRITE). During handshake, avoid
-    // writable on WANT_ACCEPT paths — writable-only accept jobs spin on connected TCP.
-    if (m_secureReady) {
-      setWritable(true);
-    }
+    // Handshake and app data may need the peer direction next (TLS 1.3 accept/connect).
+    setWritable(true);
     retry++;
     LOG_VERBOSE("want to read, error=%d, attempt=%d", errorCode, retry);
     break;
@@ -745,7 +742,9 @@ ISocketMultiplexerJob *SecureSocket::serviceAccept(ISocketMultiplexerJob *const,
   }
 
   if (!isReadable() && !isWritable()) {
+    // Handshake accept may need write (e.g. TLS 1.3 ServerHello); readable-only stalls until timeout.
     setReadable(true);
+    setWritable(true);
   }
 
   return new TSocketMultiplexerMethodJob<SecureSocket>(
