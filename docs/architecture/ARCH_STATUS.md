@@ -109,11 +109,11 @@
 | C-2 | **已关闭** | `FilePromiseSyncFetchAdapter` 事件投递 + `EventData`；`ServerProxy1_9PasteBroker` 事件驱动拉取；`tools/ai/pro-test.sh` 含 `AsyncFilePromiseTests` 已绿 |
 | C-3 | **已关闭** | 文本/图片/文件各自 `m_*SeqNum` + `Server::m_synced*Seq`；文件 offer/fetch 以 `m_fileSeqNum` 与协议序号分离 |
 | C-4 | **已关闭** | eager grab/变更走 `applyEagerLanesFromClipboard`；`syncClipboards` 镜像与 push 读 text/image lane；`m_clipboard` 仅屏障 marshall/对端 get |
-| C-5 | **部分关闭** | `arch-lint` 已有 Phase-1 / lane / Settings 规则；**2026-12-25** 增补 `Server.cpp` 禁止 `primaryMotionAction` / `CornerSwitchCondition` / `mesh D-01b` 字面量 |
-| C-6 | **部分关闭** | `isSwitchOkay` 与边界阻塞日志经 `SwitchPolicy`；`ServerBootstrapOptions` 注入；`borderSwitchGraceMs` 在 `InputOwnershipService` |
-| C-7 | **部分关闭** | 指针主屏/次屏运动经 `m_inputOwnership.primaryMotion`；relay/reclaim 仍经 `meshRelay*` / `shouldReclaimPrimaryFromLocalInput` 薄封装 |
-| C-8 | **部分关闭（server）** | `ServerClipboardLanes.h` 物理分槽已落地；**裁决**：`Clipboard.h` **保留**为屏障/OS marshall 的全格式容器，**不**并入 lane 槽位（与 `ServerClipboardSlotEntity` 并存）。**平台层**仍单适配器 + 全格式 `copy` → 见 `CLIPBOARD_PHASE1_STATUS.md` §4–§6 |
-| **Phase 1 封口** | **partial** | Phase 1a（编排/Server） largely as-built；**F1–F5 未全满足**（G5/三路隔离真机、`CapabilityRegistry`、平台 lane 门禁、MB-CL） |
+| C-5 | **已关闭** | `arch-lint`：per-lane sync、`onRenderFormat` 禁泵队列、`sendRemaining` 禁忙等、`Server` 策略字面量 |
+| C-6 | **已关闭** | `isSwitchOkay` 与边界阻塞诊断均经 `m_switchPolicy.evaluate(switchCtx)`；`ServerBootstrapOptions` 注入 |
+| C-7 | **已关闭** | `InputOwnershipService` 内联 mesh 运动/回收规则 + `nudgeCursorOffJumpZone`；`Server` 仅传形状上下文 |
+| C-8 | **部分关闭** | Server：`ServerClipboardLaneSync` 三路独立同步；Orchestrator 文件拆 `Offer`/`Fetch`/`Receive`；Win `WinClipboardLaneGate` 平台门禁。**裁决**：`Clipboard.h` 仍为屏障专用全格式容器，lane 槽不得回退共用。**未完成**：`IClipboardHost` 按 role 拆适配器、lazy 进程级原子改注入 |
+| **Phase 1 封口** | **partial** | 平台 Win P0 门禁 + Server/Orchestrator 拆分已落地；G5 真机三路故障注入、`CapabilityRegistry` 决策、`ServerClipboardHost` 瘦身仍待验 |
 
 ### 6.1 运行时未决（仅记录，不臆断根因）
 

@@ -66,7 +66,10 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/ClipboardOrchestrator.h
   clipboard/ClipboardPrimaryTransfer.cpp
   clipboard/ClipboardPrimaryTransfer.h
-  clipboard/ClipboardOrchestratorFileClipboard.cpp
+  clipboard/ClipboardOrchestratorFileCommon.h
+  clipboard/ClipboardOrchestratorFileOffer.cpp
+  clipboard/ClipboardOrchestratorFileFetch.cpp
+  clipboard/ClipboardOrchestratorFileReceive.cpp
   clipboard/ClipboardOrchestratorGrab.cpp
   clipboard/ClipboardOrchestratorContentChanged.cpp
   clipboard/ClipboardOrchestratorPeerLifecycle.cpp
