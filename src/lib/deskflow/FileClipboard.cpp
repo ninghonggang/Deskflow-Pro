@@ -526,7 +526,10 @@ bool Sender::start()
   m_total = m_source->totalSize();
   m_sent = 0;
   m_streamTarget = m_stream->getEventTarget();
-  m_events->addHandler(EventTypes::StreamOutputFlushed, m_streamTarget, [this](const auto &) { pump(); });
+  m_events->addHandler(EventTypes::StreamOutputFlushed, m_streamTarget, [this](const auto &) {
+    m_awaitingOutputFlush = false;
+    pump();
+  });
   m_handlersInstalled = true;
   m_active = true;
   m_cancelSerial = transferCancelSerial();
@@ -542,6 +545,9 @@ bool Sender::start()
 void Sender::pump()
 {
   if (!m_active) {
+    return;
+  }
+  if (m_awaitingOutputFlush) {
     return;
   }
   if (transferCancelSerial() != m_cancelSerial) {
@@ -563,6 +569,7 @@ void Sender::pump()
     if (m_progress) {
       m_progress(m_sent, m_total);
     }
+    m_awaitingOutputFlush = true;
     // Any chunk counts as progress: restart the inactivity timer.
     armTimeout();
   } catch (const std::exception &e) {
@@ -584,6 +591,7 @@ void Sender::finish(bool ok, CancelReason reason, bool cancel)
     return;
   }
   m_active = false;
+  m_awaitingOutputFlush = false;
   disarmTimeout();
   if (m_handlersInstalled) {
     m_events->removeHandler(EventTypes::StreamOutputFlushed, m_streamTarget);

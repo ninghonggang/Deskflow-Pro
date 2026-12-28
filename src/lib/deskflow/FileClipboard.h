@@ -312,6 +312,7 @@ private:
   uint64_t m_cancelSerial = 0;
   bool m_active = false;
   bool m_handlersInstalled = false;
+  bool m_awaitingOutputFlush = false;
   ProgressFn m_progress;
   DoneFn m_done;
 };

@@ -1591,6 +1591,7 @@ void Server::syncClipboardsWhenMouseIdle()
 
 void Server::notifyInputMayPaste()
 {
+  const bool hadPendingIdleSync = m_clipboardSyncTimer != nullptr;
   if (m_clipboardSyncTimer != nullptr) {
     m_events->removeHandler(EventTypes::Timer, m_clipboardSyncTimer);
     m_events->deleteTimer(m_clipboardSyncTimer);
@@ -1599,6 +1600,11 @@ void Server::notifyInputMayPaste()
   }
   if (m_active != nullptr) {
     m_active->finishClipboardTransfers();
+  }
+  // B-1: copy-then-paste within kMouseIdleMs must still push text/image/offer to the active screen.
+  if (m_enableClipboard && hadPendingIdleSync && m_active != nullptr) {
+    LOG_DEBUG("input before idle sync: flushing clipboard lanes to %s", getName(m_active).c_str());
+    syncClipboards();
   }
 }
 

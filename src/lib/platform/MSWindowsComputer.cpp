@@ -731,6 +731,10 @@ void MSWindowsComputer::onFilePromiseStagingReady(LPARAM lParam)
   m_filePromiseStagedPaths = std::move(payload->paths);
   m_filePromiseStagingReady = true;
   LOG_DEBUG("file promise: prefetched %zu path(s) for delayed CF_HDROP", m_filePromiseStagedPaths.size());
+  if (pasteGesturePending()) {
+    // Paste is still in progress; try to render now that staging finished.
+    onRenderFormat(CF_HDROP);
+  }
 }
 
 void MSWindowsComputer::commitDelayedHdropFromStagedPaths()
