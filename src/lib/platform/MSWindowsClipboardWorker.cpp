@@ -7,6 +7,7 @@
 
 #include "base/Log.h"
 
+#include <algorithm>
 #include <ole2.h>
 
 MSWindowsClipboardWorker::~MSWindowsClipboardWorker()
@@ -41,6 +42,7 @@ void MSWindowsClipboardWorker::stop()
   std::scoped_lock lock(m_mutex);
   m_running = false;
   m_queue.clear();
+  m_delayed.clear();
 }
 
 void MSWindowsClipboardWorker::post(Task task)
@@ -56,19 +58,42 @@ void MSWindowsClipboardWorker::post(Task task)
   m_cv.notify_one();
 }
 
-bool MSWindowsClipboardWorker::postRetry(Task task, const uint32_t delayMs)
+void MSWindowsClipboardWorker::postAfter(Task task, const uint32_t delayMs)
 {
   if (!task) {
-    return false;
+    return;
   }
-  post([delayMs, task = std::move(task)]() mutable {
-    const DWORD wake = GetTickCount() + delayMs;
-    while (GetTickCount() < wake) {
-      Sleep(1);
-    }
-    task();
-  });
-  return true;
+  std::scoped_lock lock(m_mutex);
+  if (m_stop || !m_running) {
+    return;
+  }
+  m_delayed.push_back(DelayedTask{Clock::now() + std::chrono::milliseconds(delayMs), std::move(task)});
+  m_cv.notify_one();
+}
+
+void MSWindowsClipboardWorker::promoteReadyDelayedTasks(const std::unique_lock<std::mutex> &)
+{
+  const auto now = Clock::now();
+  auto notReady = [now](const DelayedTask &entry) { return entry.runAt > now; };
+  const auto readyBegin = std::partition(m_delayed.begin(), m_delayed.end(), notReady);
+  for (auto it = readyBegin; it != m_delayed.end(); ++it) {
+    m_queue.push_back(std::move(it->task));
+  }
+  m_delayed.erase(readyBegin, m_delayed.end());
+}
+
+MSWindowsClipboardWorker::Clock::time_point MSWindowsClipboardWorker::nextWakeTime(
+    const std::unique_lock<std::mutex> &
+) const
+{
+  if (m_delayed.empty()) {
+    return Clock::time_point::max();
+  }
+  auto next = m_delayed.front().runAt;
+  for (const auto &entry : m_delayed) {
+    next = std::min(next, entry.runAt);
+  }
+  return next;
 }
 
 void MSWindowsClipboardWorker::run()
@@ -79,15 +104,22 @@ void MSWindowsClipboardWorker::run()
     Task task;
     {
       std::unique_lock lock(m_mutex);
-      m_cv.wait(lock, [this] { return m_stop || !m_queue.empty(); });
-      if (m_stop && m_queue.empty()) {
-        if (oleInitialized) {
-          OleUninitialize();
+      for (;;) {
+        promoteReadyDelayedTasks(lock);
+        if (m_stop && m_queue.empty() && m_delayed.empty()) {
+          if (oleInitialized) {
+            OleUninitialize();
+          }
+          return;
         }
-        return;
+        if (!m_queue.empty()) {
+          task = std::move(m_queue.front());
+          m_queue.pop_front();
+          break;
+        }
+        const auto wake = nextWakeTime(lock);
+        m_cv.wait_until(lock, wake, [this] { return m_stop || !m_queue.empty() || !m_delayed.empty(); });
       }
-      task = std::move(m_queue.front());
-      m_queue.pop_front();
     }
     if (task) {
       try {
