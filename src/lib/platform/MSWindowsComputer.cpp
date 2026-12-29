@@ -820,11 +820,11 @@ void MSWindowsComputer::stopPasteGestureWatch()
 bool MSWindowsComputer::pasteGesturePending() const
 {
   const uint64_t last = s_lastPasteGestureTick.load();
-  if (last != 0 && GetTickCount64() - last <= kPasteGestureWindowMs) {
-    return true;
+  if (last == 0) {
+    return false;
   }
-  // Ctrl+V or Shift+Insert is still held while the target app reads the clipboard.
-  return pasteModifierDown() && pasteKeyDown();
+  // watchPasteInput() refreshes |last| while Ctrl+V (etc.) stays held during a real paste.
+  return GetTickCount64() - last <= kPasteGestureWindowMs;
 }
 
 void MSWindowsComputer::onRenderFormat(UINT format)
