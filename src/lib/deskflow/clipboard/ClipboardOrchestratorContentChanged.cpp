@@ -123,14 +123,19 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
   Clipboard::copy(&slot.clipboard, &clipboard);
   slot.clipboardData = data;
   m_host.applyEagerLanesFromClipboard(id, clipboard);
-  slot.fileOfferActive = false;
-  slot.fileOfferMeshOutboundRelay = false;
-  slot.fileOfferDescriptor.clear();
-  slot.fileOfferManifest = {};
-  slot.fileOfferPaths.clear();
-  slot.fileOfferItemNames.clear();
-  slot.fileOfferSentTo = nullptr;
-  slot.fileOfferSentSeq = 0;
+  const bool newPayloadHasFileList =
+      IClipboard::findFormatInPayload(data, IClipboard::Format::FileList) == IClipboard::FormatPresence::Present;
+  // Image/text eager updates must not drop an active lazy file offer (e.g. copy file then screenshot).
+  if (data.size() <= 4 || newPayloadHasFileList) {
+    slot.fileOfferActive = false;
+    slot.fileOfferMeshOutboundRelay = false;
+    slot.fileOfferDescriptor.clear();
+    slot.fileOfferManifest = {};
+    slot.fileOfferPaths.clear();
+    slot.fileOfferItemNames.clear();
+    slot.fileOfferSentTo = nullptr;
+    slot.fileOfferSentSeq = 0;
+  }
 
   if (m_host.primaryReceiver() != nullptr && m_host.primaryReceiveClipboardId() == id) {
     m_host.notifyClipboardFailed(
@@ -141,7 +146,9 @@ bool ClipboardOrchestrator::onClipboardContentChanged(const BaseClientProxy *sen
   m_host.stopAllFileSenders("superseded");
 
   m_host.markClipboardDirtyExceptSender(sender, id);
-  m_host.clearPrimaryFilePromise();
+  if (data.size() <= 4 || newPayloadHasFileList) {
+    m_host.clearPrimaryFilePromise();
+  }
   m_host.primaryMirrorClipboard(id, clipboard);
   slot.clipboardSeqNum = seqNum;
   slot.ownershipOrigin = ClipboardOwnershipOrigin::LocalUserCopy;

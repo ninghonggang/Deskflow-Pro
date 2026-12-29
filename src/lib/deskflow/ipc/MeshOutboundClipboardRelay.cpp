@@ -29,8 +29,20 @@ bool postToMeshOutboundIpc(const QString &message)
     LOG_WARN("mesh clipboard relay: mesh-outbound ipc not reachable");
     return false;
   }
-  socket.write(message.toUtf8() + "\n");
-  socket.waitForBytesWritten(2000);
+  const QByteArray payload = message.toUtf8() + '\n';
+  qint64 written = 0;
+  while (written < payload.size()) {
+    const qint64 chunk = socket.write(payload.constData() + written, payload.size() - written);
+    if (chunk < 0) {
+      LOG_WARN("mesh clipboard relay: ipc write failed");
+      return false;
+    }
+    written += chunk;
+    if (!socket.waitForBytesWritten(60000)) {
+      LOG_WARN("mesh clipboard relay: ipc write timed out (%lld/%lld bytes)", written, static_cast<long long>(payload.size()));
+      return false;
+    }
+  }
   return true;
 }
 

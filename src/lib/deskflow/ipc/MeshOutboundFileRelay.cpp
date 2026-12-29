@@ -34,8 +34,20 @@ bool postToPrimaryCoreIpc(const QString &message)
     LOG_WARN("mesh file relay: primary core ipc hello timed out");
     return false;
   }
-  socket.write(message.toUtf8() + "\n");
-  socket.waitForBytesWritten(2000);
+  const QByteArray payload = message.toUtf8() + '\n';
+  qint64 written = 0;
+  while (written < payload.size()) {
+    const qint64 chunk = socket.write(payload.constData() + written, payload.size() - written);
+    if (chunk < 0) {
+      LOG_WARN("mesh file relay: primary core ipc write failed");
+      return false;
+    }
+    written += chunk;
+    if (!socket.waitForBytesWritten(30000)) {
+      LOG_WARN("mesh file relay: primary core ipc write timed out");
+      return false;
+    }
+  }
   return true;
 }
 
