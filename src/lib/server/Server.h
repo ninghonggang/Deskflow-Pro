@@ -444,9 +444,6 @@ private:
   [[nodiscard]] bool shouldSuppressMeshBorderSwitch() const;
   [[nodiscard]] bool meshRelayPointerToActive(deskflow::input::InputOrigin origin) const;
   [[nodiscard]] bool meshRelayKeyToActive(deskflow::input::InputOrigin origin) const;
-  void meshTryReclaimInjectedInput(
-      deskflow::input::InputOrigin origin, bool isButton, int32_t motionDx, int32_t motionDy
-  );
   bool meshConsumeSuppressedPointerUp(ButtonID id, deskflow::input::InputOrigin origin);
   void meshMarkSuppressedPointerDown(ButtonID id);
 

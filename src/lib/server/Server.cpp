@@ -1727,7 +1727,6 @@ void Server::onKeyDown(
     if (button != 0) {
       m_meshSuppressedKeyButtons.insert(button);
     }
-    meshTryReclaimInjectedInput(origin, false, 0, 0);
     return;
   }
   if (button != 0) {
@@ -1829,36 +1828,6 @@ bool Server::meshRelayKeyToActive(const deskflow::input::InputOrigin origin) con
   );
 }
 
-void Server::meshTryReclaimInjectedInput(
-    const deskflow::input::InputOrigin origin, const bool isButton, const int32_t motionDx, const int32_t motionDy
-)
-{
-  if (origin != deskflow::input::InputOrigin::OutboundEcho || m_primaryClient == nullptr ||
-      m_active == m_primaryClient) {
-    return;
-  }
-  const deskflow::input::InputOwnershipService::MeshMillis msSince =
-      m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
-  if (!m_inputOwnership.shouldReclaimPrimaryFromPointer(
-          ipcMeshOutboundPeerConnectedForArbitration(), origin, motionDx, motionDy, isButton, msSince
-      )) {
-    return;
-  }
-  int32_t px = 0;
-  int32_t py = 0;
-  m_primaryClient->getCursorPos(px, py);
-  int32_t ax = 0;
-  int32_t ay = 0;
-  int32_t aw = 0;
-  int32_t ah = 0;
-  m_primaryClient->getShape(ax, ay, aw, ah);
-  deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
-      ax, ay, aw, ah, getJumpZoneSize(m_primaryClient), px, py
-  );
-  LOG_INFO("mesh outbound: reclaiming primary from injected input at %d,%d", px, py);
-  switchComputer(m_primaryClient, px, py, false);
-}
-
 void Server::meshMarkSuppressedPointerDown(const ButtonID id)
 {
   m_meshSuppressedMouseButtons.insert(id);
@@ -1887,7 +1856,6 @@ void Server::onMouseDown(ButtonID id, const deskflow::input::InputOrigin origin)
         "mesh outbound: drop injected mouse down id=%d (active=%s)", id, getName(m_active).c_str()
     );
     meshMarkSuppressedPointerDown(id);
-    meshTryReclaimInjectedInput(origin, true, 0, 0);
     return;
   }
   m_meshSuppressedMouseButtons.erase(id);
@@ -2356,7 +2324,6 @@ void Server::onMouseWheel(int32_t xDelta, int32_t yDelta, const deskflow::input:
   assert(m_active != nullptr);
   if (!meshRelayPointerToActive(origin)) {
     LOG_VERBOSE("mesh outbound: drop injected mouse wheel %+d,%+d (active=%s)", xDelta, yDelta, getName(m_active).c_str());
-    meshTryReclaimInjectedInput(origin, false, 0, 0);
     return;
   }
 
