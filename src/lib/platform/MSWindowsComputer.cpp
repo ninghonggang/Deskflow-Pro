@@ -283,6 +283,8 @@ void MSWindowsComputer::disable()
   LOG_DEBUG("disabling %s computer", m_isPrimary ? "primary" : "secondary");
   m_isEnabled = false;
 
+  fakeAllKeysUp();
+
   // stop tracking the active desk
   m_desks->disable();
 
@@ -1036,9 +1038,7 @@ void MSWindowsComputer::unregisterHotKey(uint32_t id)
 
 void MSWindowsComputer::fakeInputBegin()
 {
-  assert(m_isPrimary);
-
-  if (!m_isOnComputer) {
+  if (m_isPrimary && !m_isOnComputer) {
     m_keyState->useSavedModifiers(true);
   }
   m_desks->fakeInputBegin();
@@ -1046,10 +1046,8 @@ void MSWindowsComputer::fakeInputBegin()
 
 void MSWindowsComputer::fakeInputEnd()
 {
-  assert(m_isPrimary);
-
   m_desks->fakeInputEnd();
-  if (!m_isOnComputer) {
+  if (m_isPrimary && !m_isOnComputer) {
     m_keyState->useSavedModifiers(false);
   }
 }
@@ -1113,30 +1111,58 @@ void MSWindowsComputer::updateKeys()
 
 void MSWindowsComputer::fakeKeyDown(KeyID id, KeyModifierMask mask, KeyButton button, const std::string &lang)
 {
+  if (!m_isPrimary) {
+    fakeInputBegin();
+  }
   PlatformComputer::fakeKeyDown(id, mask, button, lang);
   updateMouseKeys();
+  if (!m_isPrimary) {
+    fakeInputEnd();
+  }
 }
 
 bool MSWindowsComputer::fakeKeyRepeat(
     KeyID id, KeyModifierMask mask, int32_t count, KeyButton button, const std::string &lang
 )
 {
+  if (!m_isPrimary) {
+    fakeInputBegin();
+  }
   bool result = PlatformComputer::fakeKeyRepeat(id, mask, count, button, lang);
   updateMouseKeys();
+  if (!m_isPrimary) {
+    fakeInputEnd();
+  }
   return result;
 }
 
 bool MSWindowsComputer::fakeKeyUp(KeyButton button)
 {
+  if (!m_isPrimary) {
+    fakeInputBegin();
+  }
   bool result = PlatformComputer::fakeKeyUp(button);
+  if (!result) {
+    m_keyState->forceReleaseKeyButton(button);
+    result = true;
+  }
   updateMouseKeys();
+  if (!m_isPrimary) {
+    fakeInputEnd();
+  }
   return result;
 }
 
 void MSWindowsComputer::fakeAllKeysUp()
 {
+  if (!m_isPrimary) {
+    fakeInputBegin();
+  }
   PlatformComputer::fakeAllKeysUp();
   updateMouseKeys();
+  if (!m_isPrimary) {
+    fakeInputEnd();
+  }
 }
 
 HCURSOR
@@ -1580,10 +1606,11 @@ bool MSWindowsComputer::onKey(WPARAM wParam, LPARAM lParam)
       button = mappedButton;
     }
     if (key != kKeyNone) {
+      const bool relayExecution = fromInjected && MSWindowsHook::isFakeServerInput();
       // do it
       m_keyState->sendKeyEvent(
           getEventTarget(), ((lParam & 0x80000000u) == 0), ((lParam & 0x40000000u) != 0), key, mask,
-          (int32_t)(lParam & 0xffff), button, fromInjected
+          (int32_t)(lParam & 0xffff), button, fromInjected, relayExecution
       );
     } else {
       LOG_VERBOSE("cannot map key");

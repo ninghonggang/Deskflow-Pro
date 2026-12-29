@@ -24,7 +24,8 @@ IKeyState::IKeyState(const IEventQueue *)
 //
 
 IKeyState::KeyInfo *IKeyState::KeyInfo::alloc(
-    KeyID id, KeyModifierMask mask, KeyButton button, int32_t count, const bool fromInjected
+    KeyID id, KeyModifierMask mask, KeyButton button, int32_t count, const bool fromInjected,
+    const bool relayExecution
 )
 {
   auto *info = new KeyInfo();
@@ -33,12 +34,13 @@ IKeyState::KeyInfo *IKeyState::KeyInfo::alloc(
   info->m_button = button;
   info->m_count = count;
   info->m_fromInjected = fromInjected;
+  info->m_relayExecution = relayExecution;
   return info;
 }
 
 IKeyState::KeyInfo *IKeyState::KeyInfo::alloc(
     KeyID id, KeyModifierMask mask, KeyButton button, int32_t count, const std::set<std::string> &destinations,
-    const bool fromInjected
+    const bool fromInjected, const bool relayExecution
 )
 {
   auto *info = new KeyInfo();
@@ -48,6 +50,7 @@ IKeyState::KeyInfo *IKeyState::KeyInfo::alloc(
   info->m_count = count;
   info->m_computers = join(destinations);
   info->m_fromInjected = fromInjected;
+  info->m_relayExecution = relayExecution;
   return info;
 }
 
@@ -61,6 +64,7 @@ IKeyState::KeyInfo *IKeyState::KeyInfo::alloc(const KeyInfo &x)
   info->m_count = x.m_count;
   info->m_computers = x.m_computers;
   info->m_fromInjected = x.m_fromInjected;
+  info->m_relayExecution = x.m_relayExecution;
   return info;
 }
 

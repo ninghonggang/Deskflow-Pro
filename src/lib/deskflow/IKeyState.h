@@ -30,10 +30,12 @@ public:
   class KeyInfo
   {
   public:
-    static KeyInfo *alloc(KeyID, KeyModifierMask, KeyButton, int32_t count, bool fromInjected = false);
+    static KeyInfo *alloc(
+        KeyID, KeyModifierMask, KeyButton, int32_t count, bool fromInjected = false, bool relayExecution = false
+    );
     static KeyInfo *alloc(
         KeyID, KeyModifierMask, KeyButton, int32_t count, const std::set<std::string> &destinations,
-        bool fromInjected = false
+        bool fromInjected = false, bool relayExecution = false
     );
     static KeyInfo *alloc(const KeyInfo &);
 
@@ -50,6 +52,7 @@ public:
     int32_t m_count;
     std::string m_computers;
     bool m_fromInjected = false;
+    bool m_relayExecution = false;
   };
 
   using KeyButtonSet = std::set<KeyButton>;

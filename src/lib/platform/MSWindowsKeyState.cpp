@@ -719,24 +719,62 @@ void MSWindowsKeyState::onKey(KeyButton button, bool down, KeyModifierMask newSt
 
 void MSWindowsKeyState::sendKeyEvent(
     void *target, bool press, bool isAutoRepeat, KeyID key, KeyModifierMask mask, int32_t count, KeyButton button,
-    const bool fromInjected
+    const bool fromInjected, const bool relayExecution
 )
 {
   if (press || isAutoRepeat) {
     // send key
     if (press && !isAutoRepeat) {
-      KeyState::sendKeyEvent(target, true, false, key, mask, 1, button, fromInjected);
+      KeyState::sendKeyEvent(target, true, false, key, mask, 1, button, fromInjected, relayExecution);
       if (count > 0) {
         --count;
       }
     }
     if (count >= 1) {
-      KeyState::sendKeyEvent(target, true, true, key, mask, count, button, fromInjected);
+      KeyState::sendKeyEvent(target, true, true, key, mask, count, button, fromInjected, relayExecution);
     }
   } else {
     // do key up
-    KeyState::sendKeyEvent(target, false, false, key, mask, 1, button, fromInjected);
+    KeyState::sendKeyEvent(target, false, false, key, mask, 1, button, fromInjected, relayExecution);
   }
+}
+
+void MSWindowsKeyState::fakeAllKeysUp()
+{
+  KeyState::fakeAllKeysUp();
+  releaseStuckModifierVirtualKeys();
+}
+
+void MSWindowsKeyState::releaseStuckModifierVirtualKeys() const
+{
+  static const WORD kModifierVirtualKeys[] = {
+      VK_LCONTROL, VK_RCONTROL, VK_LMENU,   VK_RMENU,   VK_LSHIFT,
+      VK_RSHIFT,   VK_LWIN,    VK_RWIN,
+  };
+  for (const WORD vk : kModifierVirtualKeys) {
+    if ((GetAsyncKeyState(vk) & 0x8000) == 0) {
+      continue;
+    }
+    DWORD flags = KEYEVENTF_KEYUP;
+    if (vk == VK_RMENU || vk == VK_RCONTROL || vk == VK_RSHIFT || vk == VK_RWIN) {
+      flags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    m_desks->fakeKeyEvent(vk, 0, flags, false);
+  }
+}
+
+void MSWindowsKeyState::forceReleaseKeyButton(const KeyButton button) const
+{
+  const UINT vk = mapButtonToVirtualKey(button);
+  if (vk == 0 || (GetAsyncKeyState(static_cast<int>(vk)) & 0x8000) == 0) {
+    return;
+  }
+  KeyButton scanCode = button;
+  DWORD flags = KEYEVENTF_KEYUP;
+  if (scanCode & 0x100) {
+    flags |= KEYEVENTF_EXTENDEDKEY;
+  }
+  m_desks->fakeKeyEvent(static_cast<WORD>(vk), scanCode, flags, false);
 }
 
 void MSWindowsKeyState::fakeKeyDown(KeyID id, KeyModifierMask mask, KeyButton button, const std::string &lang)

@@ -133,6 +133,8 @@ public:
   // IKeyState overrides
   void fakeKeyDown(KeyID id, KeyModifierMask mask, KeyButton button, const std::string &lang) override;
   bool fakeKeyRepeat(KeyID id, KeyModifierMask mask, int32_t count, KeyButton button, const std::string &lang) override;
+  void fakeAllKeysUp() override;
+  void forceReleaseKeyButton(KeyButton button) const;
   bool fakeCtrlAltDel() override;
   KeyModifierMask pollActiveModifiers() const override;
   int32_t pollActiveGroup() const override;
@@ -142,7 +144,7 @@ public:
   void onKey(KeyButton button, bool down, KeyModifierMask newState) override;
   void sendKeyEvent(
       void *target, bool press, bool isAutoRepeat, KeyID key, KeyModifierMask mask, int32_t count, KeyButton button,
-      bool fromInjected = false
+      bool fromInjected = false, bool relayExecution = false
   ) override;
 
   // Unit test accessors
@@ -170,6 +172,8 @@ protected:
   KeyModifierMask &getActiveModifiersRValue() override;
 
 private:
+  void releaseStuckModifierVirtualKeys() const;
+
   using GroupList = std::vector<HKL>;
 
   bool getGroups(GroupList &) const;

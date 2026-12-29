@@ -1335,7 +1335,7 @@ void Server::handleKeyDownEvent(const Event &event)
   auto lang = AppUtil::instance().getCurrentLanguageCode();
   onKeyDown(
       info->m_key, info->m_mask, info->m_button, lang, info->m_computers.c_str(),
-      deskflow::input::inputOriginFromInjection(info->m_fromInjected, false)
+      deskflow::input::inputOriginFromInjection(info->m_fromInjected, info->m_relayExecution)
   );
 }
 
@@ -1344,7 +1344,7 @@ void Server::handleKeyUpEvent(const Event &event)
   auto *info = static_cast<IPlatformComputer::KeyInfo *>(event.getData());
   onKeyUp(
       info->m_key, info->m_mask, info->m_button, info->m_computers.c_str(),
-      deskflow::input::inputOriginFromInjection(info->m_fromInjected, false)
+      deskflow::input::inputOriginFromInjection(info->m_fromInjected, info->m_relayExecution)
   );
 }
 
@@ -1354,7 +1354,7 @@ void Server::handleKeyRepeatEvent(const Event &event)
   auto lang = AppUtil::instance().getCurrentLanguageCode();
   onKeyRepeat(
       info->m_key, info->m_mask, info->m_count, info->m_button, lang,
-      deskflow::input::inputOriginFromInjection(info->m_fromInjected, false)
+      deskflow::input::inputOriginFromInjection(info->m_fromInjected, info->m_relayExecution)
   );
 }
 
