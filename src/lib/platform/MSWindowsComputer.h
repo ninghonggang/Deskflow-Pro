@@ -16,7 +16,10 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <atomic>
 #include <thread>
+
+#include "platform/MSWindowsClipboardWorker.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
@@ -62,8 +65,7 @@ public:
   */
   static HINSTANCE getWindowInstance();
 
-  //! Record that the user just made a paste gesture (key or mouse press)
-  static void noteFilePasteGesture();
+  static bool isFilePromiseClipboardOwner(HWND owner);
 
   //@}
 
@@ -132,7 +134,7 @@ public:
   void clearFilePromise() override;
   bool fileClipPromiseActive() const
   {
-    return m_filePromiseActive;
+    return filePromiseActive();
   }
   void checkClipboards() override;
   void openScreensaver(bool notify) override;
@@ -279,8 +281,18 @@ private:
   static constexpr UINT kClipboardReadMessage = WM_APP + 0x0020;
   //! Prefetch completed on the event thread; applied on the window thread (never SetClipboardData here).
   static constexpr UINT kClipboardStagingReadyMessage = WM_APP + 0x0021;
-  //! Start CFET prefetch after returning from WM_RENDERFORMAT (never block inside it).
-  static constexpr UINT kClipboardStartPrefetchMessage = WM_APP + 0x0022;
+  static constexpr UINT kClipboardOfferInstalledMessage = WM_APP + 0x0023;
+
+  enum class FilePromisePhase : uint8_t
+  {
+    Normal = 0,
+    OfferInstalled,
+    Fetching,
+    Staged,
+    Rendered,
+    Failed,
+    Cancelled,
+  };
 
   // true if computer is being used as a primary computer, false otherwise
   bool m_isPrimary;
@@ -338,7 +350,9 @@ private:
   HWND m_window = nullptr;
   DWORD m_clipboardSequenceNumber = 0;
   bool m_ownClipboard = false;
+  MSWindowsClipboardWorker m_clipboardWorker;
   std::thread m_clipboardReader;
+  std::atomic<bool> m_clipboardReaderDone{false};
   std::unique_ptr<Clipboard> m_readingClipboard;
   DWORD m_readingSequenceNumber = 0;
   //! The background read gave up because the files are over the sharing limit
@@ -348,22 +362,22 @@ private:
   //! Absolute paths of the files in the clipboard snapshot (no content read)
   std::vector<std::string> m_clipboardFilePaths;
   std::vector<std::string> m_readingPaths;
-  //! Lazy file offer: CF_HDROP is registered for delayed rendering
-  bool m_filePromiseActive = false;
+  FilePromisePhase m_filePromisePhase = FilePromisePhase::Normal;
   DWORD m_filePromiseInstallSequence = 0;
-  bool m_filePromiseStagingReady = false;
-  bool m_filePromisePrefetchStarted = false;
   std::vector<std::string> m_filePromiseStagedPaths;
   std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> m_filePromiseProvider;
   bool m_insideWmRenderFormat = false;
   void startFilePromisePrefetch();
   void onFilePromiseStagingReady(LPARAM payload);
+  void onFilePromiseOfferInstalled(WPARAM wParam, LPARAM lParam);
   void commitDelayedHdropFromStagedPaths();
-  void abortFilePromisePaste(const char *reason);
+  void failFilePromise(const char *reason);
   void onRenderFormat(UINT format);
-  void startPasteGestureWatch();
-  void stopPasteGestureWatch();
-  bool pasteGesturePending() const;
+  bool filePromiseActive() const
+  {
+    return m_filePromisePhase == FilePromisePhase::OfferInstalled || m_filePromisePhase == FilePromisePhase::Fetching ||
+           m_filePromisePhase == FilePromisePhase::Staged;
+  }
 
   // one desk per desktop and a cond var to communicate with it
   MSWindowsDesks *m_desks = nullptr;

@@ -59,6 +59,8 @@ if(WIN32)
     MSWindowsClipboardUTF16Converter.h
     MSWindowsClipboardFileAdapter.h
     MSWindowsClipboardFileAdapter.cpp
+    MSWindowsClipboardWorker.cpp
+    MSWindowsClipboardWorker.h
     MSWindowsComputer.cpp
     MSWindowsComputer.h
     MSScreenIdentity.cpp

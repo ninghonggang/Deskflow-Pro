@@ -122,62 +122,11 @@ HANDLE makeComputerDropFiles(const std::vector<std::string> &paths)
   return handle;
 }
 
-// A delayed CF_HDROP is materialised by whoever reads the clipboard, and
-// clipboard helpers (Windows clipboard history, screenshot and clipboard
-// managers) read every new clipboard right away. Only hand out the files when
-// the user actually asked for a paste, i.e. Ctrl+V / Shift+Insert is held or a
-// mouse click happened moments ago (Paste entry of a context menu).
-//
-// Detection must stay off the input path: low-level WH_MOUSE_LL hooks on the
-// core event thread stall every mouse move behind the hook callback and make
-// the pointer crawl. A short polling thread on GetAsyncKeyState costs nothing
-// and never delays input.
-std::atomic<uint64_t> s_lastPasteGestureTick{0};
-std::atomic<bool> s_pasteWatchStop{false};
-std::thread s_pasteWatchThread;
-constexpr uint64_t kPasteGestureWindowMs = 800;
-
-bool pasteModifierDown()
-{
-  return (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 || (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0 ||
-         (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
-}
-
-bool pasteKeyDown()
-{
-  return (GetAsyncKeyState('V') & 0x8000) != 0 || (GetAsyncKeyState(VK_INSERT) & 0x8000) != 0;
-}
-
-bool pasteClickDown()
-{
-  // Only the right button (context-menu Paste) counts. Left-clicks happen on
-  // almost every screen switch and were firing WM_RENDERFORMAT transfers.
-  return (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
-}
-
-void watchPasteInput()
-{
-  bool wasClick = pasteClickDown();
-  while (!s_pasteWatchStop.load()) {
-    const bool click = pasteClickDown();
-    if (click && !wasClick) {
-      s_lastPasteGestureTick.store(GetTickCount64());
-    }
-    wasClick = click;
-    if (pasteModifierDown() && pasteKeyDown()) {
-      s_lastPasteGestureTick.store(GetTickCount64());
-    }
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
-  }
-}
-
 } // namespace
 
-// Recorded by the relayed input path too, so a paste that is injected and
-// released faster than the poller samples still counts.
-void MSWindowsComputer::noteFilePasteGesture()
+bool MSWindowsComputer::isFilePromiseClipboardOwner(const HWND owner)
 {
-  s_lastPasteGestureTick.store(GetTickCount64());
+  return s_computer != nullptr && s_computer->m_window == owner && s_computer->filePromiseActive();
 }
 
 //
@@ -221,6 +170,7 @@ MSWindowsComputer::MSWindowsComputer(bool isPrimary, bool useHooks, IEventQueue 
     setupMouseKeys();
     LOG_DEBUG("computer shape: %d,%d %dx%d %s", m_x, m_y, m_w, m_h, m_multimon ? "(multi-monitor)" : "");
     LOG_DEBUG("window is 0x%08x", m_window);
+    m_clipboardWorker.start();
 
     if (Settings::value(Settings::Core::PreventSleep).toBool()) {
       m_powerManager.disableSleep();
@@ -250,14 +200,14 @@ MSWindowsComputer::~MSWindowsComputer()
 {
   assert(s_computer != nullptr);
 
+  m_clipboardReaderDone.store(true);
   if (m_clipboardReader.joinable()) {
-    m_clipboardReader.join();
+    m_clipboardReader.detach();
   }
-  m_filePromiseActive = false;
-  m_filePromiseStagingReady = false;
+  m_clipboardWorker.stop();
+  m_filePromisePhase = FilePromisePhase::Normal;
   m_filePromiseStagedPaths.clear();
   m_filePromiseProvider = nullptr;
-  stopPasteGestureWatch();
   if (m_isEnabled) {
     disable();
   }
@@ -450,12 +400,9 @@ bool MSWindowsComputer::setClipboard(ClipboardID id, const IClipboard *src)
     return true;
   }
 
-  // Writing the clipboard replaces any lazy file offer we installed.
-  m_filePromiseActive = false;
-  m_filePromiseStagingReady = false;
+  m_filePromisePhase = FilePromisePhase::Normal;
   m_filePromiseStagedPaths.clear();
   m_filePromiseProvider = nullptr;
-  stopPasteGestureWatch();
 
   MSWindowsClipboard dst(m_window);
   if (src != nullptr) {
@@ -572,7 +519,7 @@ bool MSWindowsComputer::getClipboard(ClipboardID, IClipboard *dst) const
     // reuse an empty snapshot that only exists because of that placeholder.
     const DWORD clipboardSeq = GetClipboardSequenceNumber();
     if (deskflow::platform::win::shouldIgnoreEmptySnapshotForFileOffer(
-            m_filePromiseActive,
+            filePromiseActive(),
             static_cast<uint32_t>(m_filePromiseInstallSequence),
             static_cast<uint32_t>(clipboardSeq),
             snapshotData.size(),
@@ -640,35 +587,41 @@ bool MSWindowsComputer::fileClipSetPromise(
 )
 {
   (void)itemNames;
-  if (!OpenClipboard(m_window)) {
-    LOG_WARN("file promise: cannot open clipboard (error=%lu)", GetLastError());
+  if (m_window == nullptr || !IsWindow(m_window)) {
     return false;
   }
-  EmptyClipboard();
-  const HANDLE delayed = SetClipboardData(CF_HDROP, nullptr);
-  if (!MSWindowsClipboard::stampOwnershipMarker()) {
-    LOG_WARN("file promise: failed to mark deskflow clipboard ownership (error=%lu)", GetLastError());
-  }
-  CloseClipboard();
-  const bool available = IsClipboardFormatAvailable(CF_HDROP) != FALSE;
-  LOG_DEBUG(
-      "file promise: registered delayed CF_HDROP (ret=%p, available=%d, error=%lu)", delayed, available ? 1 : 0,
-      GetLastError()
-  );
   m_filePromiseProvider = std::move(provider);
-  m_filePromiseActive = true;
-  m_filePromiseInstallSequence = GetClipboardSequenceNumber();
-  m_filePromiseStagingReady = false;
   m_filePromiseStagedPaths.clear();
-  m_ownClipboard = true;
-  m_clipboardSequenceNumber = GetClipboardSequenceNumber();
+  m_filePromisePhase = FilePromisePhase::Normal;
   m_clipboardSnapshot.reset();
   m_clipboardFilePaths.clear();
-  // Only gestures made after the offer arrived count as a paste.
-  s_lastPasteGestureTick.store(0);
-  m_filePromisePrefetchStarted = false;
-  startPasteGestureWatch();
-  return available;
+
+  const HWND hwnd = m_window;
+  m_clipboardWorker.post([hwnd]() {
+    bool ok = false;
+    DWORD seq = 0;
+    for (int attempt = 0; attempt < 20 && !ok; ++attempt) {
+      if (OpenClipboard(hwnd)) {
+        EmptyClipboard();
+        const HANDLE delayed = SetClipboardData(CF_HDROP, nullptr);
+        if (!MSWindowsClipboard::stampOwnershipMarker()) {
+          LOG_WARN("file promise: failed to mark deskflow clipboard ownership (error=%lu)", GetLastError());
+        }
+        seq = GetClipboardSequenceNumber();
+        CloseClipboard();
+        ok = delayed != nullptr && IsClipboardFormatAvailable(CF_HDROP) != FALSE;
+        if (!ok) {
+          LOG_WARN("file promise: delayed CF_HDROP install failed (error=%lu)", GetLastError());
+        }
+        break;
+      }
+      Sleep(50);
+    }
+    if (!PostMessage(hwnd, kClipboardOfferInstalledMessage, ok ? 1 : 0, static_cast<LPARAM>(seq))) {
+      LOG_WARN("file promise: failed to post offer installed (error=%lu)", GetLastError());
+    }
+  });
+  return true;
 }
 
 void MSWindowsComputer::clearFilePromise()
@@ -680,26 +633,43 @@ void MSWindowsComputer::clearFilePromise()
 
 void MSWindowsComputer::fileClipClearPromise()
 {
-  if (m_filePromiseActive && m_window != nullptr && OpenClipboard(m_window)) {
-    EmptyClipboard();
-    CloseClipboard();
-  }
-  m_filePromiseActive = false;
+  const DWORD installSeq = m_filePromiseInstallSequence;
+  const HWND hwnd = m_window;
+  m_filePromisePhase = FilePromisePhase::Cancelled;
   m_filePromiseInstallSequence = 0;
-  m_filePromiseStagingReady = false;
-  m_filePromisePrefetchStarted = false;
   m_filePromiseStagedPaths.clear();
   m_filePromiseProvider = nullptr;
-  stopPasteGestureWatch();
+
+  if (hwnd == nullptr || !IsWindow(hwnd) || installSeq == 0) {
+    return;
+  }
+  m_clipboardWorker.post([hwnd, installSeq]() {
+    for (int attempt = 0; attempt < 20; ++attempt) {
+      if (!OpenClipboard(hwnd)) {
+        Sleep(50);
+        continue;
+      }
+      const DWORD cur = GetClipboardSequenceNumber();
+      if (cur == installSeq) {
+        EmptyClipboard();
+      }
+      CloseClipboard();
+      return;
+    }
+  });
 }
 
 void MSWindowsComputer::startFilePromisePrefetch()
 {
-  if (!m_filePromiseActive || m_filePromiseProvider == nullptr || m_filePromisePrefetchStarted) {
+  if (m_filePromisePhase != FilePromisePhase::OfferInstalled && m_filePromisePhase != FilePromisePhase::Fetching) {
     return;
   }
-  m_filePromisePrefetchStarted = true;
-  m_filePromiseStagingReady = false;
+  if (m_filePromiseProvider == nullptr) {
+    return;
+  }
+  if (m_filePromisePhase == FilePromisePhase::OfferInstalled) {
+    m_filePromisePhase = FilePromisePhase::Fetching;
+  }
   m_filePromiseStagedPaths.clear();
   const HWND hwnd = m_window;
   auto provider = m_filePromiseProvider;
@@ -723,34 +693,41 @@ void MSWindowsComputer::startFilePromisePrefetch()
 void MSWindowsComputer::onFilePromiseStagingReady(LPARAM lParam)
 {
   std::unique_ptr<FileStagingPayload> payload(reinterpret_cast<FileStagingPayload *>(lParam));
+  if (m_filePromisePhase == FilePromisePhase::Cancelled || m_filePromisePhase == FilePromisePhase::Normal) {
+    return;
+  }
   if (payload == nullptr || !payload->ok || payload->paths.empty()) {
-    m_filePromiseStagingReady = false;
-    m_filePromiseStagedPaths.clear();
-    if (!m_filePromiseActive) {
-      return;
-    }
     LOG_WARN("file promise: prefetch failed or returned no paths");
-    m_filePromisePrefetchStarted = false;
-    if (pasteGesturePending()) {
-      abortFilePromisePaste("prefetch_failed");
-    }
+    failFilePromise("prefetch_failed");
     return;
   }
   m_filePromiseStagedPaths = std::move(payload->paths);
-  m_filePromiseStagingReady = true;
+  m_filePromisePhase = FilePromisePhase::Staged;
   LOG_DEBUG("file promise: prefetched %zu path(s) for delayed CF_HDROP", m_filePromiseStagedPaths.size());
-  if (pasteGesturePending()) {
-    // Paste is still in progress; try to render now that staging finished.
-    onRenderFormat(CF_HDROP);
-  }
+  onRenderFormat(CF_HDROP);
 }
 
-void MSWindowsComputer::abortFilePromisePaste(const char *reason)
+void MSWindowsComputer::onFilePromiseOfferInstalled(WPARAM wParam, LPARAM lParam)
 {
-  if (!m_filePromiseActive) {
+  if (wParam == 0) {
+    failFilePromise("install_failed");
     return;
   }
-  LOG_WARN("file promise: aborting delayed paste (%s)", reason != nullptr ? reason : "unknown");
+  const DWORD seq = static_cast<DWORD>(lParam);
+  m_filePromisePhase = FilePromisePhase::OfferInstalled;
+  m_filePromiseInstallSequence = seq;
+  m_ownClipboard = true;
+  m_clipboardSequenceNumber = seq;
+  LOG_DEBUG("file promise: offer installed (seq=%u)", seq);
+}
+
+void MSWindowsComputer::failFilePromise(const char *reason)
+{
+  if (m_filePromisePhase == FilePromisePhase::Normal || m_filePromisePhase == FilePromisePhase::Cancelled) {
+    return;
+  }
+  LOG_WARN("file promise: failed (%s)", reason != nullptr ? reason : "unknown");
+  m_filePromisePhase = FilePromisePhase::Failed;
   fileClipClearPromise();
 }
 
@@ -768,7 +745,7 @@ void MSWindowsComputer::commitDelayedHdropFromStagedPaths()
     std::vector<std::string> paths = m_filePromiseStagedPaths;
     if (paths.empty()) {
       LOG_WARN("file promise: no staged files available when the paste asked for them");
-      abortFilePromisePaste("empty_staging");
+      failFilePromise("empty_staging");
     } else {
       HANDLE handle = makeComputerDropFiles(paths);
       if (handle != nullptr) {
@@ -776,86 +753,47 @@ void MSWindowsComputer::commitDelayedHdropFromStagedPaths()
         if (result == nullptr) {
           LOG_WARN("file promise: SetClipboardData failed error=%lu", GetLastError());
           GlobalFree(handle);
-          abortFilePromisePaste("set_clipboard_failed");
+          failFilePromise("set_clipboard_failed");
         } else {
           LOG_INFO("file promise: rendered %zu file(s), SetClipboardData=%p", paths.size(), result);
-          m_filePromiseActive = false;
+          m_filePromisePhase = FilePromisePhase::Rendered;
           m_filePromiseInstallSequence = 0;
-          m_filePromiseStagingReady = false;
           m_filePromiseStagedPaths.clear();
           m_filePromiseProvider = nullptr;
-          stopPasteGestureWatch();
         }
       } else {
-        abortFilePromisePaste("dropfiles_failed");
+        failFilePromise("dropfiles_failed");
       }
     }
     if (openedHere) {
       CloseClipboard();
     }
   }
-  if (m_filePromiseActive) {
-    m_filePromisePrefetchStarted = false;
-  }
-}
-
-void MSWindowsComputer::startPasteGestureWatch()
-{
-  if (s_pasteWatchThread.joinable()) {
-    return;
-  }
-  s_pasteWatchStop.store(false);
-  s_pasteWatchThread = std::thread(watchPasteInput);
-}
-
-void MSWindowsComputer::stopPasteGestureWatch()
-{
-  if (s_pasteWatchThread.joinable()) {
-    s_pasteWatchStop.store(true);
-    s_pasteWatchThread.join();
-  }
-  s_lastPasteGestureTick.store(0);
-}
-
-bool MSWindowsComputer::pasteGesturePending() const
-{
-  const uint64_t last = s_lastPasteGestureTick.load();
-  if (last == 0) {
-    return false;
-  }
-  // watchPasteInput() refreshes |last| while Ctrl+V (etc.) stays held during a real paste.
-  return GetTickCount64() - last <= kPasteGestureWindowMs;
 }
 
 void MSWindowsComputer::onRenderFormat(UINT format)
 {
-  using deskflow::platform::win::shouldDeferDelayedRenderUntilStagingReady;
-
-  LOG_INFO("file promise: WM_RENDERFORMAT format=%u active=%d", format, m_filePromiseActive ? 1 : 0);
+  LOG_INFO(
+      "file promise: WM_RENDERFORMAT format=%u phase=%u", format, static_cast<unsigned>(m_filePromisePhase)
+  );
   if (format != CF_HDROP) {
     return;
   }
-  if (m_filePromiseActive && m_filePromiseProvider != nullptr && !pasteGesturePending()) {
-    // A clipboard helper asked for the files, not the user. Windows keeps the
-    // delayed format available when the owner does not render it, so the real
-    // paste will ask again.
-    LOG_DEBUG("file promise: render request without a paste, keeping the offer");
+  if (m_filePromiseProvider == nullptr) {
     return;
   }
-  if (!m_filePromiseActive || m_filePromiseProvider == nullptr) {
+  switch (m_filePromisePhase) {
+  case FilePromisePhase::Staged:
+    commitDelayedHdropFromStagedPaths();
+    return;
+  case FilePromisePhase::OfferInstalled:
+    startFilePromisePrefetch();
+    return;
+  case FilePromisePhase::Fetching:
+    return;
+  default:
     return;
   }
-  if (shouldDeferDelayedRenderUntilStagingReady(m_filePromiseStagingReady)) {
-    if (!m_filePromisePrefetchStarted && m_window != nullptr) {
-      if (!PostMessage(m_window, kClipboardStartPrefetchMessage, 0, 0)) {
-        LOG_WARN("file promise: failed to post prefetch start error=%lu", GetLastError());
-        startFilePromisePrefetch();
-      }
-    }
-    LOG_DEBUG("file promise: WM_RENDERFORMAT before prefetch ready; waiting for staging");
-    return;
-  }
-  commitDelayedHdropFromStagedPaths();
 }
 
 void MSWindowsComputer::getShape(int32_t &x, int32_t &y, int32_t &w, int32_t &h) const
@@ -1388,8 +1326,8 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
     *result = 0;
     return true;
 
-  case kClipboardStartPrefetchMessage:
-    startFilePromisePrefetch();
+  case kClipboardOfferInstalledMessage:
+    onFilePromiseOfferInstalled(wParam, lParam);
     *result = 0;
     return true;
 
@@ -1400,13 +1338,10 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
     return true;
 
   case WM_DESTROYCLIPBOARD:
-    m_filePromiseActive = false;
+    m_filePromisePhase = FilePromisePhase::Normal;
     m_filePromiseInstallSequence = 0;
-    m_filePromiseStagingReady = false;
-    m_filePromisePrefetchStarted = false;
     m_filePromiseStagedPaths.clear();
     m_filePromiseProvider = nullptr;
-    stopPasteGestureWatch();
     *result = 0;
     return true;
 
@@ -1848,12 +1783,10 @@ void MSWindowsComputer::onClipboardChange()
   // we're the owner).
   if (!MSWindowsClipboard::isOwnedByDeskflow()) {
     // Another application replaced the clipboard: any lazy file offer is gone.
-    m_filePromiseActive = false;
+    m_filePromisePhase = FilePromisePhase::Normal;
     m_filePromiseInstallSequence = 0;
-    m_filePromiseStagingReady = false;
     m_filePromiseStagedPaths.clear();
     m_filePromiseProvider = nullptr;
-    stopPasteGestureWatch();
     if (m_ownClipboard) {
       LOG_DEBUG("clipboard changed: lost ownership");
     } else {
@@ -1955,7 +1888,9 @@ void MSWindowsComputer::startClipboardRead()
 
 void MSWindowsComputer::onClipboardRead()
 {
-  m_clipboardReader.join();
+  if (m_clipboardReader.joinable()) {
+    m_clipboardReader.detach();
+  }
   if (MSWindowsClipboard::isOwnedByDeskflow()) {
     LOG_DEBUG("discarding clipboard read, %s wrote the clipboard since", kAppId);
     // The read announced that it was preparing files, but it is discarded.
@@ -1973,7 +1908,7 @@ void MSWindowsComputer::onClipboardRead()
   } else {
     const auto snapshotBytes = m_readingClipboard ? IClipboard::marshall(m_readingClipboard.get()).size() : 0;
     if (deskflow::platform::win::shouldDiscardBackgroundReadForFilePromise(
-            m_filePromiseActive,
+            filePromiseActive(),
             static_cast<uint32_t>(m_filePromiseInstallSequence),
             static_cast<uint32_t>(m_readingSequenceNumber),
             snapshotBytes,

@@ -7,6 +7,7 @@
  */
 
 #include "platform/MSWindowsClipboard.h"
+#include "platform/MSWindowsComputer.h"
 
 #include "base/Log.h"
 #include "deskflow/FileClip.h"
@@ -173,6 +174,9 @@ void renderDelayedClipboardFormats()
 {
   HWND owner = GetClipboardOwner();
   if (owner == nullptr) {
+    return;
+  }
+  if (MSWindowsComputer::isFilePromiseClipboardOwner(owner)) {
     return;
   }
   DWORD_PTR messageResult = 0;
