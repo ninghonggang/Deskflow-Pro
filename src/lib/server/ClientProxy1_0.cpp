@@ -264,8 +264,9 @@ void ClientProxy1_0::handleWriteError()
 
 void ClientProxy1_0::handleFlatline()
 {
-  // didn't get a heartbeat fast enough.  assume client is dead.
-  LOG_DEBUG("client \"%s\" is dead", getName().c_str());
+  // No client traffic before the heartbeat alarm expired (often event-thread stalls
+  // on the peer prevented keep-alives from being read, not a silent network drop).
+  LOG_DEBUG("client \"%s\" is dead (heartbeat alarm %.3fs)", getName().c_str(), m_heartbeatAlarm);
   disconnect();
 }
 

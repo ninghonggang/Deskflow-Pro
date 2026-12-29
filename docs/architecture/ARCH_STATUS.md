@@ -52,7 +52,7 @@
 | `SettingsLayoutStore` | `common/adapters/` | as-built | `ILayoutStore` 适配器 | — |
 | `MeshLayoutSyncApply` | `mesh/` | as-built | 逻辑冻结 | — |
 | `SwitchCondition` | `mesh/input/` + `deskflow/input/` | as-built | 注册表 + `CornerJumpZoneCondition` 别名 | — |
-| D-01 mesh 输入仲裁 | `Server.cpp` + `InputOwnershipService` | as-built | relay/reclaim/边界 grace 由 `InputOwnershipService`（`ReclaimPolicy` 注入）；`Server` 仍打 `mesh D-01b` 诊断日志；`drop injected` 为刻意防回流语义 | M0-9 |
+| D-01 mesh 输入仲裁 | `Server.cpp` + `InputOwnershipService` | as-built | `InputOrigin`（LocalPhysical / RelayExecution / OutboundEcho）；relay 执行注入不 drop；仅 OutboundEcho 防回流；`notifyInputMayPaste` 不同步全量剪贴板（P1-1） | M0-9 |
 | `IPeerHandshake` | `connection/` | as-built | `Barrier19PeerHandshake` + `ClientProxyUnknown` | MB |
 | `ITlsPeerAuthenticator` | `connection/` | as-built | `FingerprintTlsPeerAuthenticator` | MB |
 | `IDiscoveryTransport` | `discovery/` | as-built | UDP 包装 `findServer` / `Responder` | MB |
@@ -98,6 +98,7 @@
 | 2026-12-25 | P0 Win 截图剪贴板 DIB；P1 `InputOwnershipService` / `SwitchPolicy` 收口；`arch-lint` Server 策略字面量守门 |
 | 2026-12-28 | P0-2 回归修复：Win `SetClipboardData` 须在 `WM_RENDERFORMAT` 内完成；offer 时预取 staging（error 1418） |
 | 2026-12-28 | G5：`tools/ai/g5-clipboard-acceptance.sh`；首轮结论 partial（P0-WIN BLOCK、B-2 lazy/eager 冲突）；C-1 删除未使用的 `syncText/ImageLanesToActive` 宿主 API |
+| 2026-12-29 | Win 剪贴板 worker + `FilePromisePhase` FSM；`InputOrigin`；P1-1 输入热路径不同步剪贴板；`arch-lint` 增窗口线程剪贴板阻塞守门 |
 
 ---
 
@@ -122,7 +123,7 @@
 
 | 项 | 观察 | 状态 |
 |---|---|---|
-| Win 周期 `client dead` / `layout not installed` | 同上；joiner eager 剪贴板经 `MeshOutboundClipboardRelay` → outbound client → 权威 server（D-01 下 Win 仅 server 抓 OS） | **部分修复**（保活 + P0 DIB + layout WARN + joiner 中继） |
+| Win 周期 `client "…" is dead` | 根因链：对端 **core 事件线程** 或 Win **钩子/窗口线程** 在剪贴板上同步阻塞 → 无法按时读 socket/发 keep-alive → `ClientProxy1_0` 闹钟到期。已落地：Win `MSWindowsClipboardWorker`（P0-1）、`notifyInputMayPaste` 去掉 `syncClipboards()`（P1-1）、`InputOrigin` 止误 drop/reclaim（P0-2）。真机同 SHA 复测待记日志窗 | **partial · 待同 SHA 验收** |
 | Mac↔Win **文件**剪贴板 | 2026-12-28：`3497982c` 已部署；Win 全日志仅见旧 `WM_RENDERALLFORMATS`，**无**部署后 `registered→prefetched→WM_RENDERFORMAT→rendered` 链；需真机 Mac 发 offer + Win 双击粘贴取证 | **G5 阻塞**（见 `g5-clipboard-acceptance.sh` P0-WIN） |
 
 ---
