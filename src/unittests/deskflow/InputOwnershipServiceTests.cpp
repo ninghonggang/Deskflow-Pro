@@ -60,7 +60,8 @@ void InputOwnershipServiceTests::borderSwitchGrace()
   QVERIFY(service.shouldSuppressBorderSwitch(true, 100));
   QVERIFY(service.shouldSuppressBorderSwitch(true, 700));
   QVERIFY(service.shouldSuppressBorderSwitch(true, 900));
-  QVERIFY(!service.shouldSuppressBorderSwitch(true, 1300));
+  QVERIFY(service.shouldSuppressBorderSwitch(true, 1900));
+  QVERIFY(!service.shouldSuppressBorderSwitch(true, 2100));
   QVERIFY(!service.shouldSuppressBorderSwitch(false, 100));
 }
 
