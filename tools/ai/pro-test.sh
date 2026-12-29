@@ -45,6 +45,7 @@ CTEST=(
   Barrier19PeerHandshakeTests
   InputSwitchHintCodecTests
   ServerConfigLayoutCompilerTests
+  ServerClipboardIdleSyncTests
   MeshInputOwnershipTests
   DiscoveryGroupKeyValidatorTests
   HostStateBroadcastTests

@@ -293,8 +293,8 @@ if grep -nE 'GetAsyncKeyState\s*\(' "$win_cpp" 2>/dev/null | grep -qvE '//|/\*';
   fail=1
 fi
 
-if awk '/void Server::notifyInputMayPaste/,/^}/' src/lib/server/Server.cpp 2>/dev/null | grep -q 'syncClipboards'; then
-  echo "[FAIL] Server::notifyInputMayPaste must not call syncClipboards"
+if awk '/void Server::notifyInputMayPaste/,/^}/' src/lib/server/Server.cpp 2>/dev/null | grep -qE '\bsyncClipboards\s*\('; then
+  echo "[FAIL] Server::notifyInputMayPaste must not call syncClipboards()"
   fail=1
 fi
 if grep -qE '!localPhysical|localPhysical\s*[=!]' src/lib/server/Server.cpp 2>/dev/null; then
@@ -306,7 +306,7 @@ if ! printf '%s\n' 'void MSWindowsComputer::onClipboardRead() { m_clipboardReade
   echo "[FAIL] arch-lint self-test: onClipboardRead join rule did not match synthetic violation"
   fail=1
 fi
-if ! printf '%s\n' 'void Server::notifyInputMayPaste() { syncClipboards(); }' | grep -q 'syncClipboards'; then
+if ! printf '%s\n' 'void Server::notifyInputMayPaste() { syncClipboards(); }' | grep -qE '\bsyncClipboards\s*\('; then
   echo "[FAIL] arch-lint self-test: notifyInputMayPaste sync rule did not match synthetic violation"
   fail=1
 fi

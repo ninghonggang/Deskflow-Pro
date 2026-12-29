@@ -134,6 +134,14 @@ create_test(
 )
 
 create_test(
+  NAME ServerClipboardIdleSyncTests
+  DEPENDS server
+  LIBS arch base ${extra_libs}
+  SOURCE ServerClipboardIdleSyncTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME PairingGroupKeyTests
   DEPENDS app
   LIBS arch base io ${extra_libs}

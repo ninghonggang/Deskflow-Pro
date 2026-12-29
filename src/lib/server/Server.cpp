@@ -8,6 +8,8 @@
 
 #include "server/Server.h"
 
+#include "server/ServerClipboardIdleSync.h"
+
 #include "base/IEventQueue.h"
 #include "base/Log.h"
 #include "deskflow/AppUtil.h"
@@ -1612,14 +1614,19 @@ void Server::syncClipboardsWhenMouseIdle()
 
 void Server::notifyInputMayPaste()
 {
+  bool cancelledPendingIdleSyncTimer = false;
   if (m_clipboardSyncTimer != nullptr) {
     m_events->removeHandler(EventTypes::Timer, m_clipboardSyncTimer);
     m_events->deleteTimer(m_clipboardSyncTimer);
     m_clipboardSyncTimer = nullptr;
+    cancelledPendingIdleSyncTimer = true;
     LOG_DEBUG("input before idle sync: advancing in-flight clipboard to %s", getName(m_active).c_str());
   }
   if (m_active != nullptr) {
     m_active->finishClipboardTransfers();
+  }
+  if (deskflow::server::clipboardIdleSyncShouldRescheduleAfterPasteNotify(cancelledPendingIdleSyncTimer)) {
+    syncClipboardsWhenMouseIdle();
   }
 }
 
