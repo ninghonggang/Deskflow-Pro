@@ -493,11 +493,13 @@ bool Server::isLockedToComputer() const
 
 int32_t Server::getJumpZoneSize(const BaseClientProxy *client) const
 {
-  if (client == m_primaryClient) {
+  (void)client;
+  // Jump-zone width is defined per primary; remote proxies have no hook zone API.
+  // Using 0 for clients broke sanitizeEnterPosition on Mac→Win (lands on shared edge → ping-pong).
+  if (m_primaryClient != nullptr) {
     return m_primaryClient->getJumpZoneSize();
-  } else {
-    return 0;
   }
+  return 0;
 }
 
 void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool forScreensaver)
@@ -585,6 +587,14 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
     int32_t enterX = x;
     int32_t enterY = y;
     sanitizeEnterPosition(dst, enterX, enterY);
+    int32_t edx = 0;
+    int32_t edy = 0;
+    int32_t edw = 0;
+    int32_t edh = 0;
+    dst->getShape(edx, edy, edw, edh);
+    deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
+        edx, edy, edw, edh, getJumpZoneSize(dst), enterX, enterY
+    );
     m_x = enterX;
     m_y = enterY;
 
@@ -848,21 +858,21 @@ void Server::sanitizeEnterPosition(const BaseClientProxy *dst, int32_t &x, int32
   int32_t dh;
   dst->getShape(dx, dy, dw, dh);
   const int32_t z = getJumpZoneSize(dst);
+  const int32_t inset = z + 3;
 
   using enum Direction;
-  if (!m_config->getNeighbor(dstName, Left, mapToFraction(dst, Left, x, y), nullptr).empty() && x < dx + z) {
-    x = dx + z;
+  // Always clear the shared-edge band when a neighbor exists (not only when already inside z).
+  if (!m_config->getNeighbor(dstName, Left, mapToFraction(dst, Left, x, y), nullptr).empty()) {
+    x = std::max(x, dx + inset);
   }
-  if (!m_config->getNeighbor(dstName, Right, mapToFraction(dst, Right, x, y), nullptr).empty() &&
-      x > dx + dw - 1 - z) {
-    x = dx + dw - 1 - z;
+  if (!m_config->getNeighbor(dstName, Right, mapToFraction(dst, Right, x, y), nullptr).empty()) {
+    x = std::min(x, dx + dw - 1 - inset);
   }
-  if (!m_config->getNeighbor(dstName, Top, mapToFraction(dst, Top, x, y), nullptr).empty() && y < dy + z) {
-    y = dy + z;
+  if (!m_config->getNeighbor(dstName, Top, mapToFraction(dst, Top, x, y), nullptr).empty()) {
+    y = std::max(y, dy + inset);
   }
-  if (!m_config->getNeighbor(dstName, Bottom, mapToFraction(dst, Bottom, x, y), nullptr).empty() &&
-      y > dy + dh - 1 - z) {
-    y = dy + dh - 1 - z;
+  if (!m_config->getNeighbor(dstName, Bottom, mapToFraction(dst, Bottom, x, y), nullptr).empty()) {
+    y = std::min(y, dy + dh - 1 - inset);
   }
 }
 
