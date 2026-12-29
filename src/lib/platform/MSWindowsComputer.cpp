@@ -56,6 +56,13 @@ struct FileStagingPayload {
   std::vector<std::string> paths;
 };
 
+struct ClipboardReadPayload {
+  bool refused = false;
+  DWORD sequence = 0;
+  std::unique_ptr<Clipboard> clipboard;
+  std::vector<std::string> paths;
+};
+
 } // namespace
 
 //
@@ -201,10 +208,6 @@ MSWindowsComputer::~MSWindowsComputer()
 {
   assert(s_computer != nullptr);
 
-  m_clipboardReaderDone.store(true);
-  if (m_clipboardReader.joinable()) {
-    m_clipboardReader.detach();
-  }
   m_clipboardWorker.stop();
   m_filePromisePhase = FilePromisePhase::Normal;
   m_filePromiseStagedPaths.clear();
@@ -405,19 +408,36 @@ bool MSWindowsComputer::setClipboard(ClipboardID id, const IClipboard *src)
   m_filePromiseStagedPaths.clear();
   m_filePromiseProvider = nullptr;
 
-  MSWindowsClipboard dst(m_window);
+  if (m_window == nullptr || !IsWindow(m_window)) {
+    return false;
+  }
+
+  std::shared_ptr<Clipboard> marshalled;
   if (src != nullptr) {
-    // save clipboard data
-    return Clipboard::copy(&dst, src);
-  } else {
-    // assert clipboard ownership
-    if (!dst.open(0)) {
+    marshalled = std::make_shared<Clipboard>();
+    if (!Clipboard::copy(marshalled.get(), src)) {
       return false;
     }
-    dst.empty();
-    dst.close();
-    return true;
   }
+
+  const HWND hwnd = m_window;
+  m_clipboardWorker.post([hwnd, marshalled]() {
+    for (int attempt = 0; attempt < 20; ++attempt) {
+      MSWindowsClipboard dst(hwnd);
+      if (marshalled == nullptr) {
+        if (dst.open(0)) {
+          dst.empty();
+          dst.close();
+          return;
+        }
+      } else if (Clipboard::copy(&dst, marshalled.get())) {
+        return;
+      }
+      Sleep(50);
+    }
+    LOG_WARN("clipboard worker: setClipboard failed after retries (error=%lu)", GetLastError());
+  });
+  return true;
 }
 
 void MSWindowsComputer::checkClipboards()
@@ -1358,7 +1378,7 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
   }
 
   case kClipboardReadMessage:
-    onClipboardRead();
+    onClipboardRead(lParam);
     *result = 0;
     return true;
 
@@ -1818,93 +1838,78 @@ void MSWindowsComputer::onClipboardChange()
 
 void MSWindowsComputer::startClipboardRead()
 {
-  if (m_clipboardReader.joinable()) {
+  if (m_clipboardReadInFlight.exchange(true)) {
     LOG_DEBUG("clipboard changed while reading, reading again when done");
     return;
   }
 
-  // a read waits for the source app to render its data, which takes seconds for a large copy
-  LOG_DEBUG("reading clipboard in the background");
-  m_readingSequenceNumber = GetClipboardSequenceNumber();
-  m_readingRefused = false;
-  m_readingClipboard = std::make_unique<Clipboard>();
-  m_clipboardReader = std::thread([this, clipboard = m_readingClipboard.get(), window = m_window] {
-    // Reading CF_HDROP makes the source app render its data through an OLE
-    // delayed-rendering callback. That callback is delivered as a COM message
-    // to the thread that owns the clipboard, so this thread must be
-    // initialized for COM or the call faults inside windows.storage.dll.
-    const HRESULT oleResult = OleInitialize(0);
-    const bool oleInitialized = SUCCEEDED(oleResult);
-
-    // Explorer writes a file copy in several steps: OpenClipboard can be
-    // denied with ERROR_ACCESS_DENIED while it holds the clipboard, and a
-    // successful open can still see an intermediate 0-format state while the
-    // sequence number keeps changing. Wait until the sequence is stable and
-    // the clipboard actually has formats before capturing, otherwise we
-    // snapshot an empty clipboard and the copy is lost.
+  LOG_DEBUG("reading clipboard on worker thread");
+  const bool lazyPolicy = lazyFileClipboardReadPolicy();
+  const HWND hwnd = m_window;
+  m_clipboardWorker.post([hwnd, lazyPolicy]() {
+    auto *result = new ClipboardReadPayload();
     constexpr int kMaxAttempts = 20;
     constexpr int kSettleDelayMs = 50;
     bool captured = false;
     for (int attempt = 0; attempt < kMaxAttempts && !captured; ++attempt) {
       const DWORD seqBefore = GetClipboardSequenceNumber();
       if (seqBefore == 0) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(kSettleDelayMs));
+        Sleep(kSettleDelayMs);
         continue;
       }
 
-      const deskflow::clipboard::ClipboardLazyFileScope lazyScope(lazyFileClipboardReadPolicy());
+      result->clipboard = std::make_unique<Clipboard>();
+      const deskflow::clipboard::ClipboardLazyFileScope lazyScope(lazyPolicy);
       MSWindowsClipboard src(nullptr);
-      const bool copied = Clipboard::copy(clipboard, &src);
+      const bool copied = Clipboard::copy(result->clipboard.get(), &src);
       src.logUnreadableFormats();
 
       const DWORD seqAfter = GetClipboardSequenceNumber();
-      // The lazy file clipboard deliberately leaves the file list out of the
-      // snapshot, so a pure file copy marshalls to an empty payload. Capture
-      // the paths (metadata only) separately so the offer can still be built
-      // from this snapshot.
       std::vector<std::string> paths;
-      if (lazyFileClipboardReadPolicy() && src.has(IClipboard::Format::FileList)) {
+      if (lazyPolicy && src.has(IClipboard::Format::FileList)) {
         paths = src.fileListPaths();
       }
-      // Accept only a stable snapshot with at least one format (or offered
-      // files). Retry while the source is still changing or while everything
-      // reads back empty.
-      if (copied && seqAfter == seqBefore && (IClipboard::marshall(clipboard).size() > 4 || !paths.empty())) {
-        // Record the sequence we actually captured so onClipboardRead()
-        // accepts this snapshot instead of re-reading it as stale.
-        m_readingSequenceNumber = seqAfter;
+      if (copied && seqAfter == seqBefore &&
+          (IClipboard::marshall(result->clipboard.get()).size() > 4 || !paths.empty())) {
+        result->sequence = seqAfter;
+        result->paths = std::move(paths);
         captured = true;
-        // Remember the copied file paths (metadata only) so a later offer can
-        // be built and served without depending on the clipboard still holding them.
-        m_readingPaths = std::move(paths);
       } else if (!copied && src.fileListTooLarge()) {
-        // The files on the clipboard are over the sharing limit. Reading them
-        // again would give the same answer, so stop retrying and keep them
-        // local: claiming the clipboard would only clear the peer's copy.
-        // IClipboard::copy() has already logged it and told the gui.
-        m_readingRefused = true;
+        result->refused = true;
+        result->sequence = seqBefore;
         break;
       } else {
-        LOG_DEBUG("file clip: clipboard not stable/empty (attempt %d/%d, seq %u->%u), retrying",
-                  attempt + 1, kMaxAttempts, seqBefore, seqAfter);
-        std::this_thread::sleep_for(std::chrono::milliseconds(kSettleDelayMs));
+        LOG_DEBUG(
+            "file clip: clipboard not stable/empty (attempt %d/%d, seq %u->%u), retrying", attempt + 1, kMaxAttempts,
+            seqBefore, seqAfter
+        );
+        result->clipboard.reset();
+        Sleep(kSettleDelayMs);
       }
     }
-    if (!captured) {
+    if (!captured && !result->refused) {
       LOG_INFO("file clip:background read gave up after %d attempts (no stable non-empty clipboard)", kMaxAttempts);
+      result->clipboard.reset();
     }
-    if (oleInitialized) {
-      OleUninitialize();
+    if (hwnd == nullptr || !IsWindow(hwnd) ||
+        !PostMessage(hwnd, MSWindowsComputer::kClipboardReadMessage, 0, reinterpret_cast<LPARAM>(result))) {
+      delete result;
     }
-    PostMessage(window, kClipboardReadMessage, 0, 0);
   });
 }
 
-void MSWindowsComputer::onClipboardRead()
+void MSWindowsComputer::onClipboardRead(LPARAM lParam)
 {
-  if (m_clipboardReader.joinable()) {
-    m_clipboardReader.detach();
+  std::unique_ptr<ClipboardReadPayload> payload(reinterpret_cast<ClipboardReadPayload *>(lParam));
+  m_clipboardReadInFlight.store(false);
+  if (payload == nullptr) {
+    return;
   }
+  m_readingRefused = payload->refused;
+  m_readingSequenceNumber = payload->sequence;
+  m_readingClipboard = std::move(payload->clipboard);
+  m_readingPaths = std::move(payload->paths);
+
   if (MSWindowsClipboard::isOwnedByDeskflow()) {
     LOG_DEBUG("discarding clipboard read, %s wrote the clipboard since", kAppId);
     // The read announced that it was preparing files, but it is discarded.

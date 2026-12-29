@@ -7,6 +7,8 @@
 
 #include "base/Log.h"
 
+#include <ole2.h>
+
 MSWindowsClipboardWorker::~MSWindowsClipboardWorker()
 {
   stop();
@@ -71,12 +73,17 @@ bool MSWindowsClipboardWorker::postRetry(Task task, const uint32_t delayMs)
 
 void MSWindowsClipboardWorker::run()
 {
+  const HRESULT oleResult = OleInitialize(nullptr);
+  const bool oleInitialized = SUCCEEDED(oleResult);
   for (;;) {
     Task task;
     {
       std::unique_lock lock(m_mutex);
       m_cv.wait(lock, [this] { return m_stop || !m_queue.empty(); });
       if (m_stop && m_queue.empty()) {
+        if (oleInitialized) {
+          OleUninitialize();
+        }
         return;
       }
       task = std::move(m_queue.front());

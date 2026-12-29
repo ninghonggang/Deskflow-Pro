@@ -205,7 +205,7 @@ private: // HACK
   bool onDisplayChange();
   void onClipboardChange();
   void startClipboardRead();
-  void onClipboardRead();
+  void onClipboardRead(LPARAM payload);
 
   // warp cursor without discarding queued events
   void warpCursorNoFlush(int32_t x, int32_t y);
@@ -351,8 +351,7 @@ private:
   DWORD m_clipboardSequenceNumber = 0;
   bool m_ownClipboard = false;
   MSWindowsClipboardWorker m_clipboardWorker;
-  std::thread m_clipboardReader;
-  std::atomic<bool> m_clipboardReaderDone{false};
+  std::atomic<bool> m_clipboardReadInFlight{false};
   std::unique_ptr<Clipboard> m_readingClipboard;
   DWORD m_readingSequenceNumber = 0;
   //! The background read gave up because the files are over the sharing limit
