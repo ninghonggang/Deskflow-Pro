@@ -8,7 +8,8 @@
 | 2 | verify | P0-WIN 真机 | staging 完成后窗口线程重入 `onRenderFormat`；日志 `file promise: rendered … SetClipboardData=`；跨屏移鼠标 30s 无钩子卡死。 |
 | 3 | **done** | B-1 输入 vs idle 同步 | `notifyInputMayPaste` 仅 `finishClipboardTransfers()`；全量 lane 同步留在 `syncClipboardsWhenMouseIdle` / 手动 sync（2026-12-29 P1-1，取代 2026-12-28 热路径 flush）。 |
 | 4 | **done** | TLS 大文件流 | `fileclip::Sender` 每块等待 `StreamOutputFlushed` 再泵下一块，避免 SSL 输出积压（2026-12-28）。 |
-| 5 | verify | 三路隔离回归 | 实现已拆 `syncText/Image/FileOffer` lane（`ServerClipboardLaneSync.cpp`）；单测 `ClipboardThreeWayIsolationTests`；G5 故障注入留真机专项。 |
+| 5 | verify | 三路隔离回归 | 实现已拆 `syncText/Image/FileOffer` lane；`WinClipboardLaneGateTests` + `ClipboardThreeWayIsolationTests`；G5 故障注入留真机专项。 |
+| 8 | **done** | Win 剪贴板执行线程 | `MSWindowsClipboardWorker` 串行 OS 调用；窗口线程仅 PostMessage（2026-12-29 P0-1）。 |
 | 6 | **done** | mesh-outbound file relay | `ipcMeshOutboundFilePasteFetch` 仅 `enqueuePrimaryFileFetch`→mesh relay 线程；COFR 只 `ipcNotifyMeshRelayFileOffer`（已核对）。 |
 | 7 | watch | 非 lazy 对端回退 | `peerSupportsLazyFile` 为 false 时仍 eager `marshall` 全剪贴板（遗留协议，文档允许）。 |
 
