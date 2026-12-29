@@ -198,8 +198,8 @@ private: // HACK
   bool onKey(WPARAM, LPARAM);
   bool onHotKey(WPARAM, LPARAM);
   bool onMouseButton(WPARAM, LPARAM);
-  bool onMouseMove(int32_t x, int32_t y, bool fromInjected = false);
-  bool onMouseWheel(int32_t xDelta, int32_t yDelta, bool fromInjected = false);
+  bool onMouseMove(int32_t x, int32_t y, bool fromInjected = false, bool relayExecution = false);
+  bool onMouseWheel(int32_t xDelta, int32_t yDelta, bool fromInjected = false, bool relayExecution = false);
   bool onScreensaver(bool activated);
   bool onDisplayChange();
   void onClipboardChange();

@@ -25,6 +25,14 @@ create_test(
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
 )
 
+create_test(
+  NAME WinStuckModifierReleaseTests
+  DEPENDS platform
+  LIBS base arch
+  SOURCE WinStuckModifierReleaseTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
+)
+
 if (WIN32 OR UNIX)
   create_test(
     NAME ClipboardImageTests

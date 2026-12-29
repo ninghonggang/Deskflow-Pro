@@ -39,6 +39,106 @@
 #include "platform/WinFilePromiseOfferGeneration.h"
 
 #include <Shlobj.h>
+
+namespace {
+
+constexpr int kClipboardWorkerMaxAttempts = 20;
+constexpr uint32_t kClipboardWorkerRetryMs = 50;
+constexpr UINT kClipboardOfferInstalledWinMsg = WM_APP + 0x0023;
+
+void runSetClipboardAttempt(
+    MSWindowsClipboardWorker &worker, HWND hwnd, std::shared_ptr<Clipboard> marshalled, const int attempt
+)
+{
+  worker.post([hwnd, marshalled, attempt, &worker]() {
+    MSWindowsClipboard dst(hwnd);
+    bool ok = false;
+    if (marshalled == nullptr) {
+      if (dst.open(0)) {
+        dst.empty();
+        dst.close();
+        ok = true;
+      }
+    } else {
+      ok = Clipboard::copy(&dst, marshalled.get());
+    }
+    if (ok) {
+      return;
+    }
+    if (attempt + 1 >= kClipboardWorkerMaxAttempts) {
+      LOG_WARN("clipboard worker: setClipboard failed after retries (error=%lu)", GetLastError());
+      return;
+    }
+    worker.postAfter(
+        [hwnd, marshalled, attempt, &worker]() { runSetClipboardAttempt(worker, hwnd, marshalled, attempt + 1); },
+        kClipboardWorkerRetryMs
+    );
+  });
+}
+
+void runFilePromiseInstallAttempt(MSWindowsClipboardWorker &worker, HWND hwnd, const uint32_t generation, int attempt)
+{
+  worker.post([hwnd, generation, attempt, &worker]() {
+    bool ok = false;
+    DWORD seq = 0;
+    if (OpenClipboard(hwnd)) {
+      EmptyClipboard();
+      const HANDLE delayed = SetClipboardData(CF_HDROP, nullptr);
+      if (!MSWindowsClipboard::stampOwnershipMarker()) {
+        LOG_WARN("file promise: failed to mark deskflow clipboard ownership (error=%lu)", GetLastError());
+      }
+      seq = GetClipboardSequenceNumber();
+      CloseClipboard();
+      ok = delayed != nullptr && IsClipboardFormatAvailable(CF_HDROP) != FALSE;
+      if (!ok) {
+        LOG_WARN("file promise: delayed CF_HDROP install failed (error=%lu)", GetLastError());
+      }
+    }
+    if (ok) {
+      const WPARAM packed = (static_cast<WPARAM>(generation) << 1) | 1u;
+      if (!PostMessage(hwnd, kClipboardOfferInstalledWinMsg, packed, static_cast<LPARAM>(seq))) {
+        LOG_WARN("file promise: failed to post offer installed (error=%lu)", GetLastError());
+      }
+      return;
+    }
+    if (attempt + 1 >= kClipboardWorkerMaxAttempts) {
+      const WPARAM packed = static_cast<WPARAM>(generation) << 1;
+      PostMessage(hwnd, kClipboardOfferInstalledWinMsg, packed, 0);
+      return;
+    }
+    worker.postAfter(
+        [hwnd, generation, attempt, &worker]() {
+          runFilePromiseInstallAttempt(worker, hwnd, generation, attempt + 1);
+        },
+        kClipboardWorkerRetryMs
+    );
+  });
+}
+
+void runFilePromiseClearAttempt(MSWindowsClipboardWorker &worker, HWND hwnd, DWORD installSeq, int attempt)
+{
+  worker.post([hwnd, installSeq, attempt, &worker]() {
+    if (OpenClipboard(hwnd)) {
+      const DWORD cur = GetClipboardSequenceNumber();
+      if (cur == installSeq) {
+        EmptyClipboard();
+      }
+      CloseClipboard();
+      return;
+    }
+    if (attempt + 1 >= kClipboardWorkerMaxAttempts) {
+      return;
+    }
+    worker.postAfter(
+        [hwnd, installSeq, attempt, &worker]() {
+          runFilePromiseClearAttempt(worker, hwnd, installSeq, attempt + 1);
+        },
+        kClipboardWorkerRetryMs
+    );
+  });
+}
+
+} // namespace
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -425,23 +525,7 @@ bool MSWindowsComputer::setClipboard(ClipboardID id, const IClipboard *src)
     }
   }
 
-  const HWND hwnd = m_window;
-  m_clipboardWorker.post([hwnd, marshalled]() {
-    for (int attempt = 0; attempt < 20; ++attempt) {
-      MSWindowsClipboard dst(hwnd);
-      if (marshalled == nullptr) {
-        if (dst.open(0)) {
-          dst.empty();
-          dst.close();
-          return;
-        }
-      } else if (Clipboard::copy(&dst, marshalled.get())) {
-        return;
-      }
-      Sleep(50);
-    }
-    LOG_WARN("clipboard worker: setClipboard failed after retries (error=%lu)", GetLastError());
-  });
+  runSetClipboardAttempt(m_clipboardWorker, m_window, marshalled, 0);
   return true;
 }
 
@@ -558,15 +642,12 @@ bool MSWindowsComputer::getClipboard(ClipboardID, IClipboard *dst) const
       );
       return false;
     }
-    LOG_INFO("file clip: empty clipboard snapshot (seq=%u), re-reading synchronously",
+    LOG_INFO("file clip: empty clipboard snapshot (seq=%u), scheduling async re-read",
              m_snapshotSequenceNumber);
+    const_cast<MSWindowsComputer *>(this)->startClipboardRead();
   }
 
-  MSWindowsClipboard src(m_window);
-  const deskflow::clipboard::ClipboardLazyFileScope lazyScope(lazyFileClipboardReadPolicy());
-  const bool copied = Clipboard::copy(dst, &src);
-  src.logUnreadableFormats();
-  return copied;
+  return false;
 }
 
 void MSWindowsComputer::attachFileClipAdapter(deskflow::clipboard::MSWindowsClipboardFileAdapter *adapter)
@@ -596,9 +677,8 @@ bool MSWindowsComputer::fileClipGetPaths(ClipboardID id, std::vector<std::string
     paths = m_clipboardFilePaths;
     return true;
   }
-  MSWindowsClipboard src(m_window);
-  paths = src.fileListPaths();
-  return !paths.empty();
+  const_cast<MSWindowsComputer *>(this)->startClipboardRead();
+  return false;
 }
 
 bool MSWindowsComputer::setFilePromise(
@@ -623,32 +703,7 @@ bool MSWindowsComputer::fileClipSetPromise(
   m_clipboardFilePaths.clear();
   const uint32_t generation = ++m_filePromiseOfferGeneration;
 
-  const HWND hwnd = m_window;
-  m_clipboardWorker.post([hwnd, generation]() {
-    bool ok = false;
-    DWORD seq = 0;
-    for (int attempt = 0; attempt < 20 && !ok; ++attempt) {
-      if (OpenClipboard(hwnd)) {
-        EmptyClipboard();
-        const HANDLE delayed = SetClipboardData(CF_HDROP, nullptr);
-        if (!MSWindowsClipboard::stampOwnershipMarker()) {
-          LOG_WARN("file promise: failed to mark deskflow clipboard ownership (error=%lu)", GetLastError());
-        }
-        seq = GetClipboardSequenceNumber();
-        CloseClipboard();
-        ok = delayed != nullptr && IsClipboardFormatAvailable(CF_HDROP) != FALSE;
-        if (!ok) {
-          LOG_WARN("file promise: delayed CF_HDROP install failed (error=%lu)", GetLastError());
-        }
-        break;
-      }
-      Sleep(50);
-    }
-    const WPARAM packed = (static_cast<WPARAM>(generation) << 1) | (ok ? 1u : 0u);
-    if (!PostMessage(hwnd, kClipboardOfferInstalledMessage, packed, static_cast<LPARAM>(seq))) {
-      LOG_WARN("file promise: failed to post offer installed (error=%lu)", GetLastError());
-    }
-  });
+  runFilePromiseInstallAttempt(m_clipboardWorker, m_window, generation, 0);
   return true;
 }
 
@@ -672,20 +727,7 @@ void MSWindowsComputer::fileClipClearPromise()
   if (hwnd == nullptr || !IsWindow(hwnd) || installSeq == 0) {
     return;
   }
-  m_clipboardWorker.post([hwnd, installSeq]() {
-    for (int attempt = 0; attempt < 20; ++attempt) {
-      if (!OpenClipboard(hwnd)) {
-        Sleep(50);
-        continue;
-      }
-      const DWORD cur = GetClipboardSequenceNumber();
-      if (cur == installSeq) {
-        EmptyClipboard();
-      }
-      CloseClipboard();
-      return;
-    }
-  });
+  runFilePromiseClearAttempt(m_clipboardWorker, hwnd, installSeq, 0);
 }
 
 void MSWindowsComputer::startFilePromisePrefetch()
@@ -1177,8 +1219,8 @@ bool MSWindowsComputer::fakeKeyUp(KeyButton button)
   }
   bool result = PlatformComputer::fakeKeyUp(button);
   if (!result) {
+    LOG_WARN("fakeKeyUp: platform release failed for button=%d, issuing forced key-up", static_cast<int>(button));
     m_keyState->forceReleaseKeyButton(button);
-    result = true;
   }
   updateMouseKeys();
   if (!m_isPrimary) {
@@ -1351,18 +1393,20 @@ bool MSWindowsComputer::onPreDispatchPrimary(HWND, UINT message, WPARAM wParam, 
   case DESKFLOW_MSG_MOUSE_MOVE: {
     int32_t y = 0;
     bool fromInjected = false;
-    MSWindowsHook::unpackRelayMouseLParam(lParam, y, fromInjected);
-    return onMouseMove(static_cast<int32_t>(wParam), y, fromInjected);
+    bool relayExecution = false;
+    MSWindowsHook::unpackRelayMouseLParam(lParam, y, fromInjected, relayExecution);
+    return onMouseMove(static_cast<int32_t>(wParam), y, fromInjected, relayExecution);
   }
 
   case DESKFLOW_MSG_MOUSE_WHEEL: {
     bool fromInjected = false;
+    bool relayExecution = false;
     if (wParam != 0) {
-      MSWindowsHook::unpackRelayButtonLParam(lParam, fromInjected);
-      return onMouseWheel(0, static_cast<int32_t>(wParam), fromInjected);
+      MSWindowsHook::unpackRelayButtonLParam(lParam, fromInjected, relayExecution);
+      return onMouseWheel(0, static_cast<int32_t>(wParam), fromInjected, relayExecution);
     }
-    const LPARAM data = MSWindowsHook::unpackRelayButtonLParam(lParam, fromInjected);
-    return onMouseWheel(static_cast<int32_t>(data), 0, fromInjected);
+    const LPARAM data = MSWindowsHook::unpackRelayButtonLParam(lParam, fromInjected, relayExecution);
+    return onMouseWheel(static_cast<int32_t>(data), 0, fromInjected, relayExecution);
   }
 
   case DESKFLOW_MSG_PRE_WARP: {
@@ -1520,7 +1564,8 @@ bool MSWindowsComputer::onKey(WPARAM wParam, LPARAM lParam)
 {
   static const KeyModifierMask s_ctrlAlt = KeyModifierControl | KeyModifierAlt;
   bool fromInjected = false;
-  wParam = MSWindowsHook::unpackRelayKeyWParam(wParam, fromInjected);
+  bool relayExecution = false;
+  wParam = MSWindowsHook::unpackRelayKeyWParam(wParam, fromInjected, relayExecution);
 
   LOG_VERBOSE(
       "event: Key char=%d, vk=0x%02x, nagr=%d, injected=%d, lParam=0x%08x", (wParam & 0xffffu), (wParam >> 16) & 0xffu,
@@ -1640,7 +1685,6 @@ bool MSWindowsComputer::onKey(WPARAM wParam, LPARAM lParam)
       button = mappedButton;
     }
     if (key != kKeyNone) {
-      const bool relayExecution = fromInjected && MSWindowsHook::isFakeServerInput();
       // do it
       m_keyState->sendKeyEvent(
           getEventTarget(), ((lParam & 0x80000000u) == 0), ((lParam & 0x40000000u) != 0), key, mask,
@@ -1700,7 +1744,8 @@ bool MSWindowsComputer::onHotKey(WPARAM wParam, LPARAM lParam)
 bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
 {
   bool fromInjected = false;
-  lParam = MSWindowsHook::unpackRelayButtonLParam(lParam, fromInjected);
+  bool relayExecution = false;
+  lParam = MSWindowsHook::unpackRelayButtonLParam(lParam, fromInjected, relayExecution);
   // get which button
   bool pressed = mapPressFromEvent(wParam, lParam);
   ButtonID button = mapButtonFromEvent(wParam, lParam);
@@ -1718,7 +1763,7 @@ bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
       if (button != kButtonNone) {
         sendEvent(
             EventTypes::PrimaryComputerButtonDown,
-            ButtonInfo::alloc(button, mask, fromInjected, fromInjected && MSWindowsHook::isFakeServerInput())
+            ButtonInfo::alloc(button, mask, fromInjected, relayExecution)
         );
       }
     } else {
@@ -1726,7 +1771,7 @@ bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
       if (button != kButtonNone) {
         sendEvent(
             EventTypes::PrimaryComputerButtonUp,
-            ButtonInfo::alloc(button, mask, fromInjected, fromInjected && MSWindowsHook::isFakeServerInput())
+            ButtonInfo::alloc(button, mask, fromInjected, relayExecution)
         );
       }
     }
@@ -1745,7 +1790,7 @@ bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
 //      seems)
 //   5. sends the delta movement to the client (could be +1,+1 or -1,+4 for
 //   example)
-bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my, const bool fromInjected)
+bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my, const bool fromInjected, const bool relayExecution)
 {
   // compute motion delta (relative to the last known
   // mouse position)
@@ -1766,7 +1811,7 @@ bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my, const bool fromInjec
   if (m_isOnComputer) {
     sendEvent(
         EventTypes::PrimaryComputerMotionOnPrimary,
-        MotionInfo::alloc(m_xCursor, m_yCursor, fromInjected, fromInjected && MSWindowsHook::isFakeServerInput())
+        MotionInfo::alloc(m_xCursor, m_yCursor, fromInjected, relayExecution)
     );
   } else {
     // the motion is on the secondary computer, so we warp mouse back to
@@ -1790,7 +1835,7 @@ bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my, const bool fromInjec
       // send motion
       sendEvent(
           EventTypes::PrimaryComputerMotionOnSecondary,
-          MotionInfo::alloc(x, y, fromInjected, fromInjected && MSWindowsHook::isFakeServerInput())
+          MotionInfo::alloc(x, y, fromInjected, relayExecution)
       );
     }
   }
@@ -1798,14 +1843,16 @@ bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my, const bool fromInjec
   return true;
 }
 
-bool MSWindowsComputer::onMouseWheel(int32_t xDelta, int32_t yDelta, const bool fromInjected)
+bool MSWindowsComputer::onMouseWheel(
+    int32_t xDelta, int32_t yDelta, const bool fromInjected, const bool relayExecution
+)
 {
   // ignore message if posted prior to last mark change
   if (!ignore()) {
     LOG_VERBOSE("event: button wheel delta=%+d,%+d injected=%d", xDelta, yDelta, fromInjected ? 1 : 0);
     sendEvent(
         EventTypes::PrimaryComputerWheel,
-        WheelInfo::alloc(xDelta, yDelta, fromInjected, fromInjected && MSWindowsHook::isFakeServerInput())
+        WheelInfo::alloc(xDelta, yDelta, fromInjected, relayExecution)
     );
   }
   return true;

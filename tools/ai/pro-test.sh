@@ -26,6 +26,7 @@ CTEST=(
   WinClipboardLaneGateTests
   WinFileRenderPolicyTests
   WinFilePromiseOfferGenerationTests
+  WinStuckModifierReleaseTests
   ClipboardCapabilityTests
   ClipboardLazyFileScopeTests
   ClipboardModuleRegistryTests

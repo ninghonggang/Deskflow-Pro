@@ -7,6 +7,8 @@
 
 #include "platform/MSWindowsKeyState.h"
 
+#include "platform/WinStuckModifierRelease.h"
+
 #include "arch/win32/XArchWindows.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
@@ -752,7 +754,11 @@ void MSWindowsKeyState::releaseStuckModifierVirtualKeys() const
       VK_RSHIFT,   VK_LWIN,    VK_RWIN,
   };
   for (const WORD vk : kModifierVirtualKeys) {
-    if ((GetAsyncKeyState(vk) & 0x8000) == 0) {
+    const KeyButton button = virtualKeyToButton(static_cast<UINT>(vk));
+    const bool osDown = (GetAsyncKeyState(vk) & 0x8000) != 0;
+    if (!deskflow::platform::win::shouldForceReleaseStuckModifier(
+            button != 0 ? m_syntheticKeys[button] : 0, osDown
+        )) {
       continue;
     }
     DWORD flags = KEYEVENTF_KEYUP;
