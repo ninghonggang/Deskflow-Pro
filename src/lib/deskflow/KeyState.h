@@ -189,6 +189,16 @@ private:
   // active modifiers collection callback
   static void addActiveModifierCB(KeyID id, int32_t group, deskflow::KeyMap::KeyItem &keyItem, void *vcontext);
 
+protected:
+  //! Count of Deskflow-synthesized presses for \p button (0 = treated as local-only).
+  [[nodiscard]] int32_t syntheticKeyPressCount(KeyButton button) const
+  {
+    if (button <= 0 || static_cast<size_t>(button) >= s_numButtons) {
+      return 0;
+    }
+    return m_syntheticKeys[button];
+  }
+
 private:
   // must be declared before m_keyMap. used when this class owns the key map.
   deskflow::KeyMap *m_keyMapPtr;

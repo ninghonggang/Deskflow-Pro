@@ -756,9 +756,7 @@ void MSWindowsKeyState::releaseStuckModifierVirtualKeys() const
   for (const WORD vk : kModifierVirtualKeys) {
     const KeyButton button = virtualKeyToButton(static_cast<UINT>(vk));
     const bool osDown = (GetAsyncKeyState(vk) & 0x8000) != 0;
-    if (!deskflow::platform::win::shouldForceReleaseStuckModifier(
-            button != 0 ? m_syntheticKeys[button] : 0, osDown
-        )) {
+    if (!deskflow::platform::win::shouldForceReleaseStuckModifier(syntheticKeyPressCount(button), osDown)) {
       continue;
     }
     DWORD flags = KEYEVENTF_KEYUP;
