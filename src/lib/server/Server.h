@@ -396,14 +396,29 @@ private:
   qint64 msUntilMouseIdle() const;
   void onScreensaver(bool activated);
   void broadcastMeshHostState();
-  void onKeyDown(KeyID, KeyModifierMask, KeyButton, const std::string &, const char *computers, bool localPhysical = true);
-  void onKeyUp(KeyID, KeyModifierMask, KeyButton, const char *computers, bool localPhysical = true);
-  void onKeyRepeat(KeyID, KeyModifierMask, int32_t, KeyButton, const std::string &, bool localPhysical = true);
-  void onMouseDown(ButtonID, bool localPhysical = true);
-  void onMouseUp(ButtonID, bool localPhysical = true);
-  bool onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical = true);
-  void onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical = true);
-  void onMouseWheel(int32_t xDelta, int32_t yDelta, bool localPhysical = true);
+  void onKeyDown(
+      KeyID, KeyModifierMask, KeyButton, const std::string &, const char *computers,
+      deskflow::input::InputOrigin origin = deskflow::input::InputOrigin::LocalPhysical
+  );
+  void onKeyUp(
+      KeyID, KeyModifierMask, KeyButton, const char *computers,
+      deskflow::input::InputOrigin origin = deskflow::input::InputOrigin::LocalPhysical
+  );
+  void onKeyRepeat(
+      KeyID, KeyModifierMask, int32_t, KeyButton, const std::string &,
+      deskflow::input::InputOrigin origin = deskflow::input::InputOrigin::LocalPhysical
+  );
+  void onMouseDown(ButtonID, deskflow::input::InputOrigin origin = deskflow::input::InputOrigin::LocalPhysical);
+  void onMouseUp(ButtonID, deskflow::input::InputOrigin origin = deskflow::input::InputOrigin::LocalPhysical);
+  bool onMouseMovePrimary(
+      int32_t x, int32_t y, deskflow::input::InputOrigin origin = deskflow::input::InputOrigin::LocalPhysical
+  );
+  void onMouseMoveSecondary(
+      int32_t dx, int32_t dy, deskflow::input::InputOrigin origin = deskflow::input::InputOrigin::LocalPhysical
+  );
+  void onMouseWheel(
+      int32_t xDelta, int32_t yDelta, deskflow::input::InputOrigin origin = deskflow::input::InputOrigin::LocalPhysical
+  );
   // add client to list and attach event handlers for client
   bool addClient(BaseClientProxy *);
 
@@ -427,10 +442,12 @@ private:
   // force the cursor off of \p client
   void forceLeaveClient(const BaseClientProxy *client);
   [[nodiscard]] bool shouldSuppressMeshBorderSwitch() const;
-  [[nodiscard]] bool meshRelayPointerToActive(bool localPhysical) const;
-  [[nodiscard]] bool meshRelayKeyToActive(bool localPhysical) const;
-  void meshTryReclaimInjectedInput(bool localPhysical, bool isButton, int32_t motionDx, int32_t motionDy);
-  bool meshConsumeSuppressedPointerUp(ButtonID id, bool localPhysical);
+  [[nodiscard]] bool meshRelayPointerToActive(deskflow::input::InputOrigin origin) const;
+  [[nodiscard]] bool meshRelayKeyToActive(deskflow::input::InputOrigin origin) const;
+  void meshTryReclaimInjectedInput(
+      deskflow::input::InputOrigin origin, bool isButton, int32_t motionDx, int32_t motionDy
+  );
+  bool meshConsumeSuppressedPointerUp(ButtonID id, deskflow::input::InputOrigin origin);
   void meshMarkSuppressedPointerDown(ButtonID id);
 
   // Order suggested by clang

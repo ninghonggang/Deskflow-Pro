@@ -77,6 +77,8 @@ public:
   static void unpackRelayMouseLParam(LPARAM packed, int32_t &y, bool &fromInjected);
   static LPARAM packRelayButtonLParam(LPARAM data, bool fromInjected);
   static LPARAM unpackRelayButtonLParam(LPARAM packed, bool &fromInjected);
+  //! True while the primary is injecting peer input (relay execution, not outbound echo).
+  static bool isFakeServerInput();
 
   static EHookResult install();
 

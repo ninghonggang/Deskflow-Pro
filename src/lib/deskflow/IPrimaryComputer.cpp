@@ -14,13 +14,14 @@
 //
 
 IPrimaryComputer::ButtonInfo *IPrimaryComputer::ButtonInfo::alloc(
-    ButtonID id, KeyModifierMask mask, const bool fromInjected
+    ButtonID id, KeyModifierMask mask, const bool fromInjected, const bool relayExecution
 )
 {
   auto *info = (ButtonInfo *)malloc(sizeof(ButtonInfo));
   info->m_button = id;
   info->m_mask = mask;
   info->m_fromInjected = fromInjected;
+  info->m_relayExecution = relayExecution;
   return info;
 }
 
@@ -30,6 +31,7 @@ IPrimaryComputer::ButtonInfo *IPrimaryComputer::ButtonInfo::alloc(const ButtonIn
   info->m_button = x.m_button;
   info->m_mask = x.m_mask;
   info->m_fromInjected = x.m_fromInjected;
+  info->m_relayExecution = x.m_relayExecution;
   return info;
 }
 
@@ -42,12 +44,15 @@ bool IPrimaryComputer::ButtonInfo::equal(const ButtonInfo *a, const ButtonInfo *
 // IPrimaryComputer::MotionInfo
 //
 
-IPrimaryComputer::MotionInfo *IPrimaryComputer::MotionInfo::alloc(int32_t x, int32_t y, bool fromInjected)
+IPrimaryComputer::MotionInfo *IPrimaryComputer::MotionInfo::alloc(
+    int32_t x, int32_t y, bool fromInjected, bool relayExecution
+)
 {
   auto *info = (MotionInfo *)malloc(sizeof(MotionInfo));
   info->m_x = x;
   info->m_y = y;
   info->m_fromInjected = fromInjected;
+  info->m_relayExecution = relayExecution;
   return info;
 }
 
@@ -56,13 +61,14 @@ IPrimaryComputer::MotionInfo *IPrimaryComputer::MotionInfo::alloc(int32_t x, int
 //
 
 IPrimaryComputer::WheelInfo *IPrimaryComputer::WheelInfo::alloc(
-    int32_t xDelta, int32_t yDelta, const bool fromInjected
+    int32_t xDelta, int32_t yDelta, const bool fromInjected, const bool relayExecution
 )
 {
   auto *info = (WheelInfo *)malloc(sizeof(WheelInfo));
   info->m_xDelta = xDelta;
   info->m_yDelta = yDelta;
   info->m_fromInjected = fromInjected;
+  info->m_relayExecution = relayExecution;
   return info;
 }
 

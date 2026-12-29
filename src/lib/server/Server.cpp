@@ -29,6 +29,7 @@
 #include "deskflow/clipboard/BarrierClipboardTextSync.h"
 #include "deskflow/clipboard/ClipboardLaneSlotUpdate.h"
 #include "deskflow/input/ForegroundWindowSwitchProbe.h"
+#include "deskflow/input/InputOrigin.h"
 #include "deskflow/input/InputSwitchHintCodec.h"
 #include "common/Settings.h"
 #include "deskflow/mesh/PanicKeyHandler.h"
@@ -1332,50 +1333,70 @@ void Server::handleKeyDownEvent(const Event &event)
 {
   const auto *info = static_cast<IPlatformComputer::KeyInfo *>(event.getData());
   auto lang = AppUtil::instance().getCurrentLanguageCode();
-  onKeyDown(info->m_key, info->m_mask, info->m_button, lang, info->m_computers.c_str(), !info->m_fromInjected);
+  onKeyDown(
+      info->m_key, info->m_mask, info->m_button, lang, info->m_computers.c_str(),
+      deskflow::input::inputOriginFromInjection(info->m_fromInjected, false)
+  );
 }
 
 void Server::handleKeyUpEvent(const Event &event)
 {
   auto *info = static_cast<IPlatformComputer::KeyInfo *>(event.getData());
-  onKeyUp(info->m_key, info->m_mask, info->m_button, info->m_computers.c_str(), !info->m_fromInjected);
+  onKeyUp(
+      info->m_key, info->m_mask, info->m_button, info->m_computers.c_str(),
+      deskflow::input::inputOriginFromInjection(info->m_fromInjected, false)
+  );
 }
 
 void Server::handleKeyRepeatEvent(const Event &event)
 {
   const auto *info = static_cast<IPlatformComputer::KeyInfo *>(event.getData());
   auto lang = AppUtil::instance().getCurrentLanguageCode();
-  onKeyRepeat(info->m_key, info->m_mask, info->m_count, info->m_button, lang, !info->m_fromInjected);
+  onKeyRepeat(
+      info->m_key, info->m_mask, info->m_count, info->m_button, lang,
+      deskflow::input::inputOriginFromInjection(info->m_fromInjected, false)
+  );
 }
 
 void Server::handleButtonDownEvent(const Event &event)
 {
   const auto *info = static_cast<IPlatformComputer::ButtonInfo *>(event.getData());
-  onMouseDown(info->m_button, !info->m_fromInjected);
+  onMouseDown(
+      info->m_button, deskflow::input::inputOriginFromInjection(info->m_fromInjected, info->m_relayExecution)
+  );
 }
 
 void Server::handleButtonUpEvent(const Event &event)
 {
   const auto *info = static_cast<IPlatformComputer::ButtonInfo *>(event.getData());
-  onMouseUp(info->m_button, !info->m_fromInjected);
+  onMouseUp(
+      info->m_button, deskflow::input::inputOriginFromInjection(info->m_fromInjected, info->m_relayExecution)
+  );
 }
 
 void Server::handleMotionPrimaryEvent(const Event &event)
 {
   const auto *info = static_cast<IPlatformComputer::MotionInfo *>(event.getData());
-  onMouseMovePrimary(info->m_x, info->m_y, !info->m_fromInjected);
+  onMouseMovePrimary(
+      info->m_x, info->m_y, deskflow::input::inputOriginFromInjection(info->m_fromInjected, info->m_relayExecution)
+  );
 }
 
 void Server::handleMotionSecondaryEvent(const Event &event)
 {
   const auto *info = static_cast<IPlatformComputer::MotionInfo *>(event.getData());
-  onMouseMoveSecondary(info->m_x, info->m_y, !info->m_fromInjected);
+  onMouseMoveSecondary(
+      info->m_x, info->m_y, deskflow::input::inputOriginFromInjection(info->m_fromInjected, info->m_relayExecution)
+  );
 }
 
 void Server::handleWheelEvent(const Event &event)
 {
   const auto *info = static_cast<IPlatformComputer::WheelInfo *>(event.getData());
-  onMouseWheel(info->m_xDelta, info->m_yDelta, !info->m_fromInjected);
+  onMouseWheel(
+      info->m_xDelta, info->m_yDelta,
+      deskflow::input::inputOriginFromInjection(info->m_fromInjected, info->m_relayExecution)
+  );
 }
 
 void Server::handleSwitchWaitTimeout()
@@ -1683,13 +1704,13 @@ void Server::onScreensaver(bool activated)
 
 void Server::onKeyDown(
     KeyID id, KeyModifierMask mask, KeyButton button, const std::string &lang, const char *computers,
-    const bool localPhysical
+    const deskflow::input::InputOrigin origin
 )
 {
   LOG_VERBOSE("onKeyDown id=%d mask=0x%04x button=0x%04x lang=%s", id, mask, button, lang.c_str());
   assert(m_active != nullptr);
   if (deskflow::mesh::defaultConfigurablePanicKeyHandler().tryConsumeLocalKey(
-          id, mask, localPhysical, [this](deskflow::mesh::PanicAction action) {
+          id, mask, deskflow::input::isLocalPhysical(origin), [this](deskflow::mesh::PanicAction action) {
             if (action == deskflow::mesh::PanicAction::ReclaimPrimary && m_primaryClient != nullptr) {
               jumpToComputer(m_primaryClient);
             } else {
@@ -1698,14 +1719,14 @@ void Server::onKeyDown(
           })) {
     return;
   }
-  if (!meshRelayKeyToActive(localPhysical)) {
+  if (!meshRelayKeyToActive(origin)) {
     LOG_INFO(
         "mesh outbound: drop injected key down id=%d button=0x%04x (active=%s)", id, button, getName(m_active).c_str()
     );
     if (button != 0) {
       m_meshSuppressedKeyButtons.insert(button);
     }
-    meshTryReclaimInjectedInput(localPhysical, false, 0, 0);
+    meshTryReclaimInjectedInput(origin, false, 0, 0);
     return;
   }
   if (button != 0) {
@@ -1731,7 +1752,9 @@ void Server::onKeyDown(
   }
 }
 
-void Server::onKeyUp(KeyID id, KeyModifierMask mask, KeyButton button, const char *computers, const bool localPhysical)
+void Server::onKeyUp(
+    KeyID id, KeyModifierMask mask, KeyButton button, const char *computers, const deskflow::input::InputOrigin origin
+)
 {
   LOG_VERBOSE("onKeyUp id=%d mask=0x%04x button=0x%04x", id, mask, button);
   assert(m_active != nullptr);
@@ -1739,7 +1762,7 @@ void Server::onKeyUp(KeyID id, KeyModifierMask mask, KeyButton button, const cha
     LOG_VERBOSE("mesh outbound: suppressed matching key up button=0x%04x", button);
     return;
   }
-  if (!meshRelayKeyToActive(localPhysical)) {
+  if (!meshRelayKeyToActive(origin)) {
     LOG_INFO("mesh outbound: drop injected key up id=%d (active=%s)", id, getName(m_active).c_str());
     return;
   }
@@ -1763,7 +1786,8 @@ void Server::onKeyUp(KeyID id, KeyModifierMask mask, KeyButton button, const cha
 }
 
 void Server::onKeyRepeat(
-    KeyID id, KeyModifierMask mask, int32_t count, KeyButton button, const std::string &lang, const bool localPhysical
+    KeyID id, KeyModifierMask mask, int32_t count, KeyButton button, const std::string &lang,
+    const deskflow::input::InputOrigin origin
 )
 {
   LOG(
@@ -1774,7 +1798,7 @@ void Server::onKeyRepeat(
   if (button != 0 && m_meshSuppressedKeyButtons.count(button) > 0) {
     return;
   }
-  if (!meshRelayKeyToActive(localPhysical)) {
+  if (!meshRelayKeyToActive(origin)) {
     LOG_VERBOSE("mesh outbound: drop injected key repeat id=%d", id);
     return;
   }
@@ -1790,31 +1814,32 @@ bool Server::shouldSuppressMeshBorderSwitch() const
   return m_inputOwnership.shouldSuppressBorderSwitch(ipcMeshOutboundPeerConnectedForArbitration(), msSince);
 }
 
-bool Server::meshRelayPointerToActive(const bool localPhysical) const
+bool Server::meshRelayPointerToActive(const deskflow::input::InputOrigin origin) const
 {
   return m_inputOwnership.shouldRelayPointerToActive(
-      ipcMeshOutboundPeerConnectedForArbitration(), m_active == m_primaryClient, localPhysical
+      ipcMeshOutboundPeerConnectedForArbitration(), m_active == m_primaryClient, origin
   );
 }
 
-bool Server::meshRelayKeyToActive(const bool localPhysical) const
+bool Server::meshRelayKeyToActive(const deskflow::input::InputOrigin origin) const
 {
   return m_inputOwnership.shouldRelayKeyToActive(
-      ipcMeshOutboundPeerConnectedForArbitration(), m_active == m_primaryClient, localPhysical
+      ipcMeshOutboundPeerConnectedForArbitration(), m_active == m_primaryClient, origin
   );
 }
 
 void Server::meshTryReclaimInjectedInput(
-    const bool localPhysical, const bool isButton, const int32_t motionDx, const int32_t motionDy
+    const deskflow::input::InputOrigin origin, const bool isButton, const int32_t motionDx, const int32_t motionDy
 )
 {
-  if (localPhysical || m_primaryClient == nullptr || m_active == m_primaryClient) {
+  if (origin != deskflow::input::InputOrigin::OutboundEcho || m_primaryClient == nullptr ||
+      m_active == m_primaryClient) {
     return;
   }
   const deskflow::input::InputOwnershipService::MeshMillis msSince =
       m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
   if (!m_inputOwnership.shouldReclaimPrimaryFromPointer(
-          ipcMeshOutboundPeerConnectedForArbitration(), false, motionDx, motionDy, isButton, msSince
+          ipcMeshOutboundPeerConnectedForArbitration(), origin, motionDx, motionDy, isButton, msSince
       )) {
     return;
   }
@@ -1838,9 +1863,9 @@ void Server::meshMarkSuppressedPointerDown(const ButtonID id)
   m_meshSuppressedMouseButtons.insert(id);
 }
 
-bool Server::meshConsumeSuppressedPointerUp(const ButtonID id, const bool localPhysical)
+bool Server::meshConsumeSuppressedPointerUp(const ButtonID id, const deskflow::input::InputOrigin origin)
 {
-  if (meshRelayPointerToActive(localPhysical)) {
+  if (meshRelayPointerToActive(origin)) {
     m_meshSuppressedMouseButtons.erase(id);
     return false;
   }
@@ -1851,17 +1876,17 @@ bool Server::meshConsumeSuppressedPointerUp(const ButtonID id, const bool localP
   return true;
 }
 
-void Server::onMouseDown(ButtonID id, bool localPhysical)
+void Server::onMouseDown(ButtonID id, const deskflow::input::InputOrigin origin)
 {
   LOG_VERBOSE("onMouseDown id=%d", id);
   m_sinceMouseActivity.start();
   assert(m_active != nullptr);
-  if (!meshRelayPointerToActive(localPhysical)) {
+  if (!meshRelayPointerToActive(origin)) {
     LOG_INFO(
         "mesh outbound: drop injected mouse down id=%d (active=%s)", id, getName(m_active).c_str()
     );
     meshMarkSuppressedPointerDown(id);
-    meshTryReclaimInjectedInput(localPhysical, true, 0, 0);
+    meshTryReclaimInjectedInput(origin, true, 0, 0);
     return;
   }
   m_meshSuppressedMouseButtons.erase(id);
@@ -1872,7 +1897,7 @@ void Server::onMouseDown(ButtonID id, bool localPhysical)
     const deskflow::input::InputOwnershipService::MeshMillis msSince =
         m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
     if (m_inputOwnership.shouldReclaimPrimaryFromPointer(
-            ipcMeshOutboundPeerConnectedForArbitration(), localPhysical, 0, 0, true, msSince
+            ipcMeshOutboundPeerConnectedForArbitration(), origin, 0, 0, true, msSince
         )) {
       int32_t ax = 0;
       int32_t ay = 0;
@@ -1892,15 +1917,15 @@ void Server::onMouseDown(ButtonID id, bool localPhysical)
   m_active->mouseDown(id);
 }
 
-void Server::onMouseUp(ButtonID id, bool localPhysical)
+void Server::onMouseUp(ButtonID id, const deskflow::input::InputOrigin origin)
 {
   LOG_VERBOSE("onMouseUp id=%d", id);
   m_sinceMouseActivity.start();
   assert(m_active != nullptr);
-  if (meshConsumeSuppressedPointerUp(id, localPhysical)) {
+  if (meshConsumeSuppressedPointerUp(id, origin)) {
     return;
   }
-  if (!meshRelayPointerToActive(localPhysical)) {
+  if (!meshRelayPointerToActive(origin)) {
     LOG_INFO("mesh outbound: drop injected mouse up id=%d (active=%s)", id, getName(m_active).c_str());
     return;
   }
@@ -1909,7 +1934,7 @@ void Server::onMouseUp(ButtonID id, bool localPhysical)
   m_active->mouseUp(id);
 }
 
-bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
+bool Server::onMouseMovePrimary(int32_t x, int32_t y, const deskflow::input::InputOrigin origin)
 {
   LOG_VERBOSE("onMouseMovePrimary %d,%d", x, y);
   m_sinceMouseActivity.start();
@@ -1921,7 +1946,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
 
   // mouse move on primary (server's) computer
   if (!activeIsPrimary) {
-    const PrimaryMotionAction action = m_inputOwnership.primaryMotion(mesh, false, localPhysical);
+    const PrimaryMotionAction action = m_inputOwnership.primaryMotion(mesh, false, origin);
     if (action == PrimaryMotionAction::ReclaimPrimaryFromInjected ||
         action == PrimaryMotionAction::ReclaimPrimaryFromPhysical) {
       const int32_t mdx = std::abs(x - m_x);
@@ -1929,7 +1954,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
       const deskflow::input::InputOwnershipService::MeshMillis msSince =
           m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
       if (m_inputOwnership.shouldReclaimPrimaryFromPointer(
-              ipcMeshOutboundPeerConnectedForArbitration(), localPhysical, mdx, mdy, false, msSince
+              ipcMeshOutboundPeerConnectedForArbitration(), origin, mdx, mdy, false, msSince
           )) {
         int32_t px = x;
         int32_t py = y;
@@ -1941,7 +1966,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
         deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
             ax, ay, aw, ah, getJumpZoneSize(m_primaryClient), px, py
         );
-        const char *reason = localPhysical ? "local" : "injected";
+        const char *reason = deskflow::input::isLocalPhysical(origin) ? "local" : "injected";
         LOG_INFO("mesh outbound: reclaiming primary from %s mouse motion at %d,%d", reason, px, py);
         switchComputer(m_primaryClient, px, py, false);
       }
@@ -1949,7 +1974,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
     return true;
   }
 
-  switch (m_inputOwnership.primaryMotion(mesh, true, localPhysical)) {
+  switch (m_inputOwnership.primaryMotion(mesh, true, origin)) {
   case PrimaryMotionAction::UpdateInjectedPositionOnly:
     m_xDelta2 = m_xDelta;
     m_yDelta2 = m_yDelta;
@@ -2108,7 +2133,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, bool localPhysical)
   return false;
 }
 
-void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical)
+void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, const deskflow::input::InputOrigin origin)
 {
   LOG_VERBOSE("mouse move on secondary: %+d,%+d", dx, dy);
   m_sinceMouseActivity.start();
@@ -2119,13 +2144,13 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical)
   if (m_active != m_primaryClient && m_primaryClient != nullptr) {
     using deskflow::mesh::input::PrimaryMotionAction;
     const bool mesh = ipcMeshOutboundPeerConnectedForArbitration();
-    const PrimaryMotionAction action = m_inputOwnership.primaryMotion(mesh, false, localPhysical);
+    const PrimaryMotionAction action = m_inputOwnership.primaryMotion(mesh, false, origin);
     if (action == PrimaryMotionAction::ReclaimPrimaryFromInjected ||
         action == PrimaryMotionAction::ReclaimPrimaryFromPhysical) {
       const deskflow::input::InputOwnershipService::MeshMillis msSince =
           m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
       if (m_inputOwnership.shouldReclaimPrimaryFromPointer(
-              ipcMeshOutboundPeerConnectedForArbitration(), localPhysical, dx, dy, false, msSince
+              ipcMeshOutboundPeerConnectedForArbitration(), origin, dx, dy, false, msSince
           )) {
         int32_t px = 0;
         int32_t py = 0;
@@ -2138,7 +2163,7 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical)
         deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
             ax, ay, aw, ah, getJumpZoneSize(m_primaryClient), px, py
         );
-        const char *reason = localPhysical ? "local" : "injected";
+        const char *reason = deskflow::input::isLocalPhysical(origin) ? "local" : "injected";
         LOG_INFO(
             "mesh outbound: reclaiming primary from %s secondary motion (%+d,%+d) at %d,%d", reason, dx, dy, px, py
         );
@@ -2323,14 +2348,14 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, bool localPhysical)
   }
 }
 
-void Server::onMouseWheel(int32_t xDelta, int32_t yDelta, const bool localPhysical)
+void Server::onMouseWheel(int32_t xDelta, int32_t yDelta, const deskflow::input::InputOrigin origin)
 {
   LOG_VERBOSE("onMouseWheel %+d,%+d", xDelta, yDelta);
   m_sinceMouseActivity.start();
   assert(m_active != nullptr);
-  if (!meshRelayPointerToActive(localPhysical)) {
+  if (!meshRelayPointerToActive(origin)) {
     LOG_VERBOSE("mesh outbound: drop injected mouse wheel %+d,%+d (active=%s)", xDelta, yDelta, getName(m_active).c_str());
-    meshTryReclaimInjectedInput(localPhysical, false, 0, 0);
+    meshTryReclaimInjectedInput(origin, false, 0, 0);
     return;
   }
 

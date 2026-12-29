@@ -28,7 +28,7 @@ public:
     {
       // do nothing
     }
-    static ButtonInfo *alloc(ButtonID, KeyModifierMask, bool fromInjected = false);
+    static ButtonInfo *alloc(ButtonID, KeyModifierMask, bool fromInjected = false, bool relayExecution = false);
     static ButtonInfo *alloc(const ButtonInfo &);
 
     static bool equal(const ButtonInfo *, const ButtonInfo *);
@@ -37,29 +37,32 @@ public:
     ButtonID m_button;
     KeyModifierMask m_mask;
     bool m_fromInjected = false;
+    bool m_relayExecution = false;
   };
   //! Motion event data
   class MotionInfo
   {
   public:
-    static MotionInfo *alloc(int32_t x, int32_t y, bool fromInjected = false);
+    static MotionInfo *alloc(int32_t x, int32_t y, bool fromInjected = false, bool relayExecution = false);
 
   public:
     int32_t m_x;
     int32_t m_y;
     //! True when the OS reports the event as posted by another process (e.g. mesh-outbound inject).
     bool m_fromInjected = false;
+    bool m_relayExecution = false;
   };
   //! Wheel motion event data
   class WheelInfo
   {
   public:
-    static WheelInfo *alloc(int32_t xDelta, int32_t yDelta, bool fromInjected = false);
+    static WheelInfo *alloc(int32_t xDelta, int32_t yDelta, bool fromInjected = false, bool relayExecution = false);
 
   public:
     int32_t m_xDelta;
     int32_t m_yDelta;
     bool m_fromInjected = false;
+    bool m_relayExecution = false;
   };
   //! Hot key event data
   class HotKeyInfo

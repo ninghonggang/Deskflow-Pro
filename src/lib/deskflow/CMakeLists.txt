@@ -165,6 +165,7 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   input/InputSwitchHintCodec.cpp
   input/InputSwitchHintCodec.h
   input/ForegroundWindowSwitchProbe.h
+  input/InputOrigin.h
   input/InputOwnershipService.cpp
   input/InputOwnershipService.h
   input/ServerBootstrapOptions.cpp

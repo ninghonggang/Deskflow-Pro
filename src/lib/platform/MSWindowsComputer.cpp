@@ -32,6 +32,7 @@
 #include "platform/WinFileRenderPolicy.h"
 #include "platform/MSWindowsDesks.h"
 #include "platform/MSWindowsEventQueueBuffer.h"
+#include "platform/MSWindowsHook.h"
 #include "platform/MSWindowsKeyState.h"
 #include "platform/MSWindowsScreenSaver.h"
 #include "platform/WinClipboardLaneGate.h"
@@ -1634,12 +1635,18 @@ bool MSWindowsComputer::onMouseButton(WPARAM wParam, LPARAM lParam)
     if (pressed) {
       LOG_VERBOSE("event: button press button=%d", button);
       if (button != kButtonNone) {
-        sendEvent(EventTypes::PrimaryComputerButtonDown, ButtonInfo::alloc(button, mask, fromInjected));
+        sendEvent(
+            EventTypes::PrimaryComputerButtonDown,
+            ButtonInfo::alloc(button, mask, fromInjected, fromInjected && MSWindowsHook::isFakeServerInput())
+        );
       }
     } else {
       LOG_VERBOSE("event: button release button=%d", button);
       if (button != kButtonNone) {
-        sendEvent(EventTypes::PrimaryComputerButtonUp, ButtonInfo::alloc(button, mask, fromInjected));
+        sendEvent(
+            EventTypes::PrimaryComputerButtonUp,
+            ButtonInfo::alloc(button, mask, fromInjected, fromInjected && MSWindowsHook::isFakeServerInput())
+        );
       }
     }
   }
@@ -1677,7 +1684,8 @@ bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my, const bool fromInjec
 
   if (m_isOnComputer) {
     sendEvent(
-        EventTypes::PrimaryComputerMotionOnPrimary, MotionInfo::alloc(m_xCursor, m_yCursor, fromInjected)
+        EventTypes::PrimaryComputerMotionOnPrimary,
+        MotionInfo::alloc(m_xCursor, m_yCursor, fromInjected, fromInjected && MSWindowsHook::isFakeServerInput())
     );
   } else {
     // the motion is on the secondary computer, so we warp mouse back to
@@ -1699,7 +1707,10 @@ bool MSWindowsComputer::onMouseMove(int32_t mx, int32_t my, const bool fromInjec
       LOG_DEBUG("dropped bogus delta motion: %+d,%+d", x, y);
     } else {
       // send motion
-      sendEvent(EventTypes::PrimaryComputerMotionOnSecondary, MotionInfo::alloc(x, y, fromInjected));
+      sendEvent(
+          EventTypes::PrimaryComputerMotionOnSecondary,
+          MotionInfo::alloc(x, y, fromInjected, fromInjected && MSWindowsHook::isFakeServerInput())
+      );
     }
   }
 
@@ -1711,7 +1722,10 @@ bool MSWindowsComputer::onMouseWheel(int32_t xDelta, int32_t yDelta, const bool 
   // ignore message if posted prior to last mark change
   if (!ignore()) {
     LOG_VERBOSE("event: button wheel delta=%+d,%+d injected=%d", xDelta, yDelta, fromInjected ? 1 : 0);
-    sendEvent(EventTypes::PrimaryComputerWheel, WheelInfo::alloc(xDelta, yDelta, fromInjected));
+    sendEvent(
+        EventTypes::PrimaryComputerWheel,
+        WheelInfo::alloc(xDelta, yDelta, fromInjected, fromInjected && MSWindowsHook::isFakeServerInput())
+    );
   }
   return true;
 }

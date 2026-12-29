@@ -118,6 +118,11 @@ LPARAM MSWindowsHook::packRelayButtonLParam(const LPARAM data, const bool fromIn
 #endif
 }
 
+bool MSWindowsHook::isFakeServerInput()
+{
+  return g_fakeServerInput;
+}
+
 LPARAM MSWindowsHook::unpackRelayButtonLParam(const LPARAM packed, bool &fromInjected)
 {
 #if defined(_WIN32) && !defined(_WIN64)

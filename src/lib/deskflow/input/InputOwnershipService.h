@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "deskflow/input/InputOrigin.h"
 #include "deskflow/mesh/input/MeshInputOwnership.h"
 
 #include <cstdint>
@@ -32,20 +33,20 @@ public:
   explicit InputOwnershipService(ReclaimPolicy policy = defaultReclaimPolicy());
 
   [[nodiscard]] bool shouldRelayPointerToActive(
-      bool meshOutboundSessionConnected, bool activeIsPrimary, bool localPhysical
+      bool meshOutboundSessionConnected, bool activeIsPrimary, InputOrigin origin
   ) const;
 
   [[nodiscard]] bool shouldRelayKeyToActive(
-      bool meshOutboundSessionConnected, bool activeIsPrimary, bool localPhysical
+      bool meshOutboundSessionConnected, bool activeIsPrimary, InputOrigin origin
   ) const;
 
   [[nodiscard]] PrimaryMotionAction primaryMotion(
-      bool meshOutboundSessionConnected, bool activeIsPrimary, bool localPhysical
+      bool meshOutboundSessionConnected, bool activeIsPrimary, InputOrigin origin
   ) const;
 
   [[nodiscard]] bool shouldReclaimPrimaryFromPointer(
       bool meshOutboundSessionConnected,
-      bool localPhysical,
+      InputOrigin origin,
       int32_t motionDx,
       int32_t motionDy,
       bool isButton,
@@ -53,11 +54,11 @@ public:
   ) const;
 
   [[nodiscard]] bool shouldDropInjectedPointerEvent(
-      bool meshOutboundSessionConnected, bool activeIsPrimary, bool localPhysical
+      bool meshOutboundSessionConnected, bool activeIsPrimary, InputOrigin origin
   ) const;
 
   [[nodiscard]] bool shouldDropInjectedKeyEvent(
-      bool meshOutboundSessionConnected, bool activeIsPrimary, bool localPhysical
+      bool meshOutboundSessionConnected, bool activeIsPrimary, InputOrigin origin
   ) const;
 
   [[nodiscard]] bool shouldSuppressBorderSwitch(

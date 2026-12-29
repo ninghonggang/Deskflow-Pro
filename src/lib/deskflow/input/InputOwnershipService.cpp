@@ -13,42 +13,43 @@ namespace deskflow::input {
 InputOwnershipService::InputOwnershipService(ReclaimPolicy policy) : m_reclaim(policy) {}
 
 bool InputOwnershipService::shouldRelayPointerToActive(
-    const bool meshOutboundSessionConnected, const bool activeIsPrimary, const bool localPhysical
+    const bool meshOutboundSessionConnected, const bool activeIsPrimary, const InputOrigin origin
 ) const
 {
+  (void)activeIsPrimary;
   if (!meshOutboundSessionConnected) {
     return true;
   }
-  if (!localPhysical) {
-    return false;
-  }
-  return true;
+  return origin != InputOrigin::OutboundEcho;
 }
 
 bool InputOwnershipService::shouldRelayKeyToActive(
-    const bool meshOutboundSessionConnected, const bool activeIsPrimary, const bool localPhysical
+    const bool meshOutboundSessionConnected, const bool activeIsPrimary, const InputOrigin origin
 ) const
 {
-  return shouldRelayPointerToActive(meshOutboundSessionConnected, activeIsPrimary, localPhysical);
+  return shouldRelayPointerToActive(meshOutboundSessionConnected, activeIsPrimary, origin);
 }
 
 InputOwnershipService::PrimaryMotionAction InputOwnershipService::primaryMotion(
-    const bool meshOutboundSessionConnected, const bool activeIsPrimary, const bool localPhysical
+    const bool meshOutboundSessionConnected, const bool activeIsPrimary, const InputOrigin origin
 ) const
 {
   if (!meshOutboundSessionConnected) {
     if (activeIsPrimary) {
       return PrimaryMotionAction::LocalBorderSwitch;
     }
-    return localPhysical ? PrimaryMotionAction::ReclaimPrimaryFromPhysical : PrimaryMotionAction::ForwardToRemote;
+    return origin == InputOrigin::LocalPhysical ? PrimaryMotionAction::ReclaimPrimaryFromPhysical
+                                                : PrimaryMotionAction::ForwardToRemote;
   }
-  if (activeIsPrimary && !localPhysical) {
-    return PrimaryMotionAction::UpdateInjectedPositionOnly;
+  if (origin == InputOrigin::RelayExecution) {
+    return activeIsPrimary ? PrimaryMotionAction::UpdateInjectedPositionOnly
+                           : PrimaryMotionAction::ForwardToRemote;
   }
-  if (!activeIsPrimary && !localPhysical) {
-    return PrimaryMotionAction::ReclaimPrimaryFromInjected;
+  if (origin == InputOrigin::OutboundEcho) {
+    return activeIsPrimary ? PrimaryMotionAction::UpdateInjectedPositionOnly
+                           : PrimaryMotionAction::ReclaimPrimaryFromInjected;
   }
-  if (!activeIsPrimary && localPhysical) {
+  if (!activeIsPrimary) {
     return PrimaryMotionAction::ForwardToRemote;
   }
   return PrimaryMotionAction::LocalBorderSwitch;
@@ -56,21 +57,15 @@ InputOwnershipService::PrimaryMotionAction InputOwnershipService::primaryMotion(
 
 bool InputOwnershipService::shouldReclaimPrimaryFromPointer(
     const bool meshOutboundSessionConnected,
-    const bool localPhysical,
+    const InputOrigin origin,
     const int32_t motionDx,
     const int32_t motionDy,
     const bool isButton,
     const MeshMillis msSinceLastSwitch
 ) const
 {
-  if (!localPhysical) {
-    if (!meshOutboundSessionConnected) {
-      return false;
-    }
-    if (msSinceLastSwitch >= 0 && msSinceLastSwitch < m_reclaim.graceAfterSwitchMs) {
-      return false;
-    }
-    return isButton || (std::abs(motionDx) + std::abs(motionDy) >= 1);
+  if (origin != InputOrigin::LocalPhysical) {
+    return false;
   }
   if (meshOutboundSessionConnected) {
     return false;
@@ -103,20 +98,20 @@ void InputOwnershipService::nudgeCursorOffJumpZone(
 }
 
 bool InputOwnershipService::shouldDropInjectedPointerEvent(
-    const bool meshOutboundSessionConnected, const bool activeIsPrimary, const bool localPhysical
+    const bool meshOutboundSessionConnected, const bool activeIsPrimary, const InputOrigin origin
 ) const
 {
   if (!meshOutboundSessionConnected) {
     return false;
   }
-  return !shouldRelayPointerToActive(meshOutboundSessionConnected, activeIsPrimary, localPhysical);
+  return origin == InputOrigin::OutboundEcho;
 }
 
 bool InputOwnershipService::shouldDropInjectedKeyEvent(
-    const bool meshOutboundSessionConnected, const bool activeIsPrimary, const bool localPhysical
+    const bool meshOutboundSessionConnected, const bool activeIsPrimary, const InputOrigin origin
 ) const
 {
-  return shouldDropInjectedPointerEvent(meshOutboundSessionConnected, activeIsPrimary, localPhysical);
+  return shouldDropInjectedPointerEvent(meshOutboundSessionConnected, activeIsPrimary, origin);
 }
 
 bool InputOwnershipService::shouldSuppressBorderSwitch(

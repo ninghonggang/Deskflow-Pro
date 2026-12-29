@@ -2,47 +2,61 @@
  * Deskflow-Pro
  */
 
+#include "deskflow/input/InputOrigin.h"
 #include "deskflow/input/InputOwnershipService.h"
 
 #include <QtTest/QtTest>
+
+using deskflow::input::InputOrigin;
+using deskflow::input::InputOwnershipService;
 
 class InputOwnershipServiceTests : public QObject
 {
   Q_OBJECT
 
 private Q_SLOTS:
-  void dropInjectedPointerWhenMeshAndInjected();
+  void dropOnlyOutboundEchoPointer();
+  void relayExecutionPointerWhenMesh();
   void relayPhysicalWhenMesh();
-  void reclaimInjectedMotion();
+  void reclaimOnlyLocalPhysical();
   void borderSwitchGrace();
 };
 
-void InputOwnershipServiceTests::dropInjectedPointerWhenMeshAndInjected()
+void InputOwnershipServiceTests::dropOnlyOutboundEchoPointer()
 {
-  deskflow::input::InputOwnershipService service;
-  QVERIFY(service.shouldDropInjectedPointerEvent(true, true, false));
-  QVERIFY(service.shouldDropInjectedKeyEvent(true, false, false));
-  QVERIFY(!service.shouldDropInjectedPointerEvent(false, true, false));
+  InputOwnershipService service;
+  QVERIFY(service.shouldDropInjectedPointerEvent(true, true, InputOrigin::OutboundEcho));
+  QVERIFY(service.shouldDropInjectedKeyEvent(true, false, InputOrigin::OutboundEcho));
+  QVERIFY(!service.shouldDropInjectedPointerEvent(true, true, InputOrigin::RelayExecution));
+  QVERIFY(!service.shouldDropInjectedPointerEvent(false, true, InputOrigin::OutboundEcho));
+}
+
+void InputOwnershipServiceTests::relayExecutionPointerWhenMesh()
+{
+  InputOwnershipService service;
+  QVERIFY(service.shouldRelayPointerToActive(true, false, InputOrigin::RelayExecution));
+  QVERIFY(service.shouldRelayKeyToActive(true, true, InputOrigin::RelayExecution));
 }
 
 void InputOwnershipServiceTests::relayPhysicalWhenMesh()
 {
-  deskflow::input::InputOwnershipService service;
-  QVERIFY(service.shouldRelayPointerToActive(true, false, true));
-  QVERIFY(!service.shouldRelayPointerToActive(true, true, false));
+  InputOwnershipService service;
+  QVERIFY(service.shouldRelayPointerToActive(true, false, InputOrigin::LocalPhysical));
+  QVERIFY(!service.shouldRelayPointerToActive(true, true, InputOrigin::OutboundEcho));
 }
 
-void InputOwnershipServiceTests::reclaimInjectedMotion()
+void InputOwnershipServiceTests::reclaimOnlyLocalPhysical()
 {
-  deskflow::input::InputOwnershipService service;
-  QVERIFY(!service.shouldReclaimPrimaryFromPointer(true, false, 1, 0, false, 0));
-  QVERIFY(!service.shouldReclaimPrimaryFromPointer(true, false, 1, 0, false, 300));
-  QVERIFY(service.shouldReclaimPrimaryFromPointer(true, false, 1, 0, false, 600));
+  InputOwnershipService service;
+  QVERIFY(!service.shouldReclaimPrimaryFromPointer(true, InputOrigin::OutboundEcho, 1, 0, false, 900));
+  QVERIFY(!service.shouldReclaimPrimaryFromPointer(true, InputOrigin::RelayExecution, 1, 0, false, 900));
+  QVERIFY(!service.shouldReclaimPrimaryFromPointer(true, InputOrigin::LocalPhysical, 1, 0, false, 300));
+  QVERIFY(service.shouldReclaimPrimaryFromPointer(false, InputOrigin::LocalPhysical, 12, 0, false, 900));
 }
 
 void InputOwnershipServiceTests::borderSwitchGrace()
 {
-  deskflow::input::InputOwnershipService service;
+  InputOwnershipService service;
   QVERIFY(service.shouldSuppressBorderSwitch(true, 100));
   QVERIFY(service.shouldSuppressBorderSwitch(true, 700));
   QVERIFY(!service.shouldSuppressBorderSwitch(true, 900));
