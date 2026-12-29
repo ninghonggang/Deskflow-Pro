@@ -202,8 +202,22 @@ bool MeshPeerRediscoveryUseCase::applyPeerEndpoint(const QString &screenName, co
   if (screenName.compare(localName, Qt::CaseInsensitive) == 0) {
     return false;
   }
+  const QString trimmedScreen = screenName.trimmed();
+  const QString priorScreen = Settings::value(Settings::Pairing::LastPeerScreenName).toString().trimmed();
+  bool pairingUpdated = false;
+  if (!trimmedScreen.isEmpty() && trimmedScreen.compare(localName, Qt::CaseInsensitive) != 0 &&
+      (priorScreen.isEmpty() || priorScreen.compare(trimmedScreen, Qt::CaseInsensitive) != 0)) {
+    Settings::setValue(Settings::Pairing::LastPeerScreenName, trimmedScreen);
+    pairingUpdated = true;
+  }
+
   const QString prior = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
   if (prior == trimmedHost) {
+    if (pairingUpdated) {
+      Settings::save(false);
+      qInfo("mesh peer screen name updated: %s @ %s", qPrintable(trimmedScreen), qPrintable(trimmedHost));
+      return true;
+    }
     return false;
   }
   Settings::setValue(Settings::Pairing::LastPeerHost, trimmedHost);

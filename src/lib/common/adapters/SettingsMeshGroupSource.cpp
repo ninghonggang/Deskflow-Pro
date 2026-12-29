@@ -7,6 +7,7 @@
 
 #include "common/Settings.h"
 #include "common/adapters/QtLocalAddressProbe.h"
+#include "common/adapters/SettingsLayoutStore.h"
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 #include "deskflow/pairing/PairingGroupKey.h"
 
@@ -58,6 +59,25 @@ QString peerHostFromSettings()
   return Settings::value(Settings::Client::RemoteHost).toString().trimmed();
 }
 
+QString inferPeerScreenFromLayout(const QString &localScreenName)
+{
+  if (localScreenName.trimmed().isEmpty()) {
+    return {};
+  }
+  const auto layout = SettingsLayoutStore().currentLayout();
+  if (!layout.has_value()) {
+    return {};
+  }
+  for (const auto &placement : layout->placements) {
+    const auto name = placement.hostComputerName.trimmed();
+    if (name.isEmpty() || name.compare(localScreenName, Qt::CaseInsensitive) == 0) {
+      continue;
+    }
+    return name;
+  }
+  return {};
+}
+
 } // namespace
 
 void SettingsMeshGroupSource::migrateLegacyMeshSettings()
@@ -77,6 +97,14 @@ deskflow::mesh::MeshGroupSnapshot SettingsMeshGroupSource::loadSnapshot()
   snapshot.localScreenName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
   snapshot.peerHost = peerHostFromSettings();
   snapshot.peerScreenName = Settings::value(Settings::Pairing::LastPeerScreenName).toString().trimmed();
+  if (snapshot.peerScreenName.isEmpty() && !snapshot.peerHost.isEmpty()) {
+    snapshot.peerScreenName = inferPeerScreenFromLayout(snapshot.localScreenName);
+    if (!snapshot.peerScreenName.isEmpty()) {
+      Settings::setValue(Settings::Pairing::LastPeerScreenName, snapshot.peerScreenName);
+      Settings::save(false);
+      qInfo("mesh pairing: inferred lastPeerScreenName %s from layout", qPrintable(snapshot.peerScreenName));
+    }
+  }
   snapshot.recentRemoteHosts = Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
   return snapshot;
 }

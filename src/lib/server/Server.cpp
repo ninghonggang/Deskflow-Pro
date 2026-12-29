@@ -34,6 +34,7 @@
 #include "deskflow/input/InputOrigin.h"
 #include "deskflow/input/InputSwitchHintCodec.h"
 #include "common/Settings.h"
+#include "deskflow/pairing/PairingGroupKey.h"
 #include "deskflow/mesh/PanicKeyHandler.h"
 #include "deskflow/mesh/HostStateBroadcast.h"
 #include "deskflow/mesh/MeshHostStateRegistry.h"
@@ -357,6 +358,14 @@ void Server::adoptClient(BaseClientProxy *client)
     }
   }
   LOG_DEBUG("client \"%s\" has connected", getName(client).c_str());
+  if (deskflow::pairing::hasConfiguredGroupKey()) {
+    const QString peerScreen = QString::fromStdString(getName(client));
+    const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
+    if (!peerScreen.isEmpty() && peerScreen.compare(localName, Qt::CaseInsensitive) != 0) {
+      Settings::setValue(Settings::Pairing::LastPeerScreenName, peerScreen);
+      Settings::save(false);
+    }
+  }
   if (!meshStableId.empty()) {
     Settings::setValue(Settings::Pairing::LastPeerStableId, QString::fromStdString(meshStableId));
     Settings::save();

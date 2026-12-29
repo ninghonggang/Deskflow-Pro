@@ -12,7 +12,7 @@ alwaysApply: true
 - **连通与验收**：Agent **自行**查日志并下结论，**禁止**对用户说「请贴日志」「你看一下 log」。用 `bash tools/ai/logs.sh`（部署/改连通/mesh 后必跑）；Win SSH 主机用 `eval "$(bash tools/ai/resolve-win-host.sh)"` 或 `--print`（勿记死 IP）。
 - **汇报**：只报结论（指纹、双向是否成立、根因一句），可带**时间窗**与**单行摘录**；不要整段日志轰炸，也不要把查日志步骤推给用户。
 - **连通未闭环禁止收尾**：黄徽章「入站监听中 · 出站已连接」= 半通，**不得**让用户试跨屏；没有后台任务时**不得**说「在修」却不做 SSH/`logs.sh`。要么本回合修到双侧 `has connected`，要么写明阻塞（如实说他们看不到后台任务）。
-- **改一片禁令**：修剪贴板/跨屏/输入时**禁止**同轮回 `fix-pro-desktop-mode.ps1` 或无 `-LayoutOnly` 的 `fix-mesh-two-computer-layout.ps1`；连通恢复用 `restore-win-mesh-outbound.ps1` 且布局只 `-LayoutOnly`。细则见 `deskflow-pro-dev-knowledge` §7。
+- **改一片禁令**：修剪贴板/跨屏/输入时**禁止**用脚本写 mesh-outbound ini/TLS；连通由 GUI 配对 + ROAM/24801 自动恢复。Win 仅 `fix-pro-desktop-mode.ps1`（桌面模式）或布局脚本。细则见 `deskflow-pro-dev-knowledge` §7。
 - **Git**：为让 CI 与 Win 包一致，部署前 **自行 commit**（不含 `translations/*.ts`、`*.dmg`、`.workbuddy-ai/`），push 后再 `win-deploy`；用户未要求时勿 force push / amend。
 
 ## 对用户怎么说

@@ -34,12 +34,11 @@ WorkBuddy 等价物是 BashTool **后台任务** `exec`（见 `~/.workbuddy/skil
 
 **Agent 约定**：Windows 部署由 Agent 执行（`win-deploy.sh` / `pro-deploy.sh`），不要要求用户本机手动跑部署；默认 `DESKFLOW_WIN_HOST=192.168.0.19`。部署后核对 `deploy-final.out`，并按 **`deskflow-pro-dev-knowledge` §7** 验收双侧连通。
 
-**禁止**在「修剪贴板/跨屏/输入」同一轮回无脑跑 `fix-pro-desktop-mode.ps1`（会重启 Win GUI 并动 mesh ini）。仅当用户明确要求恢复桌面模式或 deploy 后 Win 无 server 时：
+**禁止**用脚本写入 `mesh-outbound-client.ini` / TLS 指纹（由 GUI `SymmetricMeshUseCase` 自动生成）。部署后仅允许：
 
-1. 优先 `restore-win-mesh-outbound.ps1`（`MacPeerHost` 与当前 Mac LAN IP 一致）。
-2. `fix-pro-desktop-mode.ps1` 仅在 deploy/模式切换场景；其末尾已固定 `-LayoutOnly`，**不得**改回全量覆盖 mesh ini。
-3. 布局单独：`fix-mesh-two-computer-layout.ps1 -LayoutOnly -MacPeerHost <mac-ip>`。
-4. 部署后必查 Win 是否 **两只** `deskflow-core`（server + `mesh-outbound-client.ini`），见 `win-diag-processes.ps1`。
+1. `deploy-final.ps1` 或 `fix-pro-desktop-mode.ps1`：**只改** `processMode=1` / `startCoreWithGui=true`，然后起 GUI。
+2. 可选 `fix-mesh-two-computer-layout.ps1`：**仅** server 布局文件，不碰 pairing/mesh。
+3. 验收：Win 应有两只 `deskflow-core`（server + mesh-outbound）；见 `win-diag-processes.ps1` + `logs.sh` 双侧 `has connected`。
 
 **自动 Win 部署（用户约定 · 2026-12-18）**：凡改动会影响 Windows 运行时的代码（`src/` 下 core、gui、server、client、deskflow/mesh、platform 等），在本轮任务末尾 **Agent 应主动** `git commit`（若尚未提交）+ `bash tools/ai/win-deploy.sh`，不要等用户提醒「Win 没更新」。仅改 Mac 脚本/文档时可跳过。`win-deploy.sh` 要求推送到 `origin/main` 的提交与 CI 一致；有未提交 `src/` 时先提交或向用户说明无法让 CI 打出本地 diff。
 

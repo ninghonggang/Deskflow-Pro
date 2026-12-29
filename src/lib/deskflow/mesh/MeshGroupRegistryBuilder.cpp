@@ -22,9 +22,9 @@ StaticNodeRegistry MeshGroupRegistryBuilder::buildFromSnapshot(const MeshGroupSn
   const auto screen = snapshot.peerScreenName;
 
   QVector<MeshPeerEndpoint> peers;
-  if (!host.isEmpty() && !probe.isLocalHost(host) && !screen.isEmpty()) {
+  if (!host.isEmpty() && !probe.isLocalHost(host)) {
     MeshPeerEndpoint endpoint;
-    endpoint.screenName = screen;
+    endpoint.screenName = screen.isEmpty() ? host : screen;
     endpoint.host = host;
     endpoint.port = kDefaultDeskflowPort;
     peers.append(endpoint);

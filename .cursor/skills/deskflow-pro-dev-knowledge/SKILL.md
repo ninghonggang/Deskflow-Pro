@@ -185,13 +185,14 @@ Mac 日志**双侧**指纹（时间窗内都要有）：
 
 **未证实为用户本轮断连主因的**（勿再甩锅）：让用户查防火墙；把跨屏 C++ 两版 commit 说成「改坏 TLS」（半通时 TLS 失败更符合 **Win 未起 outbound / ini·信任库错误**）。
 
-### 7.4 部署脚本安全纪律（改脚本前默认真源）
+### 7.4 部署脚本纪律（GUI 拥有 mesh，脚本不得写 pairing/outbound）
 
-1. **`fix-pro-desktop-mode.ps1`**：先写 mesh ini + TLS；末尾 **只允许** `fix-mesh-two-computer-layout.ps1 -LayoutOnly`（不得再覆盖 mesh ini）。恢复连通优先 **`restore-win-mesh-outbound.ps1`**（`MacPeerHost` 默认 `.123`）。
-2. **`fix-mesh-two-computer-layout.ps1`**：`-LayoutOnly` 只写 server layout；完整模式必须 `MacPeerHost` 参数化，证书落在 `%USERPROFILE%/tls/deskflow-pro.pem`，**禁止** `tls/tls` 双目录。
-3. **Win mesh 进程**：`deskflow-core server` **+** `deskflow-core client --new-instance -s C:/Users/nhg/mesh-outbound-client.ini`（路径无空格）；仅 server 一只进程 = 黄条风险。
-4. **部署后必跑**（同一回合，写入汇报）：`logs.sh --grep 'has connected|outbound peer|fingerprint|tls accept'` + Win `win-diag-processes.ps1` 看是否两只 core。
-5. **改 `src/` 影响连通** 与 **改跨屏/剪贴板** 必须 **分开 commit**；合并 PR 时连通 commit 要先于功能 commit 并在双机验收后再叠功能。
+1. **`SymmetricMeshUseCase::writeOutboundClientSettings`** 是唯一应生成 `mesh-outbound-client.ini` + 邻接 `tls/`（含证书副本）的路径。
+2. **`fix-pro-desktop-mode.ps1`**：仅 `processMode=1` / `startCoreWithGui=true`；**禁止**写 mesh ini。
+3. **`fix-mesh-two-computer-layout.ps1`**：仅双机 **screen links** 布局；**禁止**写 IP、TLS、pairing。
+4. **入站 ROAM**（`meshPeerEndpoint`）必须落库 **`lastPeerScreenName`**；否则 `outboundLinks` 为空（`MeshGroupRegistryBuilder`）。产品侧已在 `Server` 入站连接与 `MeshPeerRediscoveryUseCase::applyPeerEndpoint` 持久化。
+5. **部署后必跑**：`logs.sh --grep 'has connected|outbound peer'` + `win-diag-processes.ps1`（两只 `deskflow-core`）。
+6. **改 `src/` 连通** 与功能 **分开 commit**。
 
 ### 7.5 任务检查清单（连通专用）
 
@@ -199,7 +200,7 @@ Mac 日志**双侧**指纹（时间窗内都要有）：
 |---|---|
 | 解析 Win SSH | `eval "$(bash tools/ai/resolve-win-host.sh)"` |
 | Mac 干净起 | `bash tools/ai/pro-mac-start.sh --restart` |
-| Win 恢复 mesh | SSH `restore-win-mesh-outbound.ps1`；必要时 `win-mesh-outbound-core.ps1` |
+| Win 仅半通 | 重启 GUI（`fix-pro-desktop-mode.ps1`）；查 `lastPeerScreenName` 与 24801 ROAM，**勿**手写 mesh ini |
 | 验收 | 上表 UI + 双侧 `has connected`；仍失败则查 mesh ini `remoteHost`、`~/tls/trusted-servers`（Mac fp `057dd339…`），勿动防火墙话术 |
 
 ---
@@ -224,4 +225,4 @@ Mac 日志**双侧**指纹（时间窗内都要有）：
 - 剪贴板：`src/lib/deskflow/clipboard/`（编排）、`src/lib/platform/MSWindowsComputer.cpp`（Win 适配）、`src/lib/platform/OSXClipboard.*` / `OSXComputer.mm`（Mac 适配）
 - 协议 / TLS：`src/lib/deskflow/ProtocolUtil.*`、`src/lib/server/ClientProxy1_9.*`、`src/lib/client/ServerProxy1_9.*`、`src/lib/net/SecureSocket.*`、`src/lib/io/IStream.h`、`src/lib/deskflow/FileClipboard.*`
 - 连通：`src/lib/deskflow/{connection,mesh,pairing}/`、`src/lib/gui/usecases/SymmetricMeshUseCase.cpp`、`ConnectionDashboardUseCase.cpp`
-- 运维：`.cursor/skills/deskflow-cursor-ops/SKILL.md`、`tools/ai/{pro-deploy,win-deploy,logs,pro-test,arch-lint}.sh`、`tools/ai/windows/{restore-win-mesh-outbound,fix-pro-desktop-mode,fix-mesh-two-computer-layout,win-mesh-outbound-core,win-diag-processes}.ps1`
+- 运维：`.cursor/skills/deskflow-cursor-ops/SKILL.md`、`tools/ai/{pro-deploy,win-deploy,logs,pro-test,arch-lint}.sh`、`tools/ai/windows/{deploy-final,fix-pro-desktop-mode,fix-mesh-two-computer-layout,win-diag-processes}.ps1`

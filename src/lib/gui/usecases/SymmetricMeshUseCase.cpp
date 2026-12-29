@@ -70,10 +70,16 @@ QString meshOutboundSettingsPath()
 #endif
 }
 
-void syncMeshOutboundTlsFiles(const QString &outboundSettingsPath)
+QString meshOutboundTlsDirForSettings(const QString &outboundSettingsPath)
 {
   const auto meshTlsDir = QFileInfo(outboundSettingsPath).absolutePath() + QStringLiteral("/tls");
   QDir().mkpath(meshTlsDir);
+  return meshTlsDir;
+}
+
+QString syncMeshOutboundTlsFiles(const QString &outboundSettingsPath, const QString &certificateSourcePath)
+{
+  const auto meshTlsDir = meshOutboundTlsDirForSettings(outboundSettingsPath);
 
   const auto copyIfSourceExists = [&](const QString &sourcePath) {
     if (sourcePath.isEmpty() || !QFile::exists(sourcePath)) {
@@ -86,6 +92,19 @@ void syncMeshOutboundTlsFiles(const QString &outboundSettingsPath)
 
   copyIfSourceExists(Settings::tlsTrustedServersDb());
   copyIfSourceExists(Settings::tlsTrustedClientsDb());
+
+  QString certPath = certificateSourcePath;
+  if (certPath.isEmpty()) {
+    certPath = Settings::value(Settings::Security::Certificate).toString();
+  }
+  if (!certPath.isEmpty() && QFile::exists(certPath)) {
+    const QString leaf = QFileInfo(certPath).fileName();
+    const QString destCert = meshTlsDir + QLatin1Char('/') + leaf;
+    QFile::remove(destCert);
+    QFile::copy(certPath, destCert);
+    return destCert;
+  }
+  return certPath;
 }
 
 void copySecurityAndIdentity(QSettings &dest, const QSettings &src)
@@ -95,10 +114,34 @@ void copySecurityAndIdentity(QSettings &dest, const QSettings &src)
     if (key.startsWith(QStringLiteral("security/")) || key.startsWith(QStringLiteral("core/computerName")) ||
         key.startsWith(QStringLiteral("core/useHooks")) || key.startsWith(QStringLiteral("core/display")) ||
         (key.startsWith(QStringLiteral("client/")) && key != QStringLiteral("client/autoServerDiscovery")) ||
-        key.startsWith(QStringLiteral("pairing/groupKey"))) {
+        key.startsWith(QStringLiteral("pairing/"))) {
       dest.setValue(key, src.value(key));
     }
   }
+}
+
+QString resolveOutboundCertificatePath()
+{
+  QString certPath = Settings::value(Settings::Security::Certificate).toString();
+  const QString proSibling =
+      QFileInfo(certPath).absolutePath() + QStringLiteral("/deskflow-pro.pem");
+  if ((certPath.endsWith(QStringLiteral("/deskflow.pem")) || certPath.endsWith(QStringLiteral("\\deskflow.pem"))) &&
+      QFile::exists(proSibling)) {
+    certPath = proSibling;
+  }
+  return certPath;
+}
+
+QString outboundDialHostFromPlan(const deskflow::mesh::MeshRuntimePlan &plan, const QString &lastPeerHost)
+{
+  if (!plan.outboundLinks.isEmpty()) {
+    return plan.outboundLinks.first().peer.host;
+  }
+  if (!lastPeerHost.isEmpty() && !deskflow::common::adapters::QtLocalAddressProbe{}.isLocalHost(lastPeerHost)) {
+    qInfo("mesh outbound: registry empty, dialing lastPeerHost %s", qPrintable(lastPeerHost));
+    return lastPeerHost;
+  }
+  return {};
 }
 
 QString peerScreenFromSettings()
@@ -172,22 +215,15 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
   QSettings outbound(path, QSettings::IniFormat);
   outbound.clear();
   copySecurityAndIdentity(outbound, mainSettings);
-  // After TIS→Pro migration, main settings may still reference legacy deskflow.pem.
-  QString certPath = Settings::value(Settings::Security::Certificate).toString();
-  const QString proSibling =
-      QFileInfo(certPath).absolutePath() + QStringLiteral("/deskflow-pro.pem");
-  if ((certPath.endsWith(QStringLiteral("/deskflow.pem")) || certPath.endsWith(QStringLiteral("\\deskflow.pem"))) &&
-      QFile::exists(proSibling)) {
-    certPath = proSibling;
-  }
-  outbound.setValue(Settings::Security::Certificate, certPath);
+  const QString certSource = resolveOutboundCertificatePath();
+  outbound.setValue(Settings::Core::MeshOutboundSession, true);
+  outbound.setValue(Settings::Pairing::SymmetricMeshEnabled, true);
 
   outbound.setValue(Settings::Core::CoreMode, static_cast<int>(Settings::CoreMode::Client));
   outbound.setValue(Settings::Client::RemoteHost, peerHost);
   // Mesh-outbound dials an explicit peer host; UDP discovery here delays TLS and
   // interacts badly with GUI rediscovery restarts (R1-4 stability).
   outbound.setValue(Settings::Client::AutoServerDiscovery, false);
-  outbound.setValue(Settings::Core::MeshOutboundSession, true);
 #if defined(Q_OS_WIN)
   // Win: merged QProcess stdout is often empty; core log file is the ops source of truth.
   outbound.setValue(Settings::Log::ToFile, true);
@@ -197,8 +233,9 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
   // Mac: parse hello lines from QProcess for MeshOutboundProcess.
   outbound.setValue(Settings::Log::ToFile, false);
 #endif
+  const QString certPath = syncMeshOutboundTlsFiles(path, certSource);
+  outbound.setValue(Settings::Security::Certificate, certPath);
   outbound.sync();
-  syncMeshOutboundTlsFiles(path);
 
 #if defined(Q_OS_WIN)
   // Older GUI builds launched mesh-outbound from LocalAppData (spaces in path). Keep a mirror until
@@ -210,7 +247,10 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
     const auto legacyIni = legacyGuiDir + QStringLiteral("/mesh-outbound-client.ini");
     QFile::remove(legacyIni);
     QFile::copy(path, legacyIni);
-    syncMeshOutboundTlsFiles(legacyIni);
+    const QString legacyCert = syncMeshOutboundTlsFiles(legacyIni, certSource);
+    QSettings legacySettings(legacyIni, QSettings::IniFormat);
+    legacySettings.setValue(Settings::Security::Certificate, legacyCert);
+    legacySettings.sync();
   }
 #endif
 
@@ -240,16 +280,16 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
   }
 
   const auto plan = currentPlan();
-  if (!plan.listenOnDefaultPort || plan.outboundLinks.isEmpty()) {
+  const QString host = outboundDialHostFromPlan(plan, lastPeerHost);
+  if (!plan.listenOnDefaultPort || host.isEmpty()) {
     qInfo(
-        "mesh outbound: not starting (listen=%d outboundLinks=%d)",
-        plan.listenOnDefaultPort ? 1 : 0, static_cast<int>(plan.outboundLinks.size()));
+        "mesh outbound: not starting (listen=%d outboundLinks=%d lastPeerHost=%s)",
+        plan.listenOnDefaultPort ? 1 : 0, static_cast<int>(plan.outboundLinks.size()),
+        lastPeerHost.isEmpty() ? "empty" : "set");
     return;
   }
 
-  const auto &link = plan.outboundLinks.first();
-  const auto path = writeOutboundClientSettings(link.peer.host);
-  const QString &host = link.peer.host;
+  const auto path = writeOutboundClientSettings(host);
   // Keep a running outbound client when peer/host unchanged — do not SIGTERM-restart
   // just because the handshake has not reported connected yet (avoids exit-15 storms / UI "未启动").
   if (outbound.isRunning() && outbound.isPeerConnected() && s_lastOutboundSettingsPath.isEmpty()) {
@@ -324,8 +364,9 @@ void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore, MeshO
       !primaryCore.isDesktopCoreProcessAlive()) {
     return;
   }
+  const auto lastPeerHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
   const auto plan = currentPlan();
-  if (!plan.listenOnDefaultPort || plan.outboundLinks.isEmpty()) {
+  if (!plan.listenOnDefaultPort || outboundDialHostFromPlan(plan, lastPeerHost).isEmpty()) {
     return;
   }
   if (outbound.isRunning()) {
@@ -362,7 +403,7 @@ bool SymmetricMeshUseCase::tryAutoTrustMeshPeerFingerprint(const Fingerprint &pe
   }
 
   if (trustedDbPath == Settings::tlsTrustedClientsDb()) {
-    syncMeshOutboundTlsFiles(meshOutboundSettingsPath());
+    syncMeshOutboundTlsFiles(meshOutboundSettingsPath(), resolveOutboundCertificatePath());
   }
   qInfo("mesh TLS: auto-trusted peer fingerprint (group key)");
   return true;
