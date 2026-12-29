@@ -362,6 +362,8 @@ private:
   std::vector<std::string> m_readingPaths;
   FilePromisePhase m_filePromisePhase = FilePromisePhase::Normal;
   DWORD m_filePromiseInstallSequence = 0;
+  //! Invalidates in-flight worker offer-install completions after clear/setClipboard.
+  uint32_t m_filePromiseOfferGeneration = 0;
   std::vector<std::string> m_filePromiseStagedPaths;
   std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> m_filePromiseProvider;
   bool m_insideWmRenderFormat = false;

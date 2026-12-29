@@ -17,6 +17,14 @@ create_test(
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
 )
 
+create_test(
+  NAME WinFilePromiseOfferGenerationTests
+  DEPENDS platform
+  LIBS base arch
+  SOURCE WinFilePromiseOfferGenerationTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
+)
+
 if (WIN32 OR UNIX)
   create_test(
     NAME ClipboardImageTests

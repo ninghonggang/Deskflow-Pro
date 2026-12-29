@@ -36,6 +36,7 @@
 #include "platform/MSWindowsKeyState.h"
 #include "platform/MSWindowsScreenSaver.h"
 #include "platform/WinClipboardLaneGate.h"
+#include "platform/WinFilePromiseOfferGeneration.h"
 
 #include <Shlobj.h>
 #include <algorithm>
@@ -409,6 +410,8 @@ bool MSWindowsComputer::setClipboard(ClipboardID id, const IClipboard *src)
   m_filePromisePhase = FilePromisePhase::Normal;
   m_filePromiseStagedPaths.clear();
   m_filePromiseProvider = nullptr;
+  ++m_filePromiseOfferGeneration;
+  m_filePromiseInstallSequence = 0;
 
   if (m_window == nullptr || !IsWindow(m_window)) {
     return false;
@@ -618,9 +621,10 @@ bool MSWindowsComputer::fileClipSetPromise(
   m_filePromisePhase = FilePromisePhase::Normal;
   m_clipboardSnapshot.reset();
   m_clipboardFilePaths.clear();
+  const uint32_t generation = ++m_filePromiseOfferGeneration;
 
   const HWND hwnd = m_window;
-  m_clipboardWorker.post([hwnd]() {
+  m_clipboardWorker.post([hwnd, generation]() {
     bool ok = false;
     DWORD seq = 0;
     for (int attempt = 0; attempt < 20 && !ok; ++attempt) {
@@ -640,7 +644,8 @@ bool MSWindowsComputer::fileClipSetPromise(
       }
       Sleep(50);
     }
-    if (!PostMessage(hwnd, kClipboardOfferInstalledMessage, ok ? 1 : 0, static_cast<LPARAM>(seq))) {
+    const WPARAM packed = (static_cast<WPARAM>(generation) << 1) | (ok ? 1u : 0u);
+    if (!PostMessage(hwnd, kClipboardOfferInstalledMessage, packed, static_cast<LPARAM>(seq))) {
       LOG_WARN("file promise: failed to post offer installed (error=%lu)", GetLastError());
     }
   });
@@ -658,6 +663,7 @@ void MSWindowsComputer::fileClipClearPromise()
 {
   const DWORD installSeq = m_filePromiseInstallSequence;
   const HWND hwnd = m_window;
+  ++m_filePromiseOfferGeneration;
   m_filePromisePhase = FilePromisePhase::Cancelled;
   m_filePromiseInstallSequence = 0;
   m_filePromiseStagedPaths.clear();
@@ -732,11 +738,39 @@ void MSWindowsComputer::onFilePromiseStagingReady(LPARAM lParam)
 
 void MSWindowsComputer::onFilePromiseOfferInstalled(WPARAM wParam, LPARAM lParam)
 {
-  if (wParam == 0) {
+  const bool ok = (wParam & 1u) != 0;
+  const uint32_t messageGeneration = static_cast<uint32_t>(wParam >> 1);
+  const DWORD seq = static_cast<DWORD>(lParam);
+  const auto phase =
+      static_cast<deskflow::platform::win::FilePromisePhase>(static_cast<uint8_t>(m_filePromisePhase));
+  if (!deskflow::platform::win::shouldAcceptFilePromiseOfferInstalled(
+          messageGeneration, m_filePromiseOfferGeneration, phase
+      )) {
+    LOG_DEBUG(
+        "file promise: ignored stale offer installed (msgGen=%u curGen=%u phase=%u seq=%u)",
+        messageGeneration, m_filePromiseOfferGeneration, static_cast<unsigned>(m_filePromisePhase), seq
+    );
+    if (seq != 0 && m_window != nullptr && IsWindow(m_window)) {
+      const HWND hwnd = m_window;
+      m_clipboardWorker.post([hwnd, seq]() {
+        if (!OpenClipboard(hwnd)) {
+          return;
+        }
+        if (GetClipboardSequenceNumber() == seq) {
+          EmptyClipboard();
+        }
+        CloseClipboard();
+      });
+    }
+    if (!ok) {
+      return;
+    }
+    return;
+  }
+  if (!ok) {
     failFilePromise("install_failed");
     return;
   }
-  const DWORD seq = static_cast<DWORD>(lParam);
   m_filePromisePhase = FilePromisePhase::OfferInstalled;
   m_filePromiseInstallSequence = seq;
   m_ownClipboard = true;
