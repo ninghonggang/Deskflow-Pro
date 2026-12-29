@@ -44,7 +44,7 @@ static BYTE g_lastNoAltGr[MSWindowsHook::kVirtualKeyCount] = {0};
 static bool g_keyStateValid = false;
 static std::mutex g_keyStateMutex;
 static DWORD g_hookThread = 0;
-static bool g_fakeServerInput = false;
+static std::atomic<bool> g_fakeServerInput{false};
 static BOOL g_isPrimary = TRUE;
 
 #if defined(_WIN32) && !defined(_WIN64)
@@ -53,91 +53,132 @@ static BOOL g_isPrimary = TRUE;
 
 namespace {
 
+struct RelayFifoEntry
+{
+  bool fromInjected = false;
+  bool relayExecution = false;
+};
+
 std::mutex g_relayInjectedFifoMutex;
-std::deque<bool> g_relayInjectedFifo;
+std::deque<RelayFifoEntry> g_relayInjectedFifo;
 
 } // namespace
 
 #endif
 
-WPARAM MSWindowsHook::packRelayKeyWParam(const WPARAM keyMsg, const bool fromInjected)
+namespace {
+
+bool hookRelayExecutionAtPack(const bool injected)
 {
-  if (!fromInjected) {
-    return keyMsg;
-  }
-  return keyMsg | kDeskflowRelayFromInjectedWParamFlag;
+  return injected && g_fakeServerInput.load(std::memory_order_relaxed);
 }
 
-WPARAM MSWindowsHook::unpackRelayKeyWParam(const WPARAM packed, bool &fromInjected)
+} // namespace
+
+WPARAM MSWindowsHook::packRelayKeyWParam(
+    const WPARAM keyMsg, const bool fromInjected, const bool relayExecution
+)
+{
+  WPARAM out = keyMsg;
+  if (fromInjected) {
+    out |= kDeskflowRelayFromInjectedWParamFlag;
+  }
+  if (relayExecution) {
+    out |= kDeskflowRelayExecutionWParamFlag;
+  }
+  return out;
+}
+
+WPARAM MSWindowsHook::unpackRelayKeyWParam(WPARAM packed, bool &fromInjected, bool &relayExecution)
 {
   fromInjected = (packed & kDeskflowRelayFromInjectedWParamFlag) != 0;
-  return packed & ~kDeskflowRelayFromInjectedWParamFlag;
+  relayExecution = (packed & kDeskflowRelayExecutionWParamFlag) != 0;
+  packed &= ~(kDeskflowRelayFromInjectedWParamFlag | kDeskflowRelayExecutionWParamFlag);
+  return packed;
 }
 
-LPARAM MSWindowsHook::packRelayMouseLParam(const int32_t y, const bool fromInjected)
+LPARAM MSWindowsHook::packRelayMouseLParam(const int32_t y, const bool fromInjected, const bool relayExecution)
 {
 #if defined(_WIN32) && !defined(_WIN64)
   {
     const std::lock_guard lock(g_relayInjectedFifoMutex);
-    g_relayInjectedFifo.push_back(fromInjected);
+    g_relayInjectedFifo.push_back(RelayFifoEntry{fromInjected, relayExecution});
   }
   return static_cast<LPARAM>(static_cast<uint32_t>(y));
 #else
-  return static_cast<LPARAM>(deskflow::win_hook_relay::packInt32LParamRelay(y, fromInjected));
+  return static_cast<LPARAM>(
+      deskflow::win_hook_relay::packInt32LParamRelay(y, fromInjected, relayExecution)
+  );
 #endif
 }
 
-void MSWindowsHook::unpackRelayMouseLParam(const LPARAM packed, int32_t &y, bool &fromInjected)
+void MSWindowsHook::unpackRelayMouseLParam(
+    const LPARAM packed, int32_t &y, bool &fromInjected, bool &relayExecution
+)
 {
 #if defined(_WIN32) && !defined(_WIN64)
   y = static_cast<int32_t>(static_cast<uint32_t>(packed));
   fromInjected = false;
+  relayExecution = false;
   {
     const std::lock_guard lock(g_relayInjectedFifoMutex);
     if (!g_relayInjectedFifo.empty()) {
-      fromInjected = g_relayInjectedFifo.front();
+      fromInjected = g_relayInjectedFifo.front().fromInjected;
+      relayExecution = g_relayInjectedFifo.front().relayExecution;
       g_relayInjectedFifo.pop_front();
     }
   }
 #else
-  deskflow::win_hook_relay::unpackInt32LParamRelay(static_cast<uint64_t>(packed), y, fromInjected);
+  deskflow::win_hook_relay::unpackInt32LParamRelay(
+      static_cast<uint64_t>(packed), y, fromInjected, relayExecution
+  );
 #endif
 }
 
-LPARAM MSWindowsHook::packRelayButtonLParam(const LPARAM data, const bool fromInjected)
+LPARAM MSWindowsHook::packRelayButtonLParam(
+    const LPARAM data, const bool fromInjected, const bool relayExecution
+)
 {
   const int32_t payload = static_cast<int32_t>(data);
 #if defined(_WIN32) && !defined(_WIN64)
   {
     const std::lock_guard lock(g_relayInjectedFifoMutex);
-    g_relayInjectedFifo.push_back(fromInjected);
+    g_relayInjectedFifo.push_back(RelayFifoEntry{fromInjected, relayExecution});
   }
   return static_cast<LPARAM>(static_cast<uint32_t>(payload));
 #else
-  return static_cast<LPARAM>(deskflow::win_hook_relay::packInt32LParamRelay(payload, fromInjected));
+  return static_cast<LPARAM>(
+      deskflow::win_hook_relay::packInt32LParamRelay(payload, fromInjected, relayExecution)
+  );
 #endif
 }
 
 bool MSWindowsHook::isFakeServerInput()
 {
-  return g_fakeServerInput;
+  return g_fakeServerInput.load(std::memory_order_relaxed);
 }
 
-LPARAM MSWindowsHook::unpackRelayButtonLParam(const LPARAM packed, bool &fromInjected)
+LPARAM MSWindowsHook::unpackRelayButtonLParam(
+    const LPARAM packed, bool &fromInjected, bool &relayExecution
+)
 {
 #if defined(_WIN32) && !defined(_WIN64)
   fromInjected = false;
+  relayExecution = false;
   {
     const std::lock_guard lock(g_relayInjectedFifoMutex);
     if (!g_relayInjectedFifo.empty()) {
-      fromInjected = g_relayInjectedFifo.front();
+      fromInjected = g_relayInjectedFifo.front().fromInjected;
+      relayExecution = g_relayInjectedFifo.front().relayExecution;
       g_relayInjectedFifo.pop_front();
     }
   }
   return static_cast<LPARAM>(static_cast<uint32_t>(packed));
 #else
   int32_t payload = 0;
-  deskflow::win_hook_relay::unpackInt32LParamRelay(static_cast<uint64_t>(packed), payload, fromInjected);
+  deskflow::win_hook_relay::unpackInt32LParamRelay(
+      static_cast<uint64_t>(packed), payload, fromInjected, relayExecution
+  );
   return static_cast<LPARAM>(payload);
 #endif
 }
@@ -408,11 +449,11 @@ static WPARAM mapKeyDown(
     // and release for the dead key to our window.
     WPARAM deadCharAndVirtKey = makeKeyMsg((UINT)g_deadVirtKey, wc[0], noAltGr);
     PostThreadMessage(
-        g_threadID, DESKFLOW_MSG_KEY, MSWindowsHook::packRelayKeyWParam(deadCharAndVirtKey, injected),
+        g_threadID, DESKFLOW_MSG_KEY, MSWindowsHook::packRelayKeyWParam(deadCharAndVirtKey, injected, hookRelayExecutionAtPack(injected)),
         g_deadLParam & 0x7fffffffu
     );
     PostThreadMessage(
-        g_threadID, DESKFLOW_MSG_KEY, MSWindowsHook::packRelayKeyWParam(deadCharAndVirtKey, injected),
+        g_threadID, DESKFLOW_MSG_KEY, MSWindowsHook::packRelayKeyWParam(deadCharAndVirtKey, injected, hookRelayExecutionAtPack(injected)),
         g_deadLParam | 0x80000000u
     );
 
@@ -447,7 +488,7 @@ static bool keyboardHookHandler(WPARAM wParam, LPARAM lParam, const bool injecte
   // not pick them up as user events.
   if (wParam == DESKFLOW_HOOK_FAKE_INPUT_VIRTUAL_KEY && ((lParam >> 16) & 0xffu) == DESKFLOW_HOOK_FAKE_INPUT_SCANCODE) {
     // update flag
-    g_fakeServerInput = ((lParam & 0x80000000u) == 0);
+    g_fakeServerInput.store((lParam & 0x80000000u) == 0, std::memory_order_relaxed);
     PostThreadMessage(g_threadID, DESKFLOW_MSG_DEBUG, 0xff000000u | wParam, lParam);
 
     // discard event
@@ -456,7 +497,7 @@ static bool keyboardHookHandler(WPARAM wParam, LPARAM lParam, const bool injecte
 
   // if we're expecting fake input then just pass the event through
   // and do not forward to the server
-  if (g_fakeServerInput) {
+  if (g_fakeServerInput.load(std::memory_order_relaxed)) {
     PostThreadMessage(g_threadID, DESKFLOW_MSG_DEBUG, 0xfe000000u | wParam, lParam);
     return false;
   }
@@ -528,7 +569,8 @@ static bool keyboardHookHandler(WPARAM wParam, LPARAM lParam, const bool injecte
     // client, so we have no need for the composed character here.
     PostThreadMessage(
         g_threadID, DESKFLOW_MSG_KEY,
-        MSWindowsHook::packRelayKeyWParam(makeKeyMsg((UINT)wParam, 0, false), injected), lParam
+        MSWindowsHook::packRelayKeyWParam(makeKeyMsg((UINT)wParam, 0, false), injected, hookRelayExecutionAtPack(injected)),
+        lParam
     );
     return false;
   }
@@ -551,7 +593,10 @@ static bool keyboardHookHandler(WPARAM wParam, LPARAM lParam, const bool injecte
   // forwarding.
   if (charAndVirtKey != 0) {
     PostThreadMessage(g_threadID, DESKFLOW_MSG_DEBUG, charAndVirtKey | 0x07000000, lParam);
-    PostThreadMessage(g_threadID, DESKFLOW_MSG_KEY, MSWindowsHook::packRelayKeyWParam(charAndVirtKey, injected), lParam);
+    PostThreadMessage(
+        g_threadID, DESKFLOW_MSG_KEY,
+        MSWindowsHook::packRelayKeyWParam(charAndVirtKey, injected, hookRelayExecutionAtPack(injected)), lParam
+    );
   }
 
   if (g_mode == kHOOK_RELAY_EVENTS) {
@@ -627,6 +672,10 @@ static LRESULT CALLBACK keyboardLLHook(int code, WPARAM wParam, LPARAM lParam)
 
 static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, bool injected = false)
 {
+  if (g_fakeServerInput.load(std::memory_order_relaxed)) {
+    return false;
+  }
+
   switch (wParam) {
   case WM_LBUTTONDOWN:
   case WM_MBUTTONDOWN:
@@ -654,7 +703,7 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, 
   case WM_NCXBUTTONUP:
     // always relay the event.  eat it if relaying.
     PostThreadMessage(
-        g_threadID, DESKFLOW_MSG_MOUSE_BUTTON, wParam, MSWindowsHook::packRelayButtonLParam(data, injected)
+        g_threadID, DESKFLOW_MSG_MOUSE_BUTTON, wParam, MSWindowsHook::packRelayButtonLParam(data, injected, hookRelayExecutionAtPack(injected))
     );
     return (g_mode == kHOOK_RELAY_EVENTS);
 
@@ -662,7 +711,7 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, 
     if (g_mode == kHOOK_RELAY_EVENTS) {
       PostThreadMessage(
           g_threadID, DESKFLOW_MSG_MOUSE_WHEEL, static_cast<WPARAM>(data),
-          MSWindowsHook::packRelayButtonLParam(0, injected)
+          MSWindowsHook::packRelayButtonLParam(0, injected, hookRelayExecutionAtPack(injected))
       );
     }
     return (g_mode == kHOOK_RELAY_EVENTS);
@@ -671,7 +720,7 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, 
     if (g_mode == kHOOK_RELAY_EVENTS) {
       PostThreadMessage(
           g_threadID, DESKFLOW_MSG_MOUSE_WHEEL, 0,
-          MSWindowsHook::packRelayButtonLParam(static_cast<LPARAM>(data), injected)
+          MSWindowsHook::packRelayButtonLParam(static_cast<LPARAM>(data), injected, hookRelayExecutionAtPack(injected))
       );
     }
     return (g_mode == kHOOK_RELAY_EVENTS);
@@ -679,7 +728,7 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, 
   case WM_NCMOUSEMOVE:
   case WM_MOUSEMOVE:
     if (g_mode == kHOOK_RELAY_EVENTS) {
-      PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_MOVE, static_cast<WPARAM>(x), MSWindowsHook::packRelayMouseLParam(y, injected));
+      PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_MOVE, static_cast<WPARAM>(x), MSWindowsHook::packRelayMouseLParam(y, injected, hookRelayExecutionAtPack(injected)));
       return true;
     } else if (g_mode == kHOOK_WATCH_JUMP_ZONE) {
       // low level hooks can report bogus mouse positions that are
@@ -723,7 +772,7 @@ static bool mouseHookHandler(WPARAM wParam, int32_t x, int32_t y, int32_t data, 
         inside = (y >= g_yComputer + g_hComputer - g_zoneSize);
       }
 
-      PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_MOVE, static_cast<WPARAM>(x), MSWindowsHook::packRelayMouseLParam(y, injected));
+      PostThreadMessage(g_threadID, DESKFLOW_MSG_MOUSE_MOVE, static_cast<WPARAM>(x), MSWindowsHook::packRelayMouseLParam(y, injected, hookRelayExecutionAtPack(injected)));
 
       // if inside and not bogus then eat the event
       return inside && !bogus;
@@ -774,7 +823,7 @@ EHookResult MSWindowsHook::install()
   std::memset(g_lastNoAltGr, 0, sizeof(g_lastNoAltGr));
 
   // reset fake input flag
-  g_fakeServerInput = false;
+  g_fakeServerInput.store(false, std::memory_order_relaxed);
 
   // install low-level hooks.  we require that they both get installed.
   g_mouseLL = SetWindowsHookEx(WH_MOUSE_LL, &mouseLLHook, nullptr, 0);

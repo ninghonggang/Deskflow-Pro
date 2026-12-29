@@ -69,14 +69,15 @@ public:
 
   //! Packed into relay thread messages (one bit per message; no side-channel atomic).
   static constexpr WPARAM kDeskflowRelayFromInjectedWParamFlag = 0x02000000u;
+  static constexpr WPARAM kDeskflowRelayExecutionWParamFlag = 0x04000000u;
   //! Win64: injected flag lives in LPARAM bit 32 (see MSWindowsHookRelayPack.h). Do not use bit 29 — it corrupts negative int32 payloads.
 
-  static WPARAM packRelayKeyWParam(WPARAM keyMsg, bool fromInjected);
-  static WPARAM unpackRelayKeyWParam(WPARAM packed, bool &fromInjected);
-  static LPARAM packRelayMouseLParam(int32_t y, bool fromInjected);
-  static void unpackRelayMouseLParam(LPARAM packed, int32_t &y, bool &fromInjected);
-  static LPARAM packRelayButtonLParam(LPARAM data, bool fromInjected);
-  static LPARAM unpackRelayButtonLParam(LPARAM packed, bool &fromInjected);
+  static WPARAM packRelayKeyWParam(WPARAM keyMsg, bool fromInjected, bool relayExecution);
+  static WPARAM unpackRelayKeyWParam(WPARAM packed, bool &fromInjected, bool &relayExecution);
+  static LPARAM packRelayMouseLParam(int32_t y, bool fromInjected, bool relayExecution);
+  static void unpackRelayMouseLParam(LPARAM packed, int32_t &y, bool &fromInjected, bool &relayExecution);
+  static LPARAM packRelayButtonLParam(LPARAM data, bool fromInjected, bool relayExecution);
+  static LPARAM unpackRelayButtonLParam(LPARAM packed, bool &fromInjected, bool &relayExecution);
   //! True while the primary is injecting peer input (relay execution, not outbound echo).
   static bool isFakeServerInput();
 

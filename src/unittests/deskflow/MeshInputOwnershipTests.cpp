@@ -26,6 +26,7 @@ private Q_SLOTS:
   void relay_fourMeshStates();
   void relay_nonMesh_alwaysTrue();
   void winRelayPack_negativeY_and_wheel();
+  void winRelayPack_relayExecutionBit();
 };
 
 void MeshInputOwnershipTests::mesh_primaryInjected_updatesOnly()
@@ -113,25 +114,39 @@ void MeshInputOwnershipTests::relay_nonMesh_alwaysTrue()
   QVERIFY(shouldRelayMouseButtonToActive(false, false, true));
 }
 
-static void assertRoundTrip(const int32_t payload, const bool injected)
+static void assertRoundTrip(const int32_t payload, const bool injected, const bool relayExecution)
 {
   using namespace deskflow::win_hook_relay;
   bool outInjected = false;
+  bool outRelay = false;
   int32_t outPayload = 0;
-  const auto packed = packInt32LParamRelay(payload, injected);
-  unpackInt32LParamRelay(packed, outPayload, outInjected);
+  const auto packed = packInt32LParamRelay(payload, injected, relayExecution);
+  unpackInt32LParamRelay(packed, outPayload, outInjected, outRelay);
   QCOMPARE(outPayload, payload);
   QCOMPARE(outInjected, injected);
+  QCOMPARE(outRelay, relayExecution);
 }
 
 void MeshInputOwnershipTests::winRelayPack_negativeY_and_wheel()
 {
-  assertRoundTrip(-100, false);
-  assertRoundTrip(-100, true);
-  assertRoundTrip(-120, false);
-  assertRoundTrip(-120, true);
-  assertRoundTrip(0, true);
-  assertRoundTrip(48000, false);
+  assertRoundTrip(-100, false, false);
+  assertRoundTrip(-100, true, true);
+  assertRoundTrip(-120, false, false);
+  assertRoundTrip(-120, true, false);
+  assertRoundTrip(0, true, true);
+  assertRoundTrip(48000, false, false);
+}
+
+void MeshInputOwnershipTests::winRelayPack_relayExecutionBit()
+{
+  using namespace deskflow::win_hook_relay;
+  bool injected = false;
+  bool relay = false;
+  int32_t payload = 0;
+  unpackInt32LParamRelay(packInt32LParamRelay(42, true, true), payload, injected, relay);
+  QCOMPARE(payload, 42);
+  QCOMPARE(injected, true);
+  QCOMPARE(relay, true);
 }
 
 QTEST_MAIN(MeshInputOwnershipTests)
