@@ -297,6 +297,19 @@ if awk '/void Server::notifyInputMayPaste/,/^}/' src/lib/server/Server.cpp 2>/de
   echo "[FAIL] Server::notifyInputMayPaste must not call syncClipboards()"
   fail=1
 fi
+if ! awk '/void Server::notifyInputMayPaste/,/^}/' src/lib/server/Server.cpp 2>/dev/null \
+  | grep -q 'clipboardIdleSyncShouldRescheduleAfterPasteNotify'; then
+  echo "[FAIL] Server::notifyInputMayPaste must reschedule idle sync via clipboardIdleSyncShouldRescheduleAfterPasteNotify"
+  fail=1
+fi
+if awk '/bool MSWindowsComputer::getClipboard/,/^}/' "$win_cpp" 2>/dev/null | grep -qE 'MSWindowsClipboard|OpenClipboard'; then
+  echo "[FAIL] MSWindowsComputer::getClipboard must not OpenClipboard on the event thread"
+  fail=1
+fi
+if awk '/bool MSWindowsComputer::fileClipGetPaths/,/^}/' "$win_cpp" 2>/dev/null | grep -qE 'MSWindowsClipboard|OpenClipboard'; then
+  echo "[FAIL] MSWindowsComputer::fileClipGetPaths must not OpenClipboard on the event thread"
+  fail=1
+fi
 if grep -qE '!localPhysical|localPhysical\s*[=!]' src/lib/server/Server.cpp 2>/dev/null; then
   echo "[FAIL] Server.cpp must use InputOrigin, not bare localPhysical"
   fail=1

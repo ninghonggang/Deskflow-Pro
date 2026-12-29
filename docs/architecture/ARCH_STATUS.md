@@ -52,7 +52,7 @@
 | `SettingsLayoutStore` | `common/adapters/` | as-built | `ILayoutStore` 适配器 | — |
 | `MeshLayoutSyncApply` | `mesh/` | as-built | 逻辑冻结 | — |
 | `SwitchCondition` | `mesh/input/` + `deskflow/input/` | as-built | 注册表 + `CornerJumpZoneCondition` 别名 | — |
-| D-01 mesh 输入仲裁 | `Server.cpp` + `InputOwnershipService` | as-built | `InputOrigin`（LocalPhysical / RelayExecution / OutboundEcho）；relay 执行注入不 drop；仅 OutboundEcho 防回流；`notifyInputMayPaste` 不同步全量剪贴板（P1-1） | M0-9 |
+| D-01 mesh 输入仲裁 | `Server.cpp` + `InputOwnershipService` + `MSWindowsHook` | as-built | `InputOrigin`；Win hook 在投递时打包 `relayExecution`（非窗口线程读 `g_fakeServerInput`）；仅 OutboundEcho drop；`meshTryReclaimInjectedInput` 已删除（reclaim 走 `primaryMotion`） | M0-9 |
 | `IPeerHandshake` | `connection/` | as-built | `Barrier19PeerHandshake` + `ClientProxyUnknown` | MB |
 | `ITlsPeerAuthenticator` | `connection/` | as-built | `FingerprintTlsPeerAuthenticator` | MB |
 | `IDiscoveryTransport` | `discovery/` | as-built | UDP 包装 `findServer` / `Responder` | MB |
@@ -99,6 +99,7 @@
 | 2026-12-28 | P0-2 回归修复：Win `SetClipboardData` 须在 `WM_RENDERFORMAT` 内完成；offer 时预取 staging（error 1418） |
 | 2026-12-28 | G5：`tools/ai/g5-clipboard-acceptance.sh`；首轮结论 partial（P0-WIN BLOCK、B-2 lazy/eager 冲突）；C-1 删除未使用的 `syncText/ImageLanesToActive` 宿主 API |
 | 2026-12-29 | Win 剪贴板 worker + `FilePromisePhase` FSM；`InputOrigin`；P1-1 输入热路径不同步剪贴板；`arch-lint` 增窗口线程剪贴板阻塞守门 |
+| 2026-12-29 | 竞态收口：B-1 `notifyInputMayPaste` 重调度 idle sync；file offer generation；Win hook `relayExecution` 打包；`getClipboard`/`fileClipGetPaths` 无同步 OpenClipboard；worker `postAfter` 重试；修饰键仅释 synthetic；`fakeKeyUp` 保留失败语义。macOS：`OSXComputer` 本进程注入 `sourcePid==getpid()` → `LocalPhysical`；外进程 → `OutboundEcho`；无 Win 式 `relayExecution` 通道 |
 
 ---
 
