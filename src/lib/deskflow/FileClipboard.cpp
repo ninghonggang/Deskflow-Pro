@@ -472,6 +472,8 @@ Sender::~Sender()
   }
   if (m_handlersInstalled) {
     m_events->removeHandler(EventTypes::StreamOutputFlushed, m_streamTarget);
+    m_events->removeHandler(EventTypes::StreamOutputError, m_streamTarget);
+    m_events->removeHandler(EventTypes::StreamOutputShutdown, m_streamTarget);
     m_handlersInstalled = false;
   }
 }
@@ -529,6 +531,14 @@ bool Sender::start()
   m_events->addHandler(EventTypes::StreamOutputFlushed, m_streamTarget, [this](const auto &) {
     m_awaitingOutputFlush = false;
     pump();
+  });
+  m_events->addHandler(EventTypes::StreamOutputError, m_streamTarget, [this](const auto &) {
+    LOG_WARN("file clipboard: output error while sending id=%d seq=%u", static_cast<int>(m_id), m_seq);
+    finish(false, CancelReason::SourceFailed, true);
+  });
+  m_events->addHandler(EventTypes::StreamOutputShutdown, m_streamTarget, [this](const auto &) {
+    LOG_WARN("file clipboard: output shutdown while sending id=%d seq=%u", static_cast<int>(m_id), m_seq);
+    finish(false, CancelReason::SourceFailed, true);
   });
   m_handlersInstalled = true;
   m_active = true;
@@ -595,6 +605,8 @@ void Sender::finish(bool ok, CancelReason reason, bool cancel)
   disarmTimeout();
   if (m_handlersInstalled) {
     m_events->removeHandler(EventTypes::StreamOutputFlushed, m_streamTarget);
+    m_events->removeHandler(EventTypes::StreamOutputError, m_streamTarget);
+    m_events->removeHandler(EventTypes::StreamOutputShutdown, m_streamTarget);
     m_handlersInstalled = false;
   }
   if (cancel) {

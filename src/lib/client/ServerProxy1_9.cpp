@@ -472,6 +472,7 @@ void ServerProxy1_9::failReceive(
   }
   deskflow::fileclip::sendCancel(getStream(), id, seq, reason);
   flushPendingPasteFetches(false);
+  client()->clearFilePromise();
   ipcSendToClient(QStringLiteral("clipboardFailed"), QStringLiteral(",receiving,%1").arg(QString::fromLatin1(ipcToken)));
 }
 

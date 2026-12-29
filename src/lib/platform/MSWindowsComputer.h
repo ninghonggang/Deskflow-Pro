@@ -279,6 +279,8 @@ private:
   static constexpr UINT kClipboardReadMessage = WM_APP + 0x0020;
   //! Prefetch completed on the event thread; applied on the window thread (never SetClipboardData here).
   static constexpr UINT kClipboardStagingReadyMessage = WM_APP + 0x0021;
+  //! Start CFET prefetch after returning from WM_RENDERFORMAT (never block inside it).
+  static constexpr UINT kClipboardStartPrefetchMessage = WM_APP + 0x0022;
 
   // true if computer is being used as a primary computer, false otherwise
   bool m_isPrimary;
@@ -353,9 +355,11 @@ private:
   bool m_filePromisePrefetchStarted = false;
   std::vector<std::string> m_filePromiseStagedPaths;
   std::shared_ptr<deskflow::clipboard::IFilePromiseProvider> m_filePromiseProvider;
+  bool m_insideWmRenderFormat = false;
   void startFilePromisePrefetch();
   void onFilePromiseStagingReady(LPARAM payload);
   void commitDelayedHdropFromStagedPaths();
+  void abortFilePromisePaste(const char *reason);
   void onRenderFormat(UINT format);
   void startPasteGestureWatch();
   void stopPasteGestureWatch();

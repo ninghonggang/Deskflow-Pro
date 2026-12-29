@@ -680,6 +680,10 @@ void MSWindowsComputer::clearFilePromise()
 
 void MSWindowsComputer::fileClipClearPromise()
 {
+  if (m_filePromiseActive && m_window != nullptr && OpenClipboard(m_window)) {
+    EmptyClipboard();
+    CloseClipboard();
+  }
   m_filePromiseActive = false;
   m_filePromiseInstallSequence = 0;
   m_filePromiseStagingReady = false;
@@ -726,6 +730,10 @@ void MSWindowsComputer::onFilePromiseStagingReady(LPARAM lParam)
       return;
     }
     LOG_WARN("file promise: prefetch failed or returned no paths");
+    m_filePromisePrefetchStarted = false;
+    if (pasteGesturePending()) {
+      abortFilePromisePaste("prefetch_failed");
+    }
     return;
   }
   m_filePromiseStagedPaths = std::move(payload->paths);
@@ -737,33 +745,58 @@ void MSWindowsComputer::onFilePromiseStagingReady(LPARAM lParam)
   }
 }
 
+void MSWindowsComputer::abortFilePromisePaste(const char *reason)
+{
+  if (!m_filePromiseActive) {
+    return;
+  }
+  LOG_WARN("file promise: aborting delayed paste (%s)", reason != nullptr ? reason : "unknown");
+  fileClipClearPromise();
+}
+
 void MSWindowsComputer::commitDelayedHdropFromStagedPaths()
 {
   using deskflow::platform::win::maySetClipboardDataForDelayedFileRender;
-  if (!maySetClipboardDataForDelayedFileRender(true, false)) {
-    LOG_WARN("file promise: internal error: commitDelayedHdrop outside WM_RENDERFORMAT");
-    return;
-  }
-  std::vector<std::string> paths = m_filePromiseStagedPaths;
-  if (paths.empty()) {
-    LOG_WARN("file promise: no staged files available when the paste asked for them");
-  }
-  HANDLE handle = makeComputerDropFiles(paths);
-  if (handle != nullptr) {
-    const HANDLE result = SetClipboardData(CF_HDROP, handle);
-    if (result == nullptr) {
-      LOG_WARN("file promise: SetClipboardData failed error=%lu", GetLastError());
-      GlobalFree(handle);
+  const bool insideRender = m_insideWmRenderFormat;
+  const bool openedHere = !insideRender && m_window != nullptr && OpenClipboard(m_window);
+  if (!maySetClipboardDataForDelayedFileRender(insideRender, openedHere)) {
+    LOG_WARN("file promise: cannot commit delayed CF_HDROP (inside=%d opened=%d)", insideRender ? 1 : 0, openedHere ? 1 : 0);
+    if (openedHere) {
+      CloseClipboard();
+    }
+  } else {
+    std::vector<std::string> paths = m_filePromiseStagedPaths;
+    if (paths.empty()) {
+      LOG_WARN("file promise: no staged files available when the paste asked for them");
+      abortFilePromisePaste("empty_staging");
     } else {
-      LOG_INFO("file promise: rendered %zu file(s), SetClipboardData=%p", paths.size(), result);
+      HANDLE handle = makeComputerDropFiles(paths);
+      if (handle != nullptr) {
+        const HANDLE result = SetClipboardData(CF_HDROP, handle);
+        if (result == nullptr) {
+          LOG_WARN("file promise: SetClipboardData failed error=%lu", GetLastError());
+          GlobalFree(handle);
+          abortFilePromisePaste("set_clipboard_failed");
+        } else {
+          LOG_INFO("file promise: rendered %zu file(s), SetClipboardData=%p", paths.size(), result);
+          m_filePromiseActive = false;
+          m_filePromiseInstallSequence = 0;
+          m_filePromiseStagingReady = false;
+          m_filePromiseStagedPaths.clear();
+          m_filePromiseProvider = nullptr;
+          stopPasteGestureWatch();
+        }
+      } else {
+        abortFilePromisePaste("dropfiles_failed");
+      }
+    }
+    if (openedHere) {
+      CloseClipboard();
     }
   }
-  m_filePromiseActive = false;
-  m_filePromiseInstallSequence = 0;
-  m_filePromiseStagingReady = false;
-  m_filePromiseStagedPaths.clear();
-  m_filePromiseProvider = nullptr;
-  stopPasteGestureWatch();
+  if (m_filePromiseActive) {
+    m_filePromisePrefetchStarted = false;
+  }
 }
 
 void MSWindowsComputer::startPasteGestureWatch()
@@ -813,8 +846,13 @@ void MSWindowsComputer::onRenderFormat(UINT format)
     return;
   }
   if (shouldDeferDelayedRenderUntilStagingReady(m_filePromiseStagingReady)) {
-    startFilePromisePrefetch();
-    LOG_DEBUG("file promise: WM_RENDERFORMAT before prefetch ready; waiting for next paste request");
+    if (!m_filePromisePrefetchStarted && m_window != nullptr) {
+      if (!PostMessage(m_window, kClipboardStartPrefetchMessage, 0, 0)) {
+        LOG_WARN("file promise: failed to post prefetch start error=%lu", GetLastError());
+        startFilePromisePrefetch();
+      }
+    }
+    LOG_DEBUG("file promise: WM_RENDERFORMAT before prefetch ready; waiting for staging");
     return;
   }
   commitDelayedHdropFromStagedPaths();
@@ -1344,7 +1382,14 @@ bool MSWindowsComputer::onEvent(HWND, UINT msg, WPARAM wParam, LPARAM lParam, LR
   switch (msg) {
 
   case WM_RENDERFORMAT:
+    m_insideWmRenderFormat = true;
     onRenderFormat(static_cast<UINT>(wParam));
+    m_insideWmRenderFormat = false;
+    *result = 0;
+    return true;
+
+  case kClipboardStartPrefetchMessage:
+    startFilePromisePrefetch();
     *result = 0;
     return true;
 
