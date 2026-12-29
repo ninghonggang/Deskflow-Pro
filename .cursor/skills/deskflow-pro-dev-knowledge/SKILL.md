@@ -133,11 +133,78 @@ description: >-
 6. **提交前工作区必须可构建**：禁止留「头文件已声明、cpp 未实现」的半成品（曾因此链接失败）；`git status` 干净、arch-lint + pro-test 全绿。
 7. **测试必须覆盖真实时序**：跨屏 + offer + 粘贴 + 断连；纯谓词/常量真/grep 字符串的「绿」不算验收。
 8. **双机同 SHA 实测**：改完 Mac 构建 + Win 部署同一 SHA，贴日志时间窗（现象 → 期望 → 实际），真机操作确认后才算完成。
-9. **一次只动一个域**：剪贴板/输入/连接/布局互不「顺便改」；跨域改动单独 commit 并说明影响面。
+9. **一次只动一个域**：  剪贴板/输入/连接/布局互不「顺便改」；跨域改动单独 commit 并说明影响面。
+10. **连通任务未闭环不得收尾**：没有双端日志证据时，禁止对用户说「已恢复 / 请试跨屏」；没有后台任务时也不得假装「还在跑」——要么继续 SSH/`logs.sh` 修到验收标准，要么明确写清阻塞点与下一步。
 
 ---
 
-## 7. 任务检查清单
+## 7. 连通 / Mesh（独立域 · 2026-12-29 起强制）
+
+> **产品语义**：G2 对称 mesh = 每台 **listen 24800** + **dial 对端 24800** + **组内双向 TLS 与布局一致**。  
+> **架构意图**（`deskflow-pro-development` §3）：领域包 `connection/`、`mesh/`、`pairing/` 管会话与对称拓扑；**输入/剪贴板/跨屏 C++ 不得顺带改连通配置或部署脚本**。  
+> **实证**：2026-12-22~29 多次「修一个功能 → 双机断连」主要来自 **运维脚本与配置覆盖**，不是单次 `Server.cpp` 边沿逻辑本身。
+
+### 7.1 连通与功能代码的边界
+
+| 属连通域（改前必读本节 + ops skill） | 属功能域（不得顺便动连通） |
+|---|---|
+| `src/lib/deskflow/connection/`、`mesh/`、`pairing/` | `InputOwnershipService`、`Server.cpp` 边沿/切换（在 **已双向连通** 前提下修） |
+| `SymmetricMeshUseCase`、`MeshOutboundProcess`、GUI 连接徽章 | 剪贴板 lazy / `MSWindowsComputer` / Proxy 消息 |
+| `tools/ai/windows/*mesh*`、`*deploy*`、`restore-win-mesh-outbound.ps1` | 单元测试、arch-lint 文案 |
+| TLS 指纹库路径、`Settings::tlsDir()`、mesh-outbound-client.ini | 文档草案 |
+
+**禁止**：在同一轮任务里既改跨屏/剪贴板 `src/`，又跑「全量」`fix-pro-desktop-mode.ps1` / 无 `-LayoutOnly` 的 `fix-mesh-two-computer-layout.ps1`，除非用户明确要求且单独 commit 为 `ops:`。
+
+### 7.2 UI / 日志验收标准（Agent 自取，勿让用户试半成品）
+
+| 状态 | GUI 徽章 | 可否验收 G1 跨屏 |
+|---|---|---|
+| **未就绪** | 黄色「入站监听中 · 出站已连接」 | **否** — 仅 Mac→Win（或仅 Win→Mac）半通 |
+| **就绪** | 绿色「入站已连接 … · 出站已连接 · TLS」且副标题「组内对等 · 已连接」 | Agent 可自行短验跨屏，再汇报 |
+
+Mac 日志**双侧**指纹（时间窗内都要有）：
+
+- Mac **入站**：`client "DESKTOP-0J9OKKC" has connected`
+- Mac **出站**：`mesh outbound peer connected`
+- Win **入站**（Mac 作为 client）：`client "NhgMacBook" has connected`（常伴 `mesh ROAM`）
+
+仅出现 `mesh-outbound … connected to server`（GUI 本地日志）或仅一侧 `has connected` **不算**组网完成。
+
+### 7.3 2026-12-29 连通回归：Agent 是怎么改坏的（反例实录）
+
+根因链：**部署/恢复脚本在「已写对的 mesh outbound」之后再次覆盖配置**，Win 侧长期只剩 `deskflow-core server`、缺少 **Win→Mac mesh-outbound 进程**，界面呈黄条半通。
+
+| # | Agent 行为 | 直接后果 |
+|---|---|---|
+| 1 | `win-deploy` / 恢复连通时**末尾链式**执行旧版 `fix-mesh-two-computer-layout.ps1`（无 `-LayoutOnly`） | 用模板**整文件覆盖** `%USERPROFILE%/mesh-outbound-client.ini`：`remoteHost=192.168.0.53`、缺 `meshOutboundSession` / `lastPeerHost` 等 → Win 拨错地址或 GUI 不起 outbound |
+| 2 | 同一脚本曾把 TLS 写到 **`%USERPROFILE%/tls/tls/`**（多一层 `tls`），而 `-s ~/mesh-outbound-client.ini` 的 `Settings::tlsDir()` 是 **`%USERPROFILE%/tls`** | Win mesh 客户端读错/空信任库 → `failed to connect secure socket` / Mac 侧 `tls accept handshake timed out` |
+| 3 | 把 **`tools/ai/windows/mesh-outbound-client.ini.template` 里写死的 .53** 当作真源拷贝到真机 | 与 DHCP 下 Mac `.123` 不一致（模板仅作示例，不得未经 `MacPeerHost` 覆盖就部署） |
+| 4 | Mac 只替换单个 `deskflow-core`、或多开 GUI，未 `pro-mac-start --restart` | 版本指纹混乱、IPC 与 mesh 子进程不一致 |
+| 5 | 看到 Mac **出站**日志 `connected to server` 或黄条里「出站已连接」就让用户试跨屏 | **入站未 `has connected`** 时 G1 不成立；误导用户 |
+| 6 | 口述「在修」但**未**持续 SSH + `logs.sh` 拉到 `DESKTOP has connected` 就结束回合 | 用户看不到后台任务，却以为已修好 |
+
+**未证实为用户本轮断连主因的**（勿再甩锅）：让用户查防火墙；把跨屏 C++ 两版 commit 说成「改坏 TLS」（半通时 TLS 失败更符合 **Win 未起 outbound / ini·信任库错误**）。
+
+### 7.4 部署脚本安全纪律（改脚本前默认真源）
+
+1. **`fix-pro-desktop-mode.ps1`**：先写 mesh ini + TLS；末尾 **只允许** `fix-mesh-two-computer-layout.ps1 -LayoutOnly`（不得再覆盖 mesh ini）。恢复连通优先 **`restore-win-mesh-outbound.ps1`**（`MacPeerHost` 默认 `.123`）。
+2. **`fix-mesh-two-computer-layout.ps1`**：`-LayoutOnly` 只写 server layout；完整模式必须 `MacPeerHost` 参数化，证书落在 `%USERPROFILE%/tls/deskflow-pro.pem`，**禁止** `tls/tls` 双目录。
+3. **Win mesh 进程**：`deskflow-core server` **+** `deskflow-core client --new-instance -s C:/Users/nhg/mesh-outbound-client.ini`（路径无空格）；仅 server 一只进程 = 黄条风险。
+4. **部署后必跑**（同一回合，写入汇报）：`logs.sh --grep 'has connected|outbound peer|fingerprint|tls accept'` + Win `win-diag-processes.ps1` 看是否两只 core。
+5. **改 `src/` 影响连通** 与 **改跨屏/剪贴板** 必须 **分开 commit**；合并 PR 时连通 commit 要先于功能 commit 并在双机验收后再叠功能。
+
+### 7.5 任务检查清单（连通专用）
+
+| 步骤 | 命令 / 动作 |
+|---|---|
+| 解析 Win SSH | `eval "$(bash tools/ai/resolve-win-host.sh)"` |
+| Mac 干净起 | `bash tools/ai/pro-mac-start.sh --restart` |
+| Win 恢复 mesh | SSH `restore-win-mesh-outbound.ps1`；必要时 `win-mesh-outbound-core.ps1` |
+| 验收 | 上表 UI + 双侧 `has connected`；仍失败则查 mesh ini `remoteHost`、`~/tls/trusted-servers`（Mac fp `057dd339…`），勿动防火墙话术 |
+
+---
+
+## 8. 任务检查清单
 
 | 改动 | 必读 | 必跑 | 必验 |
 |---|---|---|---|
@@ -145,14 +212,16 @@ description: >-
 | 文件传输 / Proxy1_9 | §4、§5 | pro-test | 大文件、取消、断连恢复；两端同 SHA |
 | 输入所有权 / 跨屏 | §5 G1/G2、tech-guard §3 | pro-test（`InputOwnershipServiceTests`） | 双机各方向切屏 + 点击 + 打字；无 drop/reclaim 误判 |
 | IPC / 进程模型 | §1 | pro-test | GUI 重连、core 重启、版本不匹配提示 |
+| **连通 / mesh / 部署脚本** | **§7** | **logs.sh、Win SSH 诊断** | **双侧 has connected + 绿徽章；禁止仅出站 OK 就验收 G1** |
 | 构建 / 单测 | §3 | arch-lint、pro-test | 双平台可构建 |
 
 ---
 
-## 8. 真源索引
+## 9. 真源索引
 - 产品：`docs/design/USER_GOALS.md`、`docs/dev/clipboard_lazy_transfer.md`
 - 架构：`docs/architecture/PRO_TARGET_ARCHITECTURE.md` §3.4.1、`ARCH_STATUS.md`、`ARCH_RECTIFY_2026-12-22.md`
 - 输入：`src/lib/deskflow/input/InputOwnershipService.{h,cpp}`、`src/lib/server/Server.cpp`
 - 剪贴板：`src/lib/deskflow/clipboard/`（编排）、`src/lib/platform/MSWindowsComputer.cpp`（Win 适配）、`src/lib/platform/OSXClipboard.*` / `OSXComputer.mm`（Mac 适配）
 - 协议 / TLS：`src/lib/deskflow/ProtocolUtil.*`、`src/lib/server/ClientProxy1_9.*`、`src/lib/client/ServerProxy1_9.*`、`src/lib/net/SecureSocket.*`、`src/lib/io/IStream.h`、`src/lib/deskflow/FileClipboard.*`
-- 运维：`.cursor/skills/deskflow-cursor-ops/SKILL.md`、`tools/ai/{pro-deploy,win-deploy,logs,pro-test,arch-lint}.sh`
+- 连通：`src/lib/deskflow/{connection,mesh,pairing}/`、`src/lib/gui/usecases/SymmetricMeshUseCase.cpp`、`ConnectionDashboardUseCase.cpp`
+- 运维：`.cursor/skills/deskflow-cursor-ops/SKILL.md`、`tools/ai/{pro-deploy,win-deploy,logs,pro-test,arch-lint}.sh`、`tools/ai/windows/{restore-win-mesh-outbound,fix-pro-desktop-mode,fix-mesh-two-computer-layout,win-mesh-outbound-core,win-diag-processes}.ps1`

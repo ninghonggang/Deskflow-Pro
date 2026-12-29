@@ -1,6 +1,7 @@
 [client]
 autoServerDiscovery=false
-remoteHost=192.168.0.53
+# Example only — deploy scripts must set MacPeerHost (e.g. 192.168.0.123); never copy verbatim to peers.
+remoteHost=REPLACE_WITH_MAC_LAN_IP
 
 [core]
 computerName=DESKTOP-0J9OKKC

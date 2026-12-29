@@ -3,7 +3,9 @@
 param(
   [string]$MacScreenName = 'NhgMacBook',
   [string]$WinScreenName = 'DESKTOP-0J9OKKC',
-  [string]$AuthorityLayoutJsonFile = ''
+  [string]$AuthorityLayoutJsonFile = '',
+  [string]$MacPeerHost = '192.168.0.123',
+  [switch]$LayoutOnly
 )
 $ErrorActionPreference = 'Stop'
 $layout = @"
@@ -30,6 +32,10 @@ foreach ($t in $targets) {
   Set-Content -Path $t -Value $layout -Encoding UTF8
   Write-Output "wrote $t"
 }
+if ($LayoutOnly) {
+  Write-Output "mesh-outbound skipped (LayoutOnly)"
+  return
+}
 # Mesh outbound to Mac ( symmetric dial )
 # No spaces: deskflow-core -s must not use "Deskflow Pro" paths when started from scripts.
 $meshIni = Join-Path $env:USERPROFILE 'mesh-outbound-client.ini'
@@ -47,14 +53,16 @@ if (Test-Path $mainConf) {
 $meshBody = @"
 [client]
 autoServerDiscovery=false
-remoteHost=192.168.0.53
+remoteHost=$MacPeerHost
 
 [core]
 computerName=$env:COMPUTERNAME
 coreMode=1
+meshOutboundSession=true
 
 [pairing]
 groupKey=$groupKey
+symmetricMeshEnabled=true
 
 [security]
 certificate=C:/ProgramData/Deskflow Pro/tls/deskflow-pro.pem
@@ -82,11 +90,17 @@ Set-Content -Path (Join-Path $guiTls 'trusted-servers') -Value $macServerFp -Enc
 if (Test-Path (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients')) {
   Copy-Item (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients') (Join-Path $guiTls 'trusted-clients') -Force
 }
-$meshTls = Join-Path $meshDir 'tls'
-New-Item -ItemType Directory -Force -Path $meshTls | Out-Null
-Set-Content -Path (Join-Path $meshTls 'trusted-servers') -Value $macServerFp -Encoding UTF8
+# tlsDir for USERPROFILE/mesh-outbound-client.ini is USERPROFILE/tls (not USERPROFILE/tls/tls).
+Set-Content -Path (Join-Path $meshDir 'trusted-servers') -Value $macServerFp -Encoding UTF8
 if (Test-Path (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients')) {
-  Copy-Item (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients') (Join-Path $meshTls 'trusted-clients') -Force
+  Copy-Item (Join-Path $env:PROGRAMDATA 'Deskflow Pro\tls\trusted-clients') (Join-Path $meshDir 'trusted-clients') -Force
+}
+$proPem = 'C:\ProgramData\Deskflow Pro\tls\deskflow-pro.pem'
+if (Test-Path $proPem) {
+  Copy-Item $proPem (Join-Path $meshDir 'deskflow-pro.pem') -Force
+  $meshBody = $meshBody -replace '(?m)^certificate=.*', "certificate=$($meshDir -replace '\\','/')/deskflow-pro.pem"
+  Set-Content -Path $meshIni -Value $meshBody -Encoding UTF8
+  Copy-Item -Path $meshIni -Destination (Join-Path $guiMeshDir 'mesh-outbound-client.ini') -Force
 }
 Write-Output "mesh-outbound $meshIni"
 

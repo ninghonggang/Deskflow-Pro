@@ -18,10 +18,14 @@ $meshDir = Join-Path $env:USERPROFILE 'tls'
 New-Item -ItemType Directory -Force -Path $meshDir | Out-Null
 $groupKey = $null
 if ($raw -match 'groupKey=([^\r\n]+)') { $groupKey = $Matches[1].Trim() }
-$peerHost = '192.168.0.53'
+$peerHost = '192.168.0.123'
 if ($raw -match 'lastPeerHost=([^\r\n]+)') {
   $candidate = $Matches[1].Trim()
-  if ($candidate -and $candidate -notmatch '^127\.' -and $candidate -ne 'localhost') { $peerHost = $candidate }
+  # Ignore stale DHCP / old LAN entries (.17/.53); mesh outbound must target current Mac server.
+  if ($candidate -and $candidate -notmatch '^127\.' -and $candidate -ne 'localhost' -and
+      $candidate -notmatch '^192\.168\.0\.(17|53)$') {
+    $peerHost = $candidate
+  }
 }
 $meshBody = @"
 [client]
@@ -31,9 +35,12 @@ remoteHost=$peerHost
 [core]
 computerName=$computerName
 coreMode=1
+meshOutboundSession=true
 
 [pairing]
 groupKey=$groupKey
+symmetricMeshEnabled=true
+lastPeerHost=$peerHost
 
 [security]
 certificate=C:/ProgramData/Deskflow Pro/tls/deskflow-pro.pem
@@ -117,7 +124,8 @@ Get-NetTCPConnection -LocalPort 24800 -State Listen -ErrorAction SilentlyContinu
 }
 $meshLayoutFix = Join-Path $PSScriptRoot 'fix-mesh-two-computer-layout.ps1'
 if (Test-Path $meshLayoutFix) {
-  & $meshLayoutFix | ForEach-Object { Write-Output $_ }
+  # Layout only — do not clobber mesh-outbound-client.ini we just wrote (was resetting remoteHost to .53).
+  & $meshLayoutFix -MacPeerHost $peerHost -LayoutOnly | ForEach-Object { Write-Output $_ }
 }
 $meshCertFix = Join-Path $PSScriptRoot 'fix-mesh-cert-pro.ps1'
 if (Test-Path $meshCertFix) {

@@ -84,7 +84,7 @@ Mac 构建/部署：`.cursor/skills/deskflow-cursor-ops/SKILL.md`（Pro 用 `bui
 
 | 域 | 聚合/核心 | 端口（目标） | 适配器（现状） | 禁止 |
 |----|-----------|--------------|----------------|------|
-| **Connection** | 会话、握手扩展 | `IPeerHandshake`、`IMeshConnectionStrategy` | `SymmetricListenAndDialStrategy`、握手仍在 Proxy [partial]；终局 O-25 单进程双角色 | Proxy 内长期堆 mesh 特例；双 core 靠 IPC 原子仲裁 |
+| **Connection** | 会话、握手扩展 | `IPeerHandshake`、`IMeshConnectionStrategy` | `SymmetricListenAndDialStrategy`、握手仍在 Proxy [partial]；终局 O-25 单进程双角色 | Proxy 内长期堆 mesh 特例；双 core 靠 IPC 原子仲裁；**功能开发不得同轮回改 `tools/ai/windows/*mesh*` 部署链**（见 `deskflow-pro-dev-knowledge` §7） |
 | **Layout** | `ScreenLayout`、revision | `ILayoutStore`、`ILayoutCompiler` | `SettingsLayoutStore`、`LayoutSyncUseCase` [partial] | mesh 领域文件直读 `Settings` |
 | **Input** | `InputOwnershipService`、active primary、越界 | `IInputRouter`、`ISwitchCondition`、`SwitchPolicy` | `MeshRuntime`、`SwitchCondition` [partial] | `Server.cpp` 新增 mesh 长 `if` 链、直读 `Settings::value`、`static const` 注册表 |
 | **Clipboard** | `ClipboardOwnership`、`fileclip` 协议状态 | `IClipboardFilePort` + `IFilePromiseProvider`、`ClipboardOrchestrator` | Mac/Win module + `CapabilityRegistry` [partial] | 同步等待/泵事件循环、时间窗守卫、静默默认 |
