@@ -17,7 +17,6 @@
 #include <memory>
 #include <string>
 #include <atomic>
-#include <thread>
 
 #include "platform/MSWindowsClipboardWorker.h"
 

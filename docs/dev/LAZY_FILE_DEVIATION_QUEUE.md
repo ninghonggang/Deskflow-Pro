@@ -4,9 +4,9 @@
 
 | 序 | 状态 | 项 | 说明 |
 |---|------|-----|------|
-| 1 | **done** | Win COFR 安装即 CFET | `fileClipSetPromise` 不得 `startFilePromisePrefetch`；仅在 `WM_RENDERFORMAT` + 粘贴手势时预取（2026-12-28）。 |
-| 2 | verify | P0-WIN 真机 | 代码：staging 完成后若粘贴手势仍在则重入 `onRenderFormat`；日志关键字 `rendered … SetClipboardData=`。 |
-| 3 | **done** | B-1 50ms 粘贴 | `notifyInputMayPaste` 取消 idle 后对 active 立即 `syncClipboards()`（2026-12-28）。 |
+| 1 | **done** | Win COFR 安装不 prefetch | `fileClipSetPromise` 不 `startFilePromisePrefetch`；`WM_RENDERFORMAT` 触发 prefetch + OS 延迟渲染契约（2026-12-29 去掉粘贴手势门禁）。 |
+| 2 | verify | P0-WIN 真机 | staging 完成后窗口线程重入 `onRenderFormat`；日志 `file promise: rendered … SetClipboardData=`；跨屏移鼠标 30s 无钩子卡死。 |
+| 3 | **done** | B-1 输入 vs idle 同步 | `notifyInputMayPaste` 仅 `finishClipboardTransfers()`；全量 lane 同步留在 `syncClipboardsWhenMouseIdle` / 手动 sync（2026-12-29 P1-1，取代 2026-12-28 热路径 flush）。 |
 | 4 | **done** | TLS 大文件流 | `fileclip::Sender` 每块等待 `StreamOutputFlushed` 再泵下一块，避免 SSL 输出积压（2026-12-28）。 |
 | 5 | verify | 三路隔离回归 | 实现已拆 `syncText/Image/FileOffer` lane（`ServerClipboardLaneSync.cpp`）；单测 `ClipboardThreeWayIsolationTests`；G5 故障注入留真机专项。 |
 | 6 | **done** | mesh-outbound file relay | `ipcMeshOutboundFilePasteFetch` 仅 `enqueuePrimaryFileFetch`→mesh relay 线程；COFR 只 `ipcNotifyMeshRelayFileOffer`（已核对）。 |

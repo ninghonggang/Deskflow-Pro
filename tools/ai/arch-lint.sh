@@ -272,6 +272,45 @@ if ! printf '%s\n' 'void MSWindowsComputer::onFilePromiseStagingReady(LPARAM l) 
   fail=1
 fi
 
+# P2: Win hook/window thread must not block on clipboard OS calls or reader join
+win_cpp='src/lib/platform/MSWindowsComputer.cpp'
+for fn in onClipboardRead setClipboard startClipboardRead fileClipSetPromise fileClipClearPromise; do
+  if awk "/^(bool |void )?MSWindowsComputer::${fn}/,/^}/" "$win_cpp" 2>/dev/null | grep -qE '\.join\(\)|sleep_for'; then
+    echo "[FAIL] MSWindowsComputer::${fn} must not join() or sleep_for on the window thread"
+    fail=1
+  fi
+done
+if awk '/bool MSWindowsComputer::setClipboard/,/^}/' "$win_cpp" 2>/dev/null | grep -qE 'OpenClipboard|EmptyClipboard'; then
+  echo "[FAIL] MSWindowsComputer::setClipboard must not call OpenClipboard/EmptyClipboard on window thread"
+  fail=1
+fi
+if awk '/void MSWindowsComputer::startClipboardRead/,/^}/' "$win_cpp" 2>/dev/null | grep -qE 'std::thread'; then
+  echo "[FAIL] MSWindowsComputer::startClipboardRead must use clipboard worker, not std::thread"
+  fail=1
+fi
+if grep -nE 'GetAsyncKeyState\s*\(' "$win_cpp" 2>/dev/null | grep -qvE '//|/\*'; then
+  echo "[FAIL] MSWindowsComputer must not poll paste via GetAsyncKeyState"
+  fail=1
+fi
+
+if awk '/void Server::notifyInputMayPaste/,/^}/' src/lib/server/Server.cpp 2>/dev/null | grep -q 'syncClipboards'; then
+  echo "[FAIL] Server::notifyInputMayPaste must not call syncClipboards"
+  fail=1
+fi
+if grep -qE '!localPhysical|localPhysical\s*[=!]' src/lib/server/Server.cpp 2>/dev/null; then
+  echo "[FAIL] Server.cpp must use InputOrigin, not bare localPhysical"
+  fail=1
+fi
+
+if ! printf '%s\n' 'void MSWindowsComputer::onClipboardRead() { m_clipboardReader.join(); }' | grep -qE '\.join\(\)'; then
+  echo "[FAIL] arch-lint self-test: onClipboardRead join rule did not match synthetic violation"
+  fail=1
+fi
+if ! printf '%s\n' 'void Server::notifyInputMayPaste() { syncClipboards(); }' | grep -q 'syncClipboards'; then
+  echo "[FAIL] arch-lint self-test: notifyInputMayPaste sync rule did not match synthetic violation"
+  fail=1
+fi
+
 staging_viol_fixture="$ROOT/tools/ai/arch-lint-fixtures/mswindows-staging-setclipboard-violation.cpp"
 if [ -f "$staging_viol_fixture" ]; then
   if ! awk '/void MSWindowsComputer::onFilePromiseStagingReady/,/^}/' "$staging_viol_fixture" 2>/dev/null \
