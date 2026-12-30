@@ -17,6 +17,7 @@ public:
 
   [[nodiscard]] virtual MeshRuntimePlan runtimePlan() = 0;
   [[nodiscard]] virtual StaticNodeRegistry loadRegistry() = 0;
+  [[nodiscard]] virtual bool isMeshGroupConfigured() = 0;
   [[nodiscard]] virtual bool symmetricMeshEnabled() const = 0;
 };
 

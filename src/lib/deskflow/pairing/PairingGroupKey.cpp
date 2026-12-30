@@ -6,7 +6,7 @@
 #include "deskflow/pairing/PairingGroupKey.h"
 
 #include "common/Settings.h"
-#include "deskflow/MeshRuntimeAccess.h"
+#include "deskflow/mesh/IMeshRuntimeQuery.h"
 
 namespace deskflow::pairing {
 
@@ -22,7 +22,7 @@ bool hasConfiguredGroupKey()
 
 bool meshGroupKeyTrustsPeerCertificate()
 {
-  return hasConfiguredGroupKey() && deskflow::mesh::MeshRuntimeAccess::isMeshGroupConfigured();
+  return hasConfiguredGroupKey() && deskflow::mesh::meshRuntimeQuery().isMeshGroupConfigured();
 }
 
 } // namespace deskflow::pairing

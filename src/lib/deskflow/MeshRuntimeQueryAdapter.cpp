@@ -25,6 +25,11 @@ public:
     return MeshRuntimeAccess::loadRegistry();
   }
 
+  [[nodiscard]] bool isMeshGroupConfigured() override
+  {
+    return MeshRuntimeAccess::isMeshGroupConfigured();
+  }
+
   [[nodiscard]] bool symmetricMeshEnabled() const override
   {
     const auto meshFlag = Settings::value(Settings::Pairing::SymmetricMeshEnabled);

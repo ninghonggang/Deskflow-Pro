@@ -12,7 +12,7 @@
 #include "deskflow/mesh/MeshAuthorityLayoutBuilder.h"
 #include "common/adapters/SettingsLayoutStore.h"
 #include "deskflow/MeshAuthorityLayoutBuildService.h"
-#include "deskflow/MeshRuntimeAccess.h"
+#include "deskflow/mesh/IMeshRuntimeQuery.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
 #include "deskflow/mesh/MeshLayoutMeshRow.h"
 
@@ -305,7 +305,7 @@ bool LayoutSyncUseCase::reloadAuthorityLayoutFromSettings(ServerConfig &config)
 
 QString LayoutSyncUseCase::meshLayoutSyncStatusText()
 {
-  if (!deskflow::mesh::MeshRuntimeAccess::isMeshGroupConfigured()) {
+  if (!deskflow::mesh::meshRuntimeQuery().isMeshGroupConfigured()) {
     return {};
   }
   deskflow::common::adapters::SettingsLayoutStore store;
@@ -330,7 +330,7 @@ QString LayoutSyncUseCase::meshLayoutSyncStatusText()
 
 bool LayoutSyncUseCase::persistAuthorityLayoutFromServerConfig(const ServerConfig &config)
 {
-  if (!deskflow::mesh::MeshRuntimeAccess::isMeshGroupConfigured()) {
+  if (!deskflow::mesh::meshRuntimeQuery().isMeshGroupConfigured()) {
     return false;
   }
   ServerConfig &mutableConfig = const_cast<ServerConfig &>(config);
@@ -379,7 +379,7 @@ QStringList LayoutSyncUseCase::authorityMeshComputerNames()
 
 bool LayoutSyncUseCase::isLocalLayoutAuthority(const QString &authorityStableId)
 {
-  const auto plan = deskflow::mesh::MeshRuntimeAccess::currentPlan();
+  const auto plan = deskflow::mesh::meshRuntimeQuery().runtimePlan();
   const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
   const QString localStableId = deskflow::mesh::localMeshHostStableId();
   if (!deskflow::mesh::isLocalLayoutAuthority(plan, localName, localStableId)) {

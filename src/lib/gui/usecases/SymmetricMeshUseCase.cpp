@@ -75,7 +75,7 @@ QString peerScreenFromSettings()
 
 bool SymmetricMeshUseCase::isEnabled()
 {
-  return deskflow::mesh::MeshRuntimeAccess::isMeshGroupConfigured();
+  return deskflow::mesh::meshRuntimeQuery().isMeshGroupConfigured();
 }
 
 deskflow::mesh::MeshRuntimePlan SymmetricMeshUseCase::currentPlan()

@@ -25,7 +25,7 @@
 #include "common/Settings.h"
 #include "common/adapters/SettingsLayoutStore.h"
 #include "deskflow/MeshAuthorityLayoutBuildService.h"
-#include "deskflow/MeshRuntimeAccess.h"
+#include "deskflow/mesh/IMeshRuntimeQuery.h"
 #include "deskflow/mesh/MeshInfrastructureServices.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
 #include "deskflow/mesh/ScreenCatalogCodec.h"
@@ -179,7 +179,7 @@ bool ClientProxy1_0::parseHandshakeMessage(const uint8_t *code)
       if (auto *peerCatalog = deskflow::mesh::peerMonitorCatalogStore()) {
         peerCatalog->saveCatalogForPeer(peerName, catalog);
       }
-      const auto plan = deskflow::mesh::MeshRuntimeAccess::currentPlan();
+      const auto plan = deskflow::mesh::meshRuntimeQuery().runtimePlan();
       const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
       const QString localStableId = deskflow::mesh::localMeshHostStableId();
       if (deskflow::mesh::isLocalLayoutAuthority(plan, localName, localStableId)) {
