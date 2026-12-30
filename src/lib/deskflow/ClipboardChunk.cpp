@@ -137,6 +137,15 @@ TransferState ClipboardChunk::assemble(
       return Oversize;
     }
 
+    // Bursty re-sends (common on Windows) may repeat data chunks after the payload is full.
+    if (dataCached.size() >= state.expectedSize) {
+      LOG_DEBUG(
+          "clipboard: ignoring extra data chunk (%zu bytes declared, cache already %zu)", data.size(),
+          dataCached.size()
+      );
+      return InProgress;
+    }
+
     if (wouldExceed(dataCached.size(), data.size(), state.expectedSize)) {
       LOG_ERR(
           "clipboard size exceeds declared, size: %zu, declared: %zu", dataCached.size() + data.size(),

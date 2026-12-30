@@ -94,6 +94,7 @@ bool ClientProxy1_6::recvClipboard()
     m_clipboard[id].m_sequenceNumber = seq;
     m_clipboardDataCached.clear();
     m_clipboardDataCached.shrink_to_fit();
+    m_clipboardChunkState = {};
     m_clipboardReceiveIsFile = -1;
     ipcSendToClient(QStringLiteral("clipboardReceived"), QString::fromStdString(getName()));
 
@@ -103,6 +104,8 @@ bool ClientProxy1_6::recvClipboard()
     info->m_sequenceNumber = seq;
     m_events->addEvent(Event(EventTypes::ClipboardChanged, getEventTarget(), info));
   } else if (r == TransferState::Error) {
+    m_clipboardChunkState = {};
+    m_clipboardDataCached.clear();
     m_clipboardReceiveIsFile = -1;
     return false;
   }

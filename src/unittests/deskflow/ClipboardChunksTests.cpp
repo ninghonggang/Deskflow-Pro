@@ -269,6 +269,26 @@ void ClipboardChunksTests::assembleRejectsDataBeyondExpectedSize()
   QVERIFY(!state.active);
 }
 
+void ClipboardChunksTests::assembleIgnoresDuplicateChunksAfterPayloadFull()
+{
+  MemoryStream stream;
+  stream.push(encodeClipboardMsg(0, 9, ChunkType::DataStart, "2"));
+  stream.push(encodeClipboardMsg(0, 9, ChunkType::DataChunk, "AB"));
+  stream.push(encodeClipboardMsg(0, 9, ChunkType::DataChunk, "AB"));
+  stream.push(encodeClipboardMsg(0, 9, ChunkType::DataEnd, ""));
+
+  std::string cached;
+  ClipboardID id = kClipboardEnd;
+  uint32_t seq = 0;
+  ClipboardChunkAssemblyState state;
+
+  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 1024), TransferState::Started);
+  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 1024), TransferState::InProgress);
+  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 1024), TransferState::InProgress);
+  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 1024), TransferState::Finished);
+  QCOMPARE(cached, std::string("AB"));
+}
+
 void ClipboardChunksTests::assembleRefusesExpectedSizeBeyondLimit()
 {
   MemoryStream stream;

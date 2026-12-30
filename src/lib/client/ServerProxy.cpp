@@ -652,6 +652,7 @@ void ServerProxy::setClipboard()
     m_client->setClipboard(id, &clipboard);
     m_clipboardDataCached.clear();
     m_clipboardDataCached.shrink_to_fit();
+    m_clipboardChunkState = {};
     m_clipboardReceiveIsFile = -1;
 
     LOG_INFO("clipboard was updated");
