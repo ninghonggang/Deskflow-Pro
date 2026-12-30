@@ -60,6 +60,11 @@
 | `IMeshGroupConfigSource` | `mesh/` | as-built | `SettingsMeshGroupConfigSource`；`MeshRuntimeAccess` 只经端口 | MB |
 | `IMeshRuntimeQuery` | `mesh/` | as-built | `meshRuntimeQuery()`；GUI UseCase 读 plan/registry | MB |
 | `IMeshOutboundLauncher` | `gui/ports/` | as-built | `MeshOutboundProcessPort`；`SymmetricMeshUseCase` 不绑具体进程类 | MB |
+| `IMeshOutboundSettingsWriter` | `gui/ports/` | as-built | 出站 ini/TLS；`SymmetricMeshUseCase` 委托 | MB |
+| `IPeerReachabilityPort` | `gui/ports/` | as-built | mesh 出站探测 | MB |
+| `IDiscoveryPolicy` | `discovery/` | as-built | `TlsFingerprintDiscoveryPolicy` | MB |
+| `IGroupMembershipValidator` | `pairing/` | as-built | UDP discovery proof | MB |
+| `MeshInboundPeerConnectService` | `mesh/` | as-built | 入站 ROAM + pairing 持久化 | MB |
 | `ILayoutCompiler` | `layout/` + `gui/layout/` | as-built | 端口在 deskflow；实现在 gui | MB |
 | `IHostStateProvider` | mesh | as-built | `MeshHostStateRegistry` + `kMsgDHostState` | M4 |
 | `IPanicKeyHandler` | mesh | as-built | `ConfigurablePanicKeyHandler` | M4 |
