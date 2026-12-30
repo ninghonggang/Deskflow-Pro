@@ -136,6 +136,11 @@ QString MeshOutboundSettingsWriterPort::writeClientSettings(const QString &peerH
   return path;
 }
 
+void MeshOutboundSettingsWriterPort::syncTlsMaterialToOutboundSession() const
+{
+  (void)syncMeshOutboundTlsFiles(settingsFilePath(), resolveOutboundCertificatePath());
+}
+
 IMeshOutboundSettingsWriter &meshOutboundSettingsWriter()
 {
   static MeshOutboundSettingsWriterPort kWriter;

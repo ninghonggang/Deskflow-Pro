@@ -278,7 +278,7 @@ bool SymmetricMeshUseCase::tryAutoTrustMeshPeerFingerprint(const Fingerprint &pe
   }
 
   if (trustedDbPath == Settings::tlsTrustedClientsDb()) {
-    syncMeshOutboundTlsFiles(meshOutboundSettingsPath(), resolveOutboundCertificatePath());
+    deskflow::gui::ports::meshOutboundSettingsWriter().syncTlsMaterialToOutboundSession();
   }
   qInfo("mesh TLS: auto-trusted peer fingerprint (group key)");
   return true;
