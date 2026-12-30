@@ -11,6 +11,7 @@
 #include "deskflow/clipboard/ClipboardMarshalling.h"
 #include "deskflow/clipboard/ClipboardOrchestratorFileCommon.h"
 #include "deskflow/clipboard/ClipboardOwnership.h"
+#include "deskflow/clipboard/IFileClipSessionFactory.h"
 
 #include <chrono>
 #include <memory>
@@ -127,7 +128,7 @@ void ClipboardOrchestrator::handleFileFetchRequest(const Event &event)
     m_host.notifyClipboardFailed(QString::fromStdString(slot.clipboardOwner), "receiving", "superseded");
     m_host.failPrimaryReceive();
   }
-  auto receiver = std::make_unique<deskflow::fileclip::Receiver>();
+  auto receiver = fileClipSessionFactory().createReceiver();
   if (!receiver->start(req->id, req->seq, slot.fileOfferManifest)) {
     LOG_WARN("file clip: cannot stage incoming files id=%d seq=%u", static_cast<int>(req->id), req->seq);
     m_host.notifyClipboardFailed(QString::fromStdString(slot.clipboardOwner), "receiving", "failed");
@@ -175,7 +176,7 @@ void ClipboardOrchestrator::onFileClipboardFetch(BaseClientProxy *client, Clipbo
   }
 
   m_host.stopFileSender(client);
-  auto sender = std::make_unique<deskflow::fileclip::Sender>(
+  auto sender = fileClipSessionFactory().createSender(
       m_host.eventQueue(), m_host.peerStream(client), id, seq, slot.fileOfferPaths
   );
   auto *raw = sender.get();
