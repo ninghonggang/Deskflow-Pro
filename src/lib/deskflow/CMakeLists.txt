@@ -287,6 +287,12 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/MeshHostStateRegistry.h
   mesh/HostStateBroadcast.cpp
   mesh/HostStateBroadcast.h
+  mesh/IMeshHostStateWirePort.h
+  mesh/MeshHostStateWirePort.cpp
+  mesh/IMeshInputSwitchRelayPort.h
+  mesh/MeshInputSwitchRelayPort.cpp
+  mesh/IMeshInboundClientWirePort.h
+  mesh/IMeshLayoutRevisionWirePort.h
   mesh/PanicKeyHandler.cpp
   mesh/PanicKeyHandler.h
   mesh/NullHostStateProvider.cpp

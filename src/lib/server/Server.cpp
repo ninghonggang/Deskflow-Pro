@@ -39,6 +39,9 @@
 #include "deskflow/mesh/MeshInboundPeerConnectService.h"
 #include "deskflow/pairing/PeerEndpointService.h"
 #include "deskflow/mesh/PanicKeyHandler.h"
+#include "deskflow/mesh/IMeshHostStateWirePort.h"
+#include "deskflow/mesh/IMeshInputSwitchRelayPort.h"
+#include "deskflow/mesh/IMeshLayoutRevisionWirePort.h"
 #include "deskflow/mesh/HostStateBroadcast.h"
 #include "deskflow/mesh/MeshHostStateRegistry.h"
 #include "deskflow/mesh/NullHostStateProvider.h"
@@ -58,6 +61,7 @@
 #include "server/ServerClipboardHost.h"
 
 #include <algorithm>
+#include <vector>
 #ifdef _WIN32
 #include <array>
 #endif
@@ -73,14 +77,6 @@ using namespace deskflow::server;
 namespace {
 
 //! Reports a file transfer failure to the GUI (clipboardFailed = peer,direction,reason).
-void notifyClipboardFailed(const QString &peer, const char *direction, const char *reason)
-{
-  ipcSendToClient(
-      QStringLiteral("clipboardFailed"),
-      QStringLiteral("%1,%2,%3")
-          .arg(peer, QString::fromLatin1(direction), QString::fromLatin1(reason))
-  );
-}
 
 } // namespace
 
@@ -383,7 +379,9 @@ void Server::adoptClient(BaseClientProxy *client)
 
   // Finish handshake (DSOP) before mesh DLRV so legacy clients do not abort in parseHandshakeMessage.
   sendOptions(client);
-  deskflow::mesh::publishLayoutRevisionToPeer(client, QString::fromStdString(getName(client)));
+  deskflow::mesh::meshLayoutRevisionWirePort().publishRevisionToPeer(
+      client, QString::fromStdString(getName(client))
+  );
 
   // activate computer saver on new client if active on the primary computer
   if (m_activeSaver != nullptr) {
@@ -1462,7 +1460,7 @@ void Server::handleSwitchToComputerEvent(const Event &event)
   ClientList::const_iterator index = m_clients.find(info->m_computer);
   if (index == m_clients.end()) {
     LOG_VERBOSE("computer \"%s\" not connected locally; relaying mesh INSW", info->m_computer.c_str());
-    deskflow::ipc::guiCoreIpcPort().sendMeshRelayInputSwitchHint(QString::fromStdString(info->m_computer));
+    deskflow::mesh::meshInputSwitchRelayPort().relaySwitchToRemotePeer(QString::fromStdString(info->m_computer));
   } else {
     jumpToComputer(index->second);
   }
@@ -1655,14 +1653,14 @@ qint64 Server::msUntilMouseIdle() const
 
 void Server::broadcastMeshHostState()
 {
-  const auto flags = deskflow::mesh::HostStateBroadcast::currentLocalFlags();
+  std::vector<deskflow::IStream *> streams;
+  streams.reserve(m_clients.size());
   for (ClientList::const_iterator index = m_clients.begin(); index != m_clients.end(); ++index) {
-    deskflow::IStream *stream = index->second->getStream();
-    if (stream == nullptr) {
-      continue;
+    if (deskflow::IStream *stream = index->second->getStream(); stream != nullptr) {
+      streams.push_back(stream);
     }
-    deskflow::mesh::HostStateBroadcast::writeState(stream, flags);
   }
+  deskflow::mesh::meshHostStateWirePort().broadcastHostState(streams);
 }
 
 void Server::onScreensaver(bool activated)

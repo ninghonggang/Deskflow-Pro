@@ -49,8 +49,10 @@ add_library(server STATIC
   ServerClipboardHostTransfer.cpp
   ServerClipboardHostTransport.cpp
   ServerClipboardHost.h
+  MeshInboundClientWirePort.cpp
   MeshLayoutRevisionPublisher.cpp
   MeshLayoutRevisionPublisher.h
+  MeshLayoutRevisionWirePort.cpp
   DefaultPlatformStartupPolicy.cpp
   DefaultPlatformStartupPolicy.h
   LibPortalPlatformStartupPolicy.cpp
