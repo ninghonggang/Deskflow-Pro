@@ -10,6 +10,8 @@
 #include <QSet>
 #include <QString>
 
+#include <memory>
+
 namespace deskflow::discovery {
 
 struct DiscoveryLocateOptions
@@ -59,5 +61,8 @@ private:
 };
 
 [[nodiscard]] const IDiscoveryClientTransport &defaultDiscoveryClientTransport();
+
+/** Server core: UDP 24801 responder for mesh/TLS discovery. */
+[[nodiscard]] std::unique_ptr<IDiscoveryServerResponder> createUdpDiscoveryServerResponder(quint16 servicePort);
 
 } // namespace deskflow::discovery

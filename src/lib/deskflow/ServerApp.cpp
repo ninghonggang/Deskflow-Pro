@@ -21,6 +21,8 @@
 #include "deskflow/input/ServerBootstrapOptions.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "deskflow/mesh/MeshInfrastructureBootstrap.h"
+#include "deskflow/discovery/IDiscoveryPolicy.h"
+#include "deskflow/discovery/IDiscoveryTransport.h"
 #include "deskflow/mesh/MeshRuntime.h"
 #include "net/SocketException.h"
 #include "net/SocketMultiplexer.h"
@@ -386,9 +388,10 @@ bool ServerApp::startServer()
     LOG_DEBUG("started server, waiting for clients");
     ipcSendConnectionState(deskflow::core::ConnectionState::Listening);
     m_serverState = Started;
-    if (Settings::value(Settings::Security::TlsEnabled).toBool() &&
-        Settings::value(Settings::Security::CheckPeers).toBool()) {
-      m_discovery = std::make_unique<deskflow::discovery::Responder>(m_config->getDeskflowAddress().getPort());
+    if (deskflow::discovery::defaultDiscoveryPolicy().meshPeerDiscoveryEnabled()) {
+      m_discovery = deskflow::discovery::createUdpDiscoveryServerResponder(
+          m_config->getDeskflowAddress().getPort()
+      );
       updateDiscoveryClients();
       if (!m_discovery->startListening()) {
         LOG_WARN("automatic server discovery could not listen on UDP port %u", deskflow::discovery::kDiscoveryPort);

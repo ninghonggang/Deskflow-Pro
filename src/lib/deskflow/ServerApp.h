@@ -11,7 +11,7 @@
 #include "arch/Arch.h"
 #include "arch/IArchMultithread.h"
 #include "deskflow/App.h"
-#include "deskflow/ServerDiscovery.h"
+#include "deskflow/discovery/IDiscoveryTransport.h"
 #include "net/NetworkAddress.h"
 #include "server/Config.h"
 
@@ -118,5 +118,5 @@ private:
   NetworkAddress *m_deskflowAddress = nullptr;
   std::string m_name;
   std::shared_ptr<deskflow::server::Config> m_config;
-  std::unique_ptr<deskflow::discovery::Responder> m_discovery;
+  std::unique_ptr<deskflow::discovery::IDiscoveryServerResponder> m_discovery;
 };

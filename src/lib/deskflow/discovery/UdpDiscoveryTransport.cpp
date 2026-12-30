@@ -5,7 +5,14 @@
 
 #include "deskflow/discovery/IDiscoveryTransport.h"
 
+#include <memory>
+
 namespace deskflow::discovery {
+
+std::unique_ptr<IDiscoveryServerResponder> createUdpDiscoveryServerResponder(const quint16 servicePort)
+{
+  return std::make_unique<UdpDiscoveryServerResponder>(servicePort);
+}
 
 const IDiscoveryClientTransport &defaultDiscoveryClientTransport()
 {
