@@ -14,7 +14,7 @@
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ipc/CoreIpc.h"
-#include "deskflow/clipboard/FilePromiseSyncFetchAdapter.h"
+#include "deskflow/clipboard/IClipboardAsyncFileFetchPort.h"
 #include "deskflow/ipc/MeshOutboundFileRelay.h"
 #include "io/IStream.h"
 
@@ -161,7 +161,7 @@ bool ServerProxy1_9::recvFileOfferFromServer()
   }
 
   const auto broker = m_pasteBroker;
-  const auto provider = deskflow::clipboard::filePromiseProviderOnEventThread(
+  const auto provider = deskflow::clipboard::clipboardAsyncFileFetchPort().wrapForEventThread(
       events(), client()->getEventTarget(),
       [broker](int itemIndex, deskflow::clipboard::IFilePromiseProvider::FetchDone done) {
         broker->begin(itemIndex, std::move(done));

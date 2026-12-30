@@ -156,6 +156,7 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   ipc/MeshOutboundClipboardRelay.h
   ipc/MeshOutboundIpcServer.cpp
   ipc/MeshOutboundIpcServer.h
+  connection/IConnectionSessionFactory.h
   connection/IPeerHandshake.h
   connection/PeerHandshakeTypes.h
   connection/Barrier19PeerHandshake.cpp
@@ -195,8 +196,14 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/ClipboardEagerLanes.cpp
   clipboard/ClipboardEagerLanes.h
   clipboard/ClipboardThreeWayContract.h
+  clipboard/ClipboardAsyncFileFetchPort.cpp
+  clipboard/FileClipSessionFactory.cpp
+  clipboard/FileTransferUI.cpp
   clipboard/FilePromiseSyncFetchAdapter.cpp
   clipboard/FilePromiseSyncFetchAdapter.h
+  clipboard/IClipboardAsyncFileFetchPort.h
+  clipboard/IFileClipSessionFactory.h
+  clipboard/IFileTransferUI.h
   clipboard/IFilePromiseProvider.h
   clipboard/IClipboardImageSync.h
   pairing/DiscoveryGroupKeyValidator.cpp
