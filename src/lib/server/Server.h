@@ -393,6 +393,8 @@ private:
   void syncImageClipboardLanes();
   void syncFileOfferClipboardLanes();
   void syncPrimaryClipboardOsMirror();
+  /** Lane seq cursors are per active screen; reset when m_active changes. */
+  void resetClipboardLaneSyncIfActiveChanged();
   qint64 msUntilMouseIdle() const;
   void onScreensaver(bool activated);
   void broadcastMeshHostState();
@@ -570,5 +572,6 @@ private:
   std::array<uint32_t, kClipboardEnd> m_syncedTextSeq{};
   std::array<uint32_t, kClipboardEnd> m_syncedImageSeq{};
   std::array<uint32_t, kClipboardEnd> m_syncedFileSeq{};
+  std::string m_clipboardLaneSyncActiveName;
 
 };

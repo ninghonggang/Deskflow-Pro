@@ -5,10 +5,26 @@
 
 #include "server/Server.h"
 
+#include "base/Log.h"
 #include "server/PrimaryClient.h"
 
 #include "deskflow/clipboard/BarrierClipboardImageSync.h"
 #include "deskflow/clipboard/BarrierClipboardTextSync.h"
+
+void Server::resetClipboardLaneSyncIfActiveChanged()
+{
+  const std::string activeName = m_active != nullptr ? getName(m_active) : std::string();
+  if (activeName == m_clipboardLaneSyncActiveName) {
+    return;
+  }
+  m_clipboardLaneSyncActiveName = activeName;
+  m_syncedTextSeq.fill(0);
+  m_syncedImageSeq.fill(0);
+  m_syncedFileSeq.fill(0);
+  LOG_DEBUG(
+      "clipboard lane sync: active screen is \"%s\", re-push lanes on next sync", activeName.c_str()
+  );
+}
 
 void Server::syncPrimaryClipboardOsMirror()
 {
@@ -83,6 +99,8 @@ void Server::syncFileOfferLanesToActive()
 
 void Server::syncClipboards()
 {
+  resetClipboardLaneSyncIfActiveChanged();
+
   if (m_primaryClipboardStale) {
     m_primaryClipboardStale = false;
     for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
