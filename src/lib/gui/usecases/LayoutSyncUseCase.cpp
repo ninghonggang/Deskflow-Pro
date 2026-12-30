@@ -12,6 +12,7 @@
 #include "deskflow/mesh/MeshAuthorityLayoutBuilder.h"
 #include "common/adapters/SettingsLayoutStore.h"
 #include "deskflow/MeshAuthorityLayoutBuildService.h"
+#include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/mesh/IMeshRuntimeQuery.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"
 #include "deskflow/mesh/MeshLayoutMeshRow.h"
