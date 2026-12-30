@@ -45,7 +45,8 @@ bool ClipboardOrchestrator::peerSupportsLazyFile(bool legacyFileClipboardSupport
 
 void ClipboardOrchestrator::syncLazyFileClipboard(const std::vector<std::string> &secondaryPeerNames)
 {
-  const bool lazy = TransferPolicy::effectiveLazyFileClipboard(m_registry, secondaryPeerNames);
+  const auto decision = TransferPolicy::decide(m_registry, secondaryPeerNames, true);
+  const bool lazy = decision.lazyFile;
   if (lazy != m_lazyFileClipboardEffective) {
     LOG_DEBUG("file clip: lazy file clipboard %s on the primary", lazy ? "enabled" : "disabled");
     m_lazyFileClipboardEffective = lazy;

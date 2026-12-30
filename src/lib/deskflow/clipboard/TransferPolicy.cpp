@@ -8,6 +8,19 @@
 
 namespace deskflow::clipboard {
 
+TransferLaneDecision TransferPolicy::decide(
+    const ICapabilityRegistry &registry, const std::vector<std::string> &peerNames, const bool isFilePayload
+)
+{
+  TransferLaneDecision out;
+  if (!isFilePayload) {
+    return out;
+  }
+  out.lane = ClipboardTransferLane::File;
+  out.lazyFile = effectiveLazyFileClipboard(registry, peerNames);
+  return out;
+}
+
 CapabilitySet TransferPolicy::peerCapsFromLegacyFileClipboardSupported(bool fileClipboardSupported)
 {
   if (!fileClipboardSupported) {

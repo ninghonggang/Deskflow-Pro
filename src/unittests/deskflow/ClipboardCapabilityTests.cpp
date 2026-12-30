@@ -30,6 +30,28 @@ private Q_SLOTS:
     QVERIFY(deskflow::clipboard::TransferPolicy::effectiveLazyFileClipboard(registry, {"win"}));
   }
 
+  void decide_fileLaneLazyWhenCapable()
+  {
+    using namespace deskflow::clipboard;
+    CapabilityRegistry registry;
+    registry.setLocalPrimaryCapabilities(kLocalMacFileCapabilities);
+    registry.setPeerCapabilities("win", kProtoFileClipLazy);
+    const auto d = TransferPolicy::decide(registry, {"win"}, true);
+    QCOMPARE(d.lane, ClipboardTransferLane::File);
+    QVERIFY(d.lazyFile);
+  }
+
+  void decide_nonFilePayloadStaysTextLane()
+  {
+    using namespace deskflow::clipboard;
+    CapabilityRegistry registry;
+    registry.setLocalPrimaryCapabilities(kLocalMacFileCapabilities);
+    registry.setPeerCapabilities("win", kProtoFileClipLazy);
+    const auto d = TransferPolicy::decide(registry, {"win"}, false);
+    QCOMPARE(d.lane, ClipboardTransferLane::Text);
+    QVERIFY(!d.lazyFile);
+  }
+
   void eagerWhenPeerLacksProto()
   {
     deskflow::clipboard::CapabilityRegistry registry;
