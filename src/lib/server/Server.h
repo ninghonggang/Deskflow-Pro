@@ -18,7 +18,7 @@
 #include "deskflow/clipboard/IClipboardHost.h"
 #include "deskflow/clipboard/ServerClipboardSlotStore.h"
 #include "deskflow/input/ForegroundWindowSwitchProbe.h"
-#include "deskflow/input/InputOwnershipService.h"
+#include "deskflow/input/IInputOwnershipPort.h"
 #include "deskflow/input/ServerBootstrapOptions.h"
 #include "deskflow/input/SwitchPolicy.h"
 #include "deskflow/clipboard/CapabilityRegistry.h"
@@ -566,7 +566,7 @@ private:
 
   deskflow::input::ServerBootstrapOptions m_bootstrapOptions;
   deskflow::input::SwitchPolicy m_switchPolicy;
-  deskflow::input::InputOwnershipService m_inputOwnership;
+  deskflow::input::InputOwnershipServicePort m_inputOwnershipPort;
   std::array<uint32_t, kClipboardEnd> m_syncedTextSeq{};
   std::array<uint32_t, kClipboardEnd> m_syncedImageSeq{};
   std::array<uint32_t, kClipboardEnd> m_syncedFileSeq{};

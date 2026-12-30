@@ -43,6 +43,7 @@
 #include "deskflow/mesh/MeshHostStateRegistry.h"
 #include "deskflow/mesh/NullHostStateProvider.h"
 #include "deskflow/mesh/PanicKeyHandler.h"
+#include "deskflow/input/IInputOwnershipPort.h"
 #include "deskflow/mesh/input/SwitchCondition.h"
 
 #include <cstring>
@@ -114,7 +115,11 @@ Server::Server(
               : bootstrapOptions
       ),
       m_switchPolicy(std::move(switchPolicy)),
-      m_inputOwnership(deskflow::input::InputOwnershipService::ReclaimPolicy{})
+      m_inputOwnershipPort(deskflow::input::makeInputOwnershipPort(
+          bootstrapOptions.coreServicePort == 0
+              ? deskflow::input::loadServerBootstrapOptions()
+              : bootstrapOptions
+      ))
 {
   // must have a primary client and it must have a canonical name
   assert(m_primaryClient != nullptr);
@@ -594,7 +599,7 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
     int32_t edw = 0;
     int32_t edh = 0;
     dst->getShape(edx, edy, edw, edh);
-    deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
+    deskflow::input::IInputOwnershipPort::nudgeCursorOffJumpZone(
         edx, edy, edw, edh, getJumpZoneSize(dst), enterX, enterY
     );
     m_x = enterX;
@@ -1823,19 +1828,19 @@ bool Server::shouldSuppressMeshBorderSwitch() const
 {
   const deskflow::input::InputOwnershipService::MeshMillis msSince =
       m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
-  return m_inputOwnership.shouldSuppressBorderSwitch(ipcMeshOutboundPeerConnectedForArbitration(), msSince);
+  return m_inputOwnershipPort.shouldSuppressBorderSwitch(ipcMeshOutboundPeerConnectedForArbitration(), msSince);
 }
 
 bool Server::meshRelayPointerToActive(const deskflow::input::InputOrigin origin) const
 {
-  return m_inputOwnership.shouldRelayPointerToActive(
+  return m_inputOwnershipPort.shouldRelayPointerToActive(
       ipcMeshOutboundPeerConnectedForArbitration(), m_active == m_primaryClient, origin
   );
 }
 
 bool Server::meshRelayKeyToActive(const deskflow::input::InputOrigin origin) const
 {
-  return m_inputOwnership.shouldRelayKeyToActive(
+  return m_inputOwnershipPort.shouldRelayKeyToActive(
       ipcMeshOutboundPeerConnectedForArbitration(), m_active == m_primaryClient, origin
   );
 }
@@ -1877,7 +1882,7 @@ void Server::onMouseDown(ButtonID id, const deskflow::input::InputOrigin origin)
     m_primaryClient->getCursorPos(px, py);
     const deskflow::input::InputOwnershipService::MeshMillis msSince =
         m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
-    if (m_inputOwnership.shouldReclaimPrimaryFromPointer(
+    if (m_inputOwnershipPort.shouldReclaimPrimaryFromPointer(
             ipcMeshOutboundPeerConnectedForArbitration(), origin, 0, 0, true, msSince
         )) {
       int32_t ax = 0;
@@ -1885,7 +1890,7 @@ void Server::onMouseDown(ButtonID id, const deskflow::input::InputOrigin origin)
       int32_t aw = 0;
       int32_t ah = 0;
       m_primaryClient->getShape(ax, ay, aw, ah);
-      deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
+      deskflow::input::IInputOwnershipPort::nudgeCursorOffJumpZone(
           ax, ay, aw, ah, getJumpZoneSize(m_primaryClient), px, py
       );
       LOG_INFO("reclaiming primary from local mouse button at %d,%d", px, py);
@@ -1927,14 +1932,14 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, const deskflow::input::Inp
 
   // mouse move on primary (server's) computer
   if (!activeIsPrimary) {
-    const PrimaryMotionAction action = m_inputOwnership.primaryMotion(mesh, false, origin);
+    const PrimaryMotionAction action = m_inputOwnershipPort.primaryMotion(mesh, false, origin);
     if (action == PrimaryMotionAction::ReclaimPrimaryFromInjected ||
         action == PrimaryMotionAction::ReclaimPrimaryFromPhysical) {
       const int32_t mdx = std::abs(x - m_x);
       const int32_t mdy = std::abs(y - m_y);
       const deskflow::input::InputOwnershipService::MeshMillis msSince =
           m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
-      if (m_inputOwnership.shouldReclaimPrimaryFromPointer(
+      if (m_inputOwnershipPort.shouldReclaimPrimaryFromPointer(
               ipcMeshOutboundPeerConnectedForArbitration(), origin, mdx, mdy, false, msSince
           )) {
         int32_t px = x;
@@ -1944,7 +1949,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, const deskflow::input::Inp
         int32_t aw = 0;
         int32_t ah = 0;
         m_primaryClient->getShape(ax, ay, aw, ah);
-        deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
+        deskflow::input::IInputOwnershipPort::nudgeCursorOffJumpZone(
             ax, ay, aw, ah, getJumpZoneSize(m_primaryClient), px, py
         );
         const char *reason = deskflow::input::isLocalPhysical(origin) ? "local" : "injected";
@@ -1955,7 +1960,7 @@ bool Server::onMouseMovePrimary(int32_t x, int32_t y, const deskflow::input::Inp
     return true;
   }
 
-  switch (m_inputOwnership.primaryMotion(mesh, true, origin)) {
+  switch (m_inputOwnershipPort.primaryMotion(mesh, true, origin)) {
   case PrimaryMotionAction::UpdateInjectedPositionOnly:
     m_xDelta2 = m_xDelta;
     m_yDelta2 = m_yDelta;
@@ -2125,12 +2130,12 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, const deskflow::input:
   if (m_active != m_primaryClient && m_primaryClient != nullptr) {
     using deskflow::mesh::input::PrimaryMotionAction;
     const bool mesh = ipcMeshOutboundPeerConnectedForArbitration();
-    const PrimaryMotionAction action = m_inputOwnership.primaryMotion(mesh, false, origin);
+    const PrimaryMotionAction action = m_inputOwnershipPort.primaryMotion(mesh, false, origin);
     if (action == PrimaryMotionAction::ReclaimPrimaryFromInjected ||
         action == PrimaryMotionAction::ReclaimPrimaryFromPhysical) {
       const deskflow::input::InputOwnershipService::MeshMillis msSince =
           m_sinceLastComputerSwitch.isValid() ? m_sinceLastComputerSwitch.elapsed() : -1;
-      if (m_inputOwnership.shouldReclaimPrimaryFromPointer(
+      if (m_inputOwnershipPort.shouldReclaimPrimaryFromPointer(
               ipcMeshOutboundPeerConnectedForArbitration(), origin, dx, dy, false, msSince
           )) {
         int32_t px = 0;
@@ -2141,7 +2146,7 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy, const deskflow::input:
         int32_t aw = 0;
         int32_t ah = 0;
         m_primaryClient->getShape(ax, ay, aw, ah);
-        deskflow::input::InputOwnershipService::nudgeCursorOffJumpZone(
+        deskflow::input::IInputOwnershipPort::nudgeCursorOffJumpZone(
             ax, ay, aw, ah, getJumpZoneSize(m_primaryClient), px, py
         );
         const char *reason = deskflow::input::isLocalPhysical(origin) ? "local" : "injected";

@@ -174,6 +174,12 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   input/InputOwnershipService.h
   input/ServerBootstrapOptions.cpp
   input/ServerBootstrapOptions.h
+  input/ServerInputPolicyFactory.cpp
+  input/ServerInputPolicyFactory.h
+  input/IInputOwnershipPort.h
+  input/InputOwnershipPort.cpp
+  input/ISwitchPolicyProvider.h
+  input/SwitchPolicyProvider.cpp
   input/SwitchPolicy.cpp
   input/SwitchPolicy.h
   input/PublicInputApi.h
