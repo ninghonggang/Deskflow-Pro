@@ -18,6 +18,14 @@ Result UdpDiscoveryClientTransport::locateServer(const QString &clientScreenName
   return findServer(clientScreenName, timeoutMs);
 }
 
+Result UdpDiscoveryClientTransport::locateServer(const DiscoveryLocateOptions &options) const
+{
+  if (options.directedHints.isEmpty()) {
+    return findServer(options.clientScreenName, options.timeoutMs, options.discoveryPort);
+  }
+  return findServer(options.clientScreenName, options.timeoutMs, options.discoveryPort, options.directedHints);
+}
+
 UdpDiscoveryServerResponder::UdpDiscoveryServerResponder(quint16 servicePort, quint16 discoveryPort)
     : m_responder(servicePort, discoveryPort)
 {

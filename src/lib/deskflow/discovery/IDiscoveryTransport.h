@@ -12,18 +12,28 @@
 
 namespace deskflow::discovery {
 
+struct DiscoveryLocateOptions
+{
+  QString clientScreenName;
+  int timeoutMs = 2500;
+  quint16 discoveryPort = kDiscoveryPort;
+  QList<QHostAddress> directedHints;
+};
+
 /** Client-side UDP discovery (wraps @ref findServer). */
 class IDiscoveryClientTransport
 {
 public:
   virtual ~IDiscoveryClientTransport() = default;
   [[nodiscard]] virtual Result locateServer(const QString &clientScreenName, int timeoutMs = 2500) const = 0;
+  [[nodiscard]] virtual Result locateServer(const DiscoveryLocateOptions &options) const = 0;
 };
 
 class UdpDiscoveryClientTransport final : public IDiscoveryClientTransport
 {
 public:
   [[nodiscard]] Result locateServer(const QString &clientScreenName, int timeoutMs = 2500) const override;
+  [[nodiscard]] Result locateServer(const DiscoveryLocateOptions &options) const override;
 };
 
 /** Server-side UDP responder (wraps @ref Responder). */

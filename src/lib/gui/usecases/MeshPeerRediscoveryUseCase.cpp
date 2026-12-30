@@ -10,7 +10,7 @@
 #include "common/adapters/SettingsPeerEndpointStore.h"
 #include "common/adapters/MeshPeerDiscoveryDnsResolve.h"
 #include "common/adapters/QtLocalAddressProbe.h"
-#include "deskflow/ServerDiscovery.h"
+#include "deskflow/discovery/IDiscoveryTransport.h"
 #include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/mesh/IMeshRuntimeQuery.h"
 #include "deskflow/pairing/PeerEndpointService.h"
@@ -90,23 +90,28 @@ QString MeshPeerRediscoveryUseCase::probePeerHostViaDiscoveryOnWorker(bool stale
   const auto hostTokens = collectConfiguredHostTokens();
   const auto hints = discoveryHintsOnWorker(hostTokens);
 
+  const auto &discovery = deskflow::discovery::defaultDiscoveryClientTransport();
   deskflow::discovery::Result result{deskflow::discovery::Result::Status::NotFound, {}, 0};
   if (preferBroadcastBeforeDirectedHints(stalePeerReachability)) {
-    result = deskflow::discovery::findServer(localName, kBroadcastDiscoveryMs);
+    result = discovery.locateServer(localName, kBroadcastDiscoveryMs);
     if (result.status != deskflow::discovery::Result::Status::Found && !hints.isEmpty()) {
-      result = deskflow::discovery::findServer(
-          localName, kDirectedDiscoveryMs, deskflow::discovery::kDiscoveryPort, hints
-      );
+      deskflow::discovery::DiscoveryLocateOptions directed;
+      directed.clientScreenName = localName;
+      directed.timeoutMs = kDirectedDiscoveryMs;
+      directed.directedHints = hints;
+      result = discovery.locateServer(directed);
     }
   } else if (!hints.isEmpty()) {
-    result = deskflow::discovery::findServer(
-        localName, kBroadcastDiscoveryMs, deskflow::discovery::kDiscoveryPort, hints
-    );
+    deskflow::discovery::DiscoveryLocateOptions directed;
+    directed.clientScreenName = localName;
+    directed.timeoutMs = kBroadcastDiscoveryMs;
+    directed.directedHints = hints;
+    result = discovery.locateServer(directed);
     if (result.status != deskflow::discovery::Result::Status::Found) {
-      result = deskflow::discovery::findServer(localName, kBroadcastDiscoveryMs);
+      result = discovery.locateServer(localName, kBroadcastDiscoveryMs);
     }
   } else {
-    result = deskflow::discovery::findServer(localName, kBroadcastDiscoveryMs);
+    result = discovery.locateServer(localName, kBroadcastDiscoveryMs);
   }
   if (result.status != deskflow::discovery::Result::Status::Found) {
     return {};
