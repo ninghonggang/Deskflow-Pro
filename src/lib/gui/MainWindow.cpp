@@ -21,6 +21,7 @@
 #include "theme/UiThemeRegistry.h"
 #include "usecases/ConnectionDashboardUseCase.h"
 #include "usecases/PairingUseCase.h"
+#include "usecases/ProConnectionPanelQuery.h"
 #include "usecases/ProConnectionPanelUseCase.h"
 #include "usecases/ScreenLayoutUseCase.h"
 #include "usecases/LayoutSyncUseCase.h"
@@ -47,6 +48,7 @@
 #include "gui/Messages.h"
 #include "gui/TlsUtility.h"
 #include "gui/core/CoreProcess.h"
+#include "ports/CoreProcessLauncherPort.h"
 #include "gui/ipc/DaemonIpcClient.h"
 #include "gui/widgets/ClipboardProgressDialog.h"
 #include "gui/widgets/LogDock.h"
@@ -115,6 +117,7 @@ MainWindow::MainWindow()
       m_meshPeerRediscovery(this)
 {
   ui->setupUi(this);
+  m_coreLauncher = std::make_unique<ports::CoreProcessLauncherPort>(m_coreProcess);
 
   deskflow::gui::theme::UiThemeRegistry::active().applyTo(this);
 
@@ -428,114 +431,28 @@ void MainWindow::setupProMainWindow()
   refreshProConnectionUi();
 }
 
-QStringList MainWindow::collectTopologyPeerNames(const QString &localScreenName) const
+deskflow::gui::usecases::ProConnectionPanelQueryInput MainWindow::connectionPanelQueryInput() const
 {
-  QStringList names;
-  QSet<QString> seen;
-  const QStringList localGridList = deskflow::gui::usecases::LayoutSyncUseCase::localGridComputerNames(m_serverConfig);
-  const QSet<QString> localGridNames(localGridList.begin(), localGridList.end());
-  const auto add = [&](const QString &raw) {
-    const auto name = raw.trimmed();
-    if (name.isEmpty() || name.compare(localScreenName, Qt::CaseInsensitive) == 0) {
-      return;
-    }
-    if (localGridNames.contains(name)) {
-      return;
-    }
-    if (seen.contains(name)) {
-      return;
-    }
-    seen.insert(name);
-    names.append(name);
-  };
-
-  if (!m_groupPeerNames.isEmpty()) {
-    for (const auto &name : m_groupPeerNames) {
-      add(name);
-    }
-    return names;
-  }
-
-  if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
-    for (const auto &name : deskflow::gui::usecases::LayoutSyncUseCase::authorityMeshComputerNames()) {
-      add(name);
-    }
-    if (!names.isEmpty()) {
-      return names;
-    }
-  }
-
-  // No inbound client: do not mirror the full screen-layout grid (local extended monitors look like extra PCs).
-  add(deskflow::common::adapters::peerEndpointStore().snapshot().lastPeerScreenName);
-
-  if (m_coreProcess.mode() == CoreMode::Client) {
-    const auto remoteHost = Settings::value(Settings::Client::RemoteHost).toString();
-    if (!remoteHost.isEmpty() && names.isEmpty()) {
-      add(remoteHost);
-    }
-  }
-  return names;
+  deskflow::gui::usecases::ProConnectionPanelQueryInput input;
+  input.groupPeerNames = m_groupPeerNames;
+  input.localScreenName = ui->lblComputerName->text();
+  input.protocolSetting = Settings::value(Settings::Server::Protocol).toString();
+  input.serverConfig = &m_serverConfig;
+  input.coreMode = m_coreProcess.mode();
+  return input;
 }
 
-QList<deskflow::gui::usecases::ProPeerRow> MainWindow::buildProPeerRows() const
+deskflow::gui::usecases::ProConnectionDashboardInput MainWindow::connectionDashboardInput() const
 {
-  QList<deskflow::gui::usecases::ProPeerRow> rows;
-  const auto proto = Settings::value(Settings::Server::Protocol).toString();
-
-  const auto hostForPeer = [&](const QString &screenName) -> QString {
-    if (deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
-      for (const auto &link : deskflow::gui::usecases::SymmetricMeshUseCase::currentPlan().outboundLinks) {
-        if (link.peer.screenName.compare(screenName, Qt::CaseInsensitive) == 0 && !link.peer.host.isEmpty()) {
-          return link.peer.host.trimmed();
-        }
-      }
-    }
-    const auto lastHost = deskflow::common::adapters::peerEndpointStore().snapshot().effectivePeerHost();
-    if (!lastHost.isEmpty()) {
-      return lastHost;
-    }
-    return Settings::value(Settings::Client::RemoteHost).toString().trimmed();
-  };
-
-  const QStringList peers =
-      !m_groupPeerNames.isEmpty() ? m_groupPeerNames : collectTopologyPeerNames(ui->lblComputerName->text());
-
-  for (const auto &name : peers) {
-    deskflow::gui::usecases::ProPeerRow row;
-    row.screenName = name;
-    QStringList parts;
-    const QString peerHost = hostForPeer(name);
-    if (!peerHost.isEmpty() && !name.contains(QLatin1Char('.'))) {
-      parts << peerHost;
-    } else if (name.contains(QLatin1Char('.'))) {
-      parts << name;
-    }
-    parts << tr("组内设备");
-    if (!proto.isEmpty()) {
-      QString protoLabel = proto;
-      if (proto.compare(QStringLiteral("barrier"), Qt::CaseInsensitive) == 0) {
-        protoLabel = tr("键鼠共享");
-      }
-      parts << tr("协议 %1").arg(protoLabel);
-    }
-    row.detailLine = parts.join(QStringLiteral(" · "));
-    rows.append(row);
-  }
-  return rows;
-}
-
-deskflow::gui::usecases::ConnectionDashboardViewModel MainWindow::connectionDashboardModel() const
-{
-  deskflow::gui::usecases::ConnectionDashboardViewModel model;
-  model.state = m_coreProcess.connectionState();
-  model.coreRunning = m_coreProcess.isStarted();
-  model.tlsEnabled = m_secureSocket;
-  model.connectedPeerCount = m_groupPeerNames.size();
-  const bool meshEnabled = deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled();
-  model.symmetricMesh = meshEnabled;
-  model.meshOutboundRunning = m_meshOutboundPort.isRunning();
-  model.meshOutboundConnected = m_meshOutboundPort.isPeerConnected();
-  return model;
+  deskflow::gui::usecases::ProConnectionDashboardInput input;
+  input.coreConnectionState = m_coreProcess.connectionState();
+  input.coreRunning = m_coreProcess.isStarted();
+  input.tlsEnabled = m_secureSocket;
+  input.connectedPeerCount = m_groupPeerNames.size();
+  input.symmetricMesh = deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled();
+  input.meshOutboundRunning = m_meshOutboundPort.isRunning();
+  input.meshOutboundConnected = m_meshOutboundPort.isPeerConnected();
+  return input;
 }
 
 void MainWindow::refreshProConnectionUi()
@@ -563,14 +480,17 @@ void MainWindow::refreshProConnectionUi()
       m_lblProHeaderMeta, groupConnected, m_secureSocket, m_meshActiveScreen
   );
 
-  const QStringList topologyPeers = collectTopologyPeerNames(screenName);
-  const auto model = connectionDashboardModel();
+  const auto panelQuery = connectionPanelQueryInput();
+  const QStringList topologyPeers = deskflow::gui::usecases::ProConnectionPanelQuery::topologyPeerNames(panelQuery);
+  const auto model = deskflow::gui::usecases::ProConnectionPanelQuery::dashboardModel(connectionDashboardInput());
   deskflow::gui::usecases::ConnectionDashboardUseCase::apply(m_lblProConnectionBadge, model);
 
   deskflow::gui::usecases::ProConnectionPanelUseCase::rebuildTopology(m_topologyHost, screenName, topologyPeers);
 
   if (m_peerListLayout) {
-    deskflow::gui::usecases::ProConnectionPanelUseCase::rebuildPeerList(m_peerListLayout, buildProPeerRows());
+    deskflow::gui::usecases::ProConnectionPanelUseCase::rebuildPeerList(
+        m_peerListLayout, deskflow::gui::usecases::ProConnectionPanelQuery::peerRows(panelQuery)
+    );
   }
 
   const QString lastHost = [&]() {
@@ -979,7 +899,7 @@ void MainWindow::serverConfigSaving()
     return;
   }
   m_meshGridFingerprint = gridFp;
-  m_coreProcess.restart();
+  m_coreLauncher->restart();
 }
 
 void MainWindow::applyMeshAuthorityLayoutNotify()
@@ -1060,14 +980,14 @@ void MainWindow::startCore()
 
   m_actionStartCore->setVisible(false);
   m_actionRestartCore->setVisible(true);
-  m_coreProcess.start();
+  m_coreLauncher->start();
 }
 
 void MainWindow::stopCore()
 {
   qDebug() << "stopping core process";
   deskflow::gui::usecases::SymmetricMeshUseCase::stopOutbound(m_meshOutboundPort);
-  m_coreProcess.stop();
+  m_coreLauncher->stop();
   m_actionStartCore->setVisible(true);
   m_actionRestartCore->setVisible(false);
 }
@@ -1084,7 +1004,7 @@ void MainWindow::clearSettings()
   disconnect(m_trayIcon, nullptr, this, nullptr);
   disconnect(m_logDock->toggleViewAction(), nullptr, this, nullptr);
 
-  m_coreProcess.stop();
+  m_coreLauncher->stop();
   m_coreProcess.clearSettings();
 
   m_saveOnExit = false;
@@ -1126,14 +1046,14 @@ void MainWindow::openSettings()
     applyConfig();
 
     if (m_coreProcess.isStarted()) {
-      m_coreProcess.restart();
+      m_coreLauncher->restart();
     }
   }
 }
 
 void MainWindow::resetCore()
 {
-  m_coreProcess.restart();
+  m_coreLauncher->restart();
 }
 
 void MainWindow::showMyFingerprint()
@@ -1160,7 +1080,7 @@ void MainWindow::coreModeToggled(bool checked)
   qDebug() << QStringLiteral("change mode to: %1").arg(QVariant::fromValue(mode).toString());
 
   if (m_coreProcess.isStarted() && m_coreProcess.mode() != mode)
-    m_coreProcess.stop();
+    m_coreLauncher->stop();
   m_coreProcess.setMode(mode);
 
   Settings::setValue(Settings::Core::CoreMode, mode);
@@ -1259,7 +1179,7 @@ void MainWindow::serverConnectionConfigureClient(const QString &clientName)
   m_serverConfigDialogVisible = true;
   ServerConfigDialog dialog(this, m_serverConfig);
   if (dialog.addClient(clientName) && dialog.exec() == QDialog::Accepted) {
-    m_coreProcess.restart();
+    m_coreLauncher->restart();
   }
   m_serverConfigDialogVisible = false;
 }
@@ -1309,7 +1229,7 @@ void MainWindow::open()
     m_coreProcess.setMode(Settings::CoreMode::Server);
     Settings::setValue(Settings::Core::CoreMode, Settings::CoreMode::Server);
     if (m_coreProcess.isStarted()) {
-      m_coreProcess.restart();
+      m_coreLauncher->restart();
     }
   }
 
@@ -1574,7 +1494,7 @@ void MainWindow::handlePeerFingerprint(const QString &fingerprint)
     if (isClient) {
       m_checkedServers.removeAll(sha256Text);
       if (!m_coreProcess.isStarted()) {
-        m_coreProcess.start();
+        m_coreLauncher->start();
       }
     } else {
       m_checkedClients.removeAll(sha256Text);
@@ -1584,7 +1504,7 @@ void MainWindow::handlePeerFingerprint(const QString &fingerprint)
 
   if (isClient) {
     m_checkedServers.append(sha256Text);
-    m_coreProcess.stop();
+    m_coreLauncher->stop();
   } else {
     m_checkedClients.append(sha256Text);
   }
@@ -1596,7 +1516,7 @@ void MainWindow::handlePeerFingerprint(const QString &fingerprint)
     db.addTrusted(sha256);
     if (!db.write(trustedFingerprintDatabase())) {
       qCritical().noquote() << "unable to write fingerprint to db:" << trustedFingerprintDatabase();
-      m_coreProcess.stop();
+      m_coreLauncher->stop();
       return;
     }
     if (!isClient && deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
@@ -1605,7 +1525,7 @@ void MainWindow::handlePeerFingerprint(const QString &fingerprint)
     }
     if (isClient) {
       m_checkedServers.removeAll(sha256Text);
-      m_coreProcess.start();
+      m_coreLauncher->start();
     } else {
       m_checkedClients.removeAll(sha256Text);
     }
@@ -1667,7 +1587,8 @@ void MainWindow::updateStatus()
     updateNetworkInfo();
     ui->btnEditName->setVisible(process == Stopped);
   }
-  const auto dashModel = connectionDashboardModel();
+  const auto dashModel =
+      deskflow::gui::usecases::ProConnectionPanelQuery::dashboardModel(connectionDashboardInput());
   if (dashModel.symmetricMesh && process == ProcessState::Started) {
     m_statusBar->setSymmetricMeshStatusLine(
         deskflow::gui::usecases::ConnectionDashboardUseCase::symmetricSummaryLine(dashModel));
@@ -1886,7 +1807,7 @@ void MainWindow::showConfigureClient()
   if (dialog.exec() == QDialog::Accepted) {
     applyConfig();
     if (m_coreProcess.isStarted()) {
-      m_coreProcess.restart();
+      m_coreLauncher->restart();
     }
   }
 }

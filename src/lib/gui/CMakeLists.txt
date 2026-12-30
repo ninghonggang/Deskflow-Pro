@@ -134,8 +134,13 @@ add_library(${target} STATIC
   usecases/ScreenLayoutPresentation.h
   usecases/PairingUseCase.cpp
   usecases/PairingUseCase.h
+  usecases/ProConnectionPanelQuery.cpp
+  usecases/ProConnectionPanelQuery.h
   usecases/ProConnectionPanelUseCase.cpp
   usecases/ProConnectionPanelUseCase.h
+  ports/CoreProcessLauncherPort.cpp
+  ports/CoreProcessLauncherPort.h
+  ports/ICoreProcessLauncherPort.h
   usecases/SymmetricMeshUseCase.cpp
   usecases/SymmetricMeshUseCase.h
   usecases/MeshLayoutUseCase.cpp

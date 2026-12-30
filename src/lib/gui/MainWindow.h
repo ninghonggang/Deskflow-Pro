@@ -16,7 +16,10 @@
 #include <QFileSystemWatcher>
 #include <QUrl>
 
+#include <memory>
+
 #include "VersionChecker.h"
+#include "usecases/ProConnectionPanelQuery.h"
 #include "usecases/ProConnectionPanelUseCase.h"
 #include "usecases/MeshPeerRediscoveryUseCase.h"
 #include "usecases/ConnectionDashboardUseCase.h"
@@ -49,6 +52,10 @@ class MainWindow;
 
 namespace deskflow::gui::ipc {
 class DaemonIpcClient;
+}
+
+namespace deskflow::gui::ports {
+class ICoreProcessLauncherPort;
 }
 
 class MainWindow : public QMainWindow
@@ -146,9 +153,8 @@ private:
   void setupControls();
   void setupProMainWindow();
   void refreshProConnectionUi();
-  [[nodiscard]] deskflow::gui::usecases::ConnectionDashboardViewModel connectionDashboardModel() const;
-  [[nodiscard]] QStringList collectTopologyPeerNames(const QString &localScreenName) const;
-  QList<deskflow::gui::usecases::ProPeerRow> buildProPeerRows() const;
+  [[nodiscard]] deskflow::gui::usecases::ProConnectionPanelQueryInput connectionPanelQueryInput() const;
+  [[nodiscard]] deskflow::gui::usecases::ProConnectionDashboardInput connectionDashboardInput() const;
   void showFirstConnectedMessage();
   void updateStatus();
   void showAndActivate();
@@ -190,6 +196,7 @@ private:
   bool m_clientErrorVisible = false;
   ServerConfig m_serverConfig;
   deskflow::gui::CoreProcess m_coreProcess;
+  std::unique_ptr<deskflow::gui::ports::ICoreProcessLauncherPort> m_coreLauncher;
   deskflow::gui::MeshOutboundProcess m_meshOutbound;
   deskflow::gui::ports::MeshOutboundProcessPort m_meshOutboundPort{m_meshOutbound};
   deskflow::gui::usecases::MeshPeerRediscoveryUseCase m_meshPeerRediscovery;
