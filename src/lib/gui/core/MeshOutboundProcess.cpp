@@ -9,7 +9,7 @@
 #include "deskflow/pairing/PeerEndpointService.h"
 
 #include "common/Constants.h"
-#include "common/MeshOutboundInstanceLock.h"
+#include "ports/IMeshOutboundInstanceLock.h"
 #include "common/Settings.h"
 #include "common/adapters/QtLocalAddressProbe.h"
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
@@ -142,7 +142,7 @@ void MeshOutboundProcess::start(const QString &settingsFilePath)
     return;
   }
 
-  if (deskflow::mesh::isOutboundInstanceLockHeld(settingsFilePath)) {
+  if (deskflow::gui::ports::meshOutboundInstanceLock().isLockHeld(settingsFilePath)) {
     qInfo("mesh outbound: another core holds the outbound lock, not spawning");
     return;
   }
