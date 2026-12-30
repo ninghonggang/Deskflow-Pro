@@ -161,6 +161,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   connection/FingerprintTlsPeerAuthenticator.cpp
   connection/ITlsPeerAuthenticator.h
   discovery/IDiscoveryTransport.h
+  discovery/IDiscoveryPolicy.h
+  discovery/DiscoveryPolicy.cpp
   discovery/UdpDiscoveryTransport.cpp
   input/InputSwitchHintCodec.cpp
   input/InputSwitchHintCodec.h
@@ -190,6 +192,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/IClipboardImageSync.h
   pairing/DiscoveryGroupKeyValidator.cpp
   pairing/DiscoveryGroupKeyValidator.h
+  pairing/IGroupMembershipValidator.h
+  pairing/GroupMembershipValidator.cpp
   pairing/IPeerEndpointStore.h
   pairing/PeerEndpointService.cpp
   pairing/PeerEndpointService.h

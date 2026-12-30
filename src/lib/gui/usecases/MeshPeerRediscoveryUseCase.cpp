@@ -10,6 +10,7 @@
 #include "common/adapters/SettingsPeerEndpointStore.h"
 #include "common/adapters/MeshPeerDiscoveryDnsResolve.h"
 #include "common/adapters/QtLocalAddressProbe.h"
+#include "deskflow/discovery/IDiscoveryPolicy.h"
 #include "deskflow/discovery/IDiscoveryTransport.h"
 #include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/mesh/IMeshRuntimeQuery.h"
@@ -31,8 +32,7 @@ constexpr int kDirectedDiscoveryMs = 1500;
 
 bool discoveryAllowed()
 {
-  return Settings::value(Settings::Security::TlsEnabled).toBool() &&
-         Settings::value(Settings::Security::CheckPeers).toBool();
+  return deskflow::discovery::defaultDiscoveryPolicy().meshPeerDiscoveryEnabled();
 }
 
 QStringList collectConfiguredHostTokens()

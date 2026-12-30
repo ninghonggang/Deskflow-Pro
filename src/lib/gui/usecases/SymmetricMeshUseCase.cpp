@@ -19,7 +19,7 @@
 #include "common/adapters/QtLocalAddressProbe.h"
 #include "common/adapters/SettingsPeerEndpointStore.h"
 #include "deskflow/MeshRuntimeAccess.h"
-#include "deskflow/mesh/IMeshRuntimeQuery.h"
+#include "deskflow/mesh/IMeshRuntimeQuery.h" // isMeshGroupConfigured via meshRuntimeQuery()
 #include "net/FingerprintDatabase.h"
 
 #include <QCoreApplication>

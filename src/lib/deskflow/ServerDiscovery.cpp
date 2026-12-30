@@ -8,7 +8,7 @@
 
 #include "common/Settings.h"
 #include "deskflow/ipc/CoreIpc.h"
-#include "deskflow/pairing/DiscoveryGroupKeyValidator.h"
+#include "deskflow/pairing/IGroupMembershipValidator.h"
 #include "deskflow/pairing/PairingGroupKey.h"
 
 #include <QElapsedTimer>
@@ -159,12 +159,13 @@ void Responder::run()
         continue;
       }
       const QString groupKey = pairing::normalizedGroupKeyFromSettings();
-      if (pairing::hasConfiguredGroupKey()) {
+      const auto &membership = pairing::groupMembershipValidator();
+      if (membership.hasConfiguredGroupKey()) {
         if (parts.size() < 4) {
           continue;
         }
         const QByteArray proof = QByteArray::fromBase64(parts[3], QByteArray::Base64UrlEncoding);
-        if (!pairing::discoveryProofMatches(groupKey, parts[1], proof)) {
+        if (!membership.discoveryProofMatches(groupKey, parts[1], proof)) {
           continue;
         }
       } else if (parts.size() > 3) {
@@ -196,8 +197,9 @@ Result findServer(const QString &clientName, int timeoutMs, quint16 discoveryPor
   const auto nonce = QUuid::createUuid().toString(QUuid::WithoutBraces).toLatin1();
   QByteArray query = kQuery + '\n' + nonce + '\n' + name;
   const QString groupKey = pairing::normalizedGroupKeyFromSettings();
-  if (pairing::hasConfiguredGroupKey()) {
-  query += '\n' + pairing::discoveryProofToken(groupKey, nonce).toBase64(QByteArray::Base64UrlEncoding);
+  const auto &membership = pairing::groupMembershipValidator();
+  if (membership.hasConfiguredGroupKey()) {
+    query += '\n' + membership.discoveryProofToken(groupKey, nonce).toBase64(QByteArray::Base64UrlEncoding);
   }
   const auto targets = destinations.isEmpty() ? broadcastAddresses() : destinations;
   bool sent = false;
