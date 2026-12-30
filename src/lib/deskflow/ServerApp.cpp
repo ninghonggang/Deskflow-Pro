@@ -18,6 +18,7 @@
 #include "deskflow/Computer.h"
 #include "deskflow/DisplayException.h"
 #include "deskflow/ProtocolTypes.h"
+#include "deskflow/input/ISwitchPolicyProvider.h"
 #include "deskflow/input/ServerBootstrapOptions.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "deskflow/mesh/MeshInfrastructureBootstrap.h"
@@ -500,7 +501,8 @@ ClientListener *ServerApp::openClientListener(const NetworkAddress &address)
 Server *ServerApp::openServer(ServerConfig &config, PrimaryClient *primaryClient)
 {
   const auto bootstrap = deskflow::input::loadServerBootstrapOptions();
-  auto *server = new Server(config, primaryClient, m_serverComputer, getEvents(), {}, {}, bootstrap);
+  auto switchPolicy = deskflow::input::defaultSwitchPolicyProvider().createSwitchPolicy();
+  auto *server = new Server(config, primaryClient, m_serverComputer, getEvents(), {}, {}, bootstrap, std::move(switchPolicy));
   try {
     getEvents()->addHandler(EventTypes::ServerComputerSwitched, server, [this](const auto &e) {
       handleComputerSwitched(e);

@@ -22,6 +22,10 @@ class SwitchPolicy
 {
 public:
   SwitchPolicy();
+  SwitchPolicy(SwitchPolicy &&) noexcept = default;
+  SwitchPolicy &operator=(SwitchPolicy &&) noexcept = default;
+  SwitchPolicy(const SwitchPolicy &) = delete;
+  SwitchPolicy &operator=(const SwitchPolicy &) = delete;
 
   [[nodiscard]] SwitchDecision evaluate(const deskflow::mesh::input::SwitchEvaluationContext &ctx) const;
 

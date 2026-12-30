@@ -16,6 +16,10 @@ class SwitchConditionRegistry
 {
 public:
   SwitchConditionRegistry();
+  SwitchConditionRegistry(SwitchConditionRegistry &&) noexcept = default;
+  SwitchConditionRegistry &operator=(SwitchConditionRegistry &&) noexcept = default;
+  SwitchConditionRegistry(const SwitchConditionRegistry &) = delete;
+  SwitchConditionRegistry &operator=(const SwitchConditionRegistry &) = delete;
 
   void registerCondition(std::unique_ptr<SwitchCondition> condition);
 
