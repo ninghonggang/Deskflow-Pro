@@ -153,7 +153,7 @@ ServerProxy::ConnectionResult ServerProxy::parseHandshakeMessage(const uint8_t *
 
   else if (memcmp(code, "CDPT", 4) == 0) {
     int16_t port = 0;
-    if (ProtocolUtil::readf(m_stream, kMsgCDataPort, &port)) {
+    if (ProtocolUtil::readf(m_stream, kMsgCDataPort + 4, &port)) {
       m_client->onServerClipboardDataPort(port);
     }
   }
@@ -330,7 +330,7 @@ ServerProxy::ConnectionResult ServerProxy::parseMessage(const uint8_t *code)
 
   else if (memcmp(code, "CDPT", 4) == 0) {
     int16_t port = 0;
-    if (ProtocolUtil::readf(m_stream, kMsgCDataPort, &port)) {
+    if (ProtocolUtil::readf(m_stream, kMsgCDataPort + 4, &port)) {
       m_client->onServerClipboardDataPort(port);
     }
   }
