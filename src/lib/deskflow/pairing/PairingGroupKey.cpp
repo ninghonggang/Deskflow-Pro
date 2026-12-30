@@ -6,7 +6,7 @@
 #include "deskflow/pairing/PairingGroupKey.h"
 
 #include "common/Settings.h"
-#include "deskflow/mesh/IMeshRuntimeQuery.h"
+#include "deskflow/MeshRuntimeAccess.h"
 
 namespace deskflow::pairing {
 
