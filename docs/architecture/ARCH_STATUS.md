@@ -19,14 +19,20 @@
 | `ClipboardPrimaryTransfer` | `deskflow/clipboard/` | as-built | `Server` 不再持有 `m_primaryReceiver` / `m_fileSenders` | — |
 | `IClipboardHost` | `deskflow/clipboard/` | as-built | 薄组合：7 个角色端口，自身纯虚函数数 0 | — |
 | `ClipboardOwnership` | `deskflow/clipboard/` | as-built | `ownershipOrigin` / `pathResolution` 槽位字段 + echo grab 判定单测 | — |
-| `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | partial | 无 `decide(ClipboardPayload)` | to-be |
+| `CapabilityRegistry` / `TransferPolicy` | `deskflow/clipboard/` | as-built | `TransferPolicy::decide` + Orchestrator lazy 同步 | MB |
+| `IClipboardAsyncFileFetchPort` | `deskflow/clipboard/` | as-built | `clipboardAsyncFileFetchPort()`；`ServerProxy1_9` 出站 lazy offer | MB |
+| `IFileTransferUI` | `deskflow/clipboard/` | as-built | `IpcFileTransferUI` → `IGuiCoreIpcPort` | MB |
+| `IFileClipSessionFactory` | `deskflow/clipboard/` | as-built | `fileClipSessionFactory()`；Orchestrator 建 Receiver/Sender | MB |
+| `IConnectionSessionFactory` | `connection/` + `server/` | as-built | `ClientListener` 创建 `ClientProxyUnknown` | MB |
+| `IInputOwnershipPort` / `ISwitchPolicyProvider` | `deskflow/input/` | as-built | `Server` / `ServerApp` 注入 | MB |
+| `ICoreProcessLauncherPort` | `gui/ports/` | as-built | GUI 主 core start/stop/restart | MB |
+| `ProConnectionPanelQuery` | `gui/usecases/` | as-built | 连接面板拓扑/徽章 ViewModel | MB |
 | `IFileClipTransport` | — | removed (WP-1) | 需时按 to-be 重设计 | — |
 | `INonFileClipboardSync` | `deskflow/clipboard/` | as-built | `BarrierClipboardTextSync` + `Server::syncClipboards` 以 `m_textSeqNum`/`m_syncedTextSeq` 去重 push | — |
 | `IClipboardImageSync` | `deskflow/clipboard/` | as-built | `BarrierClipboardImageSync` + `Server::syncClipboards` 以 `m_imageSeqNum`/`m_syncedImageSeq` 去重 push | — |
 | `ClipboardEagerLanes` / `ClipboardThreeWayContract` | `deskflow/clipboard/` | as-built | 三路格式契约与 lane 填充；单测 `ClipboardThreeWayIsolationTests` | — |
-| `FileClipSession` / `FileDescriptor` | — | to-be | 现状 `fileclip::Receiver/Sender/Manifest` | — |
-| `IFileTransferUI` | — | to-be | 现状 progress dialog 在基础设施 | — |
-| `LazyFileTransport` / `EagerFileTransport` | — | to-be | 现状 Proxy + `fileclip` | — |
+| `FileClipSession` / `FileDescriptor` | — | to-be | 高层会话命名；传输由 `IFileClipSessionFactory` 覆盖 | — |
+| `LazyFileTransport` / `EagerFileTransport` | — | to-be | 协议 1.6/1.9 仍经 `fileclip` + Proxy | — |
 
 ---
 
