@@ -213,6 +213,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/MeshConnectionStrategyRegistry.h
   mesh/MeshGroupRegistryBuilder.cpp
   mesh/MeshGroupRegistryBuilder.h
+  mesh/MeshInboundPeerConnectService.cpp
+  mesh/MeshInboundPeerConnectService.h
   mesh/IMeshGroupConfigSource.h
   mesh/IMeshRuntimeQuery.h
   mesh/MeshPlanService.cpp

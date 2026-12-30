@@ -35,7 +35,7 @@
 #include "deskflow/input/InputSwitchHintCodec.h"
 #include "common/Settings.h"
 #include "common/adapters/PeerEndpointAccess.h"
-#include "deskflow/pairing/PairingGroupKey.h"
+#include "deskflow/mesh/MeshInboundPeerConnectService.h"
 #include "deskflow/pairing/PeerEndpointService.h"
 #include "deskflow/mesh/PanicKeyHandler.h"
 #include "deskflow/mesh/HostStateBroadcast.h"
@@ -360,22 +360,20 @@ void Server::adoptClient(BaseClientProxy *client)
     }
   }
   LOG_DEBUG("client \"%s\" has connected", getName(client).c_str());
-  if (deskflow::pairing::hasConfiguredGroupKey()) {
-    const QString peerScreen = QString::fromStdString(getName(client));
-    (void)deskflow::common::adapters::peerEndpointService().recordInboundPeerScreen(peerScreen);
-  }
-  if (!meshStableId.empty()) {
-    deskflow::common::adapters::peerEndpointService().setLastPeerStableId(QString::fromStdString(meshStableId));
-  }
   const std::string inboundPeerHost = peerIpv4FromClientStream(client->getStream());
-  if (!inboundPeerHost.empty()) {
-    const QString screen = QString::fromStdString(getName(client));
-    const quint16 servicePort = m_bootstrapOptions.coreServicePort;
+  const QString peerScreen = QString::fromStdString(getName(client));
+  if (const auto roam = deskflow::mesh::applyInboundMeshPeerConnect(
+          deskflow::common::adapters::peerEndpointService(), peerScreen, meshStableId, inboundPeerHost,
+          m_bootstrapOptions.coreServicePort
+      )) {
     ipcSendToClient(
         QStringLiteral("meshPeerEndpoint"),
-        QStringLiteral("%1,%2,%3").arg(screen, QString::fromStdString(inboundPeerHost), QString::number(servicePort))
+        QStringLiteral("%1,%2,%3").arg(roam->peerScreen, roam->inboundHost, QString::number(roam->servicePort))
     );
-    LOG_INFO("mesh ROAM: inbound peer %s at %s (GUI dial-back)", qPrintable(screen), inboundPeerHost.c_str());
+    LOG_INFO(
+        "mesh ROAM: inbound peer %s at %s (GUI dial-back)", qPrintable(roam->peerScreen),
+        qPrintable(roam->inboundHost)
+    );
   }
   ipcSendConnectionState(deskflow::core::ConnectionState::Connected);
   sendConnectedClientsIpc();
