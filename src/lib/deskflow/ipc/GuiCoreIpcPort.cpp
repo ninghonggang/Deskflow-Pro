@@ -44,6 +44,25 @@ void BarrierGuiCoreIpcPort::sendMeshPanicDisconnect()
   ipcSendToClient(QStringLiteral("meshPanic"), QStringLiteral("disconnect"));
 }
 
+void BarrierGuiCoreIpcPort::notifyClipboardFailed(
+    const QString &peer, const QString &direction, const QString &reason
+)
+{
+  ipcSendToClient(QStringLiteral("clipboardFailed"), QStringLiteral("%1,%2,%3").arg(peer, direction, reason));
+}
+
+void BarrierGuiCoreIpcPort::sendClipboardProgress(
+    const QString &phase, const qint64 done, const qint64 total, const QString &peer
+)
+{
+  ipcSendClipboardProgress(phase, done, total, peer);
+}
+
+void BarrierGuiCoreIpcPort::sendIpcCommand(const QString &tag, const QString &payload)
+{
+  ipcSendToClient(tag, payload);
+}
+
 IGuiCoreIpcPort &guiCoreIpcPort()
 {
   static BarrierGuiCoreIpcPort kPort;

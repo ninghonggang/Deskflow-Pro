@@ -6,27 +6,25 @@
 
 #include "server/ServerClipboardHost.h"
 
-#include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/ipc/IGuiCoreIpcPort.h"
 #include "server/PrimaryClient.h"
 #include "server/Server.h"
 
 void ServerClipboardHost::sendIpc(const QString &tag, const QString &payload)
 {
-  ipcSendToClient(tag, payload);
+  deskflow::ipc::guiCoreIpcPort().sendIpcCommand(tag, payload);
 }
 
 void ServerClipboardHost::notifyClipboardFailed(const QString &peer, const char *direction, const char *reason)
 {
-  ipcSendToClient(
-      QStringLiteral("clipboardFailed"),
-      QStringLiteral("%1,%2,%3")
-          .arg(peer, QString::fromLatin1(direction), QString::fromLatin1(reason))
+  deskflow::ipc::guiCoreIpcPort().notifyClipboardFailed(
+      peer, QString::fromLatin1(direction), QString::fromLatin1(reason)
   );
 }
 
 void ServerClipboardHost::sendClipboardProgress(const QString &phase, qint64 done, qint64 total, const QString &peer)
 {
-  ipcSendClipboardProgress(phase, done, total, peer);
+  deskflow::ipc::guiCoreIpcPort().sendClipboardProgress(phase, done, total, peer);
 }
 
 void ServerClipboardHost::syncClipboardsToActive()
