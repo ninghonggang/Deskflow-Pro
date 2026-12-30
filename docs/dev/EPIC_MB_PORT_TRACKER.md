@@ -3,6 +3,17 @@
 真源对照：`PRO_TARGET_ARCHITECTURE.md` · `ARCH_STATUS.md`  
 **约定**：每项独立 commit；`done` = 已接线 + 主调用点迁出。
 
+## 已完成（`main` ≥ `300c06b` + 本波）
+
+| ID | 说明 |
+|----|------|
+| M-2 | `ILayoutPeerInference` |
+| M-3 | `IMeshConnectionStrategySelector` |
+| C-5 | `IGuiCoreIpcPort` |
+| C-3 | `IPeerTlsTrustPort` |
+| M-7 | `IMeshOutboundInstanceLock` |
+| X-1 | arch-lint GUI `LastPeer*` 禁令 |
+
 ## 已完成（`main` ≥ `de8bca7`）
 
 | ID | 说明 | Commit 区间 |
@@ -21,12 +32,7 @@
 
 ### 组网 / 连接（优先）
 
-- [ ] M-2：`loadSnapshot` 屏名推断迁 pairing/layout 端口
-- [ ] M-3：`IMeshStrategySelector`（`connectionStrategyId`）
-- [ ] M-4+：`Server` mesh IPC（INSW/HSTA/DLRV）→ `MeshWireFacade`
-- [ ] M-7：`MeshOutboundInstanceLock` 与 `IMeshOutboundLauncher` 同域
-- [ ] C-5：`IConnectionIpcPort`（meshPeerEndpoint / connectionState）
-- [ ] C-3：`IPeerTrustPort`（自动信任指纹）
+- [ ] M-4+：`Server` 线协议（DLRV/HSTA/剪贴板 IPC）→ 继续 Facade
 - [ ] C-1：`IConnectionSessionFactory`
 - [ ] C-2：`IPeerHandshake` 扫尾 `ClientProxy*`
 
@@ -43,6 +49,6 @@
 
 ### 横切
 
-- [ ] X-1：`arch-lint` 禁止 GUI/UseCase 直写 `Settings::Pairing::LastPeer*`
+- [x] X-1：`arch-lint` 禁止 GUI 直写 `Settings::Pairing::LastPeer*`
 - [ ] X-2：各域 Fake 适配器单测模板
 - [ ] X-3：`ARCH_STATUS` 清零 `partial`/`to-be`
