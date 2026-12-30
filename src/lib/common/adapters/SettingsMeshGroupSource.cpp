@@ -7,7 +7,8 @@
 
 #include "common/Settings.h"
 #include "common/adapters/QtLocalAddressProbe.h"
-#include "common/adapters/SettingsLayoutStore.h"
+#include "common/adapters/SettingsLayoutPeerInference.h"
+#include "common/adapters/SettingsMeshStrategySelector.h"
 #include "common/adapters/SettingsPeerEndpointStore.h"
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 #include "deskflow/pairing/PairingGroupKey.h"
@@ -55,25 +56,6 @@ void migrateLegacyPeerFromClientSettings(const deskflow::mesh::ILocalAddressProb
   }
 }
 
-QString inferPeerScreenFromLayout(const QString &localScreenName)
-{
-  if (localScreenName.trimmed().isEmpty()) {
-    return {};
-  }
-  const auto layout = SettingsLayoutStore().currentLayout();
-  if (!layout.has_value()) {
-    return {};
-  }
-  for (const auto &placement : layout->placements) {
-    const auto name = placement.hostComputerName.trimmed();
-    if (name.isEmpty() || name.compare(localScreenName, Qt::CaseInsensitive) == 0) {
-      continue;
-    }
-    return name;
-  }
-  return {};
-}
-
 } // namespace
 
 void SettingsMeshGroupSource::migrateLegacyMeshSettings()
@@ -95,7 +77,7 @@ deskflow::mesh::MeshGroupSnapshot SettingsMeshGroupSource::loadSnapshot()
   snapshot.peerHost = peerSnap.effectivePeerHost();
   snapshot.peerScreenName = peerSnap.lastPeerScreenName;
   if (snapshot.peerScreenName.isEmpty() && !snapshot.peerHost.isEmpty()) {
-    snapshot.peerScreenName = inferPeerScreenFromLayout(snapshot.localScreenName);
+    snapshot.peerScreenName = layoutPeerInference().inferPeerScreenName(snapshot.localScreenName);
     if (!snapshot.peerScreenName.isEmpty()) {
       auto &store = peerEndpointStore();
       store.setLastPeerScreenName(snapshot.peerScreenName);
@@ -128,11 +110,7 @@ deskflow::mesh::MeshGroupConfigView SettingsMeshGroupSource::loadConfigView(cons
 
 QString SettingsMeshGroupSource::connectionStrategyId(bool defaultSymmetricWhenEmpty)
 {
-  const auto stored = Settings::value(Settings::Pairing::MeshConnectionStrategyId).toString();
-  if (!stored.isEmpty()) {
-    return stored;
-  }
-  return defaultSymmetricWhenEmpty ? QStringLiteral("symmetric-listen-dial") : QStringLiteral("star-hub");
+  return meshConnectionStrategySelector().strategyId(defaultSymmetricWhenEmpty);
 }
 
 } // namespace deskflow::common::adapters

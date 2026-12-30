@@ -45,10 +45,14 @@ add_library(common STATIC
   adapters/MeshPeerDiscoveryDnsResolve.h
   adapters/SettingsLayoutStore.cpp
   adapters/SettingsLayoutStore.h
+  adapters/SettingsLayoutPeerInference.cpp
+  adapters/SettingsLayoutPeerInference.h
   adapters/SettingsMeshGroupSource.cpp
   adapters/SettingsMeshGroupSource.h
   adapters/SettingsMeshGroupConfigSource.cpp
   adapters/SettingsMeshGroupConfigSource.h
+  adapters/SettingsMeshStrategySelector.cpp
+  adapters/SettingsMeshStrategySelector.h
   adapters/SettingsPeerEndpointStore.cpp
   adapters/SettingsPeerEndpointStore.h
   adapters/PeerEndpointAccess.cpp

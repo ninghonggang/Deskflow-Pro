@@ -176,6 +176,7 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   input/SwitchPolicy.h
   input/PublicInputApi.h
   layout/ILayoutCompiler.h
+  layout/ILayoutPeerInference.h
   clipboard/INonFileClipboardSync.h
   clipboard/BarrierClipboardTextSync.cpp
   clipboard/BarrierClipboardTextSync.h
@@ -220,6 +221,7 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/MeshInboundPeerConnectService.cpp
   mesh/MeshInboundPeerConnectService.h
   mesh/IMeshGroupConfigSource.h
+  mesh/IMeshConnectionStrategySelector.h
   mesh/IMeshRuntimeQuery.h
   mesh/MeshPlanService.cpp
   mesh/MeshPlanService.h
