@@ -206,6 +206,11 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/IFileTransferUI.h
   clipboard/IFilePromiseProvider.h
   clipboard/IClipboardImageSync.h
+  clipboard/transport/ClipboardDataPortCodec.cpp
+  clipboard/transport/ClipboardDataPortCodec.h
+  clipboard/transport/ClipboardDataSession.cpp
+  clipboard/transport/ClipboardDataSession.h
+  clipboard/transport/IClipboardDataSession.h
   pairing/DiscoveryGroupKeyValidator.cpp
   pairing/DiscoveryGroupKeyValidator.h
   pairing/IGroupMembershipValidator.h

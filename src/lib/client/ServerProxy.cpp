@@ -22,6 +22,7 @@
 #include "deskflow/mesh/LayoutBroadcastService.h"
 #include "deskflow/mesh/MeshHostStateRegistry.h"
 #include "deskflow/ProtocolUtil.h"
+#include "deskflow/clipboard/transport/ClipboardDataSession.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "io/IStream.h"
 
@@ -147,6 +148,13 @@ ServerProxy::ConnectionResult ServerProxy::parseHandshakeMessage(const uint8_t *
     uint8_t accepted = 0;
     if (ProtocolUtil::readf(m_stream, kMsgCScreenCatalogAck, &accepted)) {
       LOG_DEBUG("screen catalog ack from server: %u", accepted);
+    }
+  }
+
+  else if (memcmp(code, "CDPT", 4) == 0) {
+    int16_t port = 0;
+    if (ProtocolUtil::readf(m_stream, kMsgCDataPort, &port)) {
+      m_client->onServerClipboardDataPort(port);
     }
   }
 
@@ -320,6 +328,13 @@ ServerProxy::ConnectionResult ServerProxy::parseMessage(const uint8_t *code)
     // accept and discard no-op
   }
 
+  else if (memcmp(code, "CDPT", 4) == 0) {
+    int16_t port = 0;
+    if (ProtocolUtil::readf(m_stream, kMsgCDataPort, &port)) {
+      m_client->onServerClipboardDataPort(port);
+    }
+  }
+
   else if (memcmp(code, kMsgCEnter, 4) == 0) {
     enter();
   }
@@ -342,6 +357,14 @@ ServerProxy::ConnectionResult ServerProxy::parseMessage(const uint8_t *code)
 
   else if (memcmp(code, kMsgCInfoAck, 4) == 0) {
     infoAcknowledgment();
+  }
+
+  else if (memcmp(code, kMsgCClipboardChanged, 4) == 0) {
+    recvClipboardChanged();
+  }
+
+  else if (memcmp(code, kMsgCClipboardFetch, 4) == 0) {
+    recvClipboardFetch();
   }
 
   else if (memcmp(code, kMsgDClipboard, 4) == 0) {
@@ -435,12 +458,84 @@ void ServerProxy::relayClipboardMarshalled(ClipboardID id, uint32_t seq, std::st
   m_clipboardSender.sendClipboard(std::move(marshalled), id, m_clipboardSeqNum);
 }
 
+void ServerProxy::setPeerProtocolMinor(int16_t minor)
+{
+  m_peerProtocolMinor = minor;
+}
+
+bool ServerProxy::clipboardDataChannelEnabled() const
+{
+  return m_peerProtocolMinor >= 10;
+}
+
 void ServerProxy::onClipboardChanged(ClipboardID id, const IClipboard *clipboard)
 {
   std::string data = IClipboard::marshall(clipboard);
   LOG_DEBUG("sending clipboard %d seqnum=%d", id, m_clipboardSeqNum);
 
+  if (clipboardDataChannelEnabled()) {
+    m_stagedSend[id] = StagedClipboard{data, m_clipboardSeqNum};
+    ProtocolUtil::writef(m_stream, kMsgCClipboardChanged, static_cast<int>(id), static_cast<uint32_t>(m_clipboardSeqNum));
+    m_stream->flush();
+    return;
+  }
+
   m_clipboardSender.sendClipboard(std::move(data), id, m_clipboardSeqNum);
+}
+
+void ServerProxy::onClipboardDataReceived(ClipboardID id, uint32_t seq, std::string payload)
+{
+  Q_UNUSED(seq);
+  Clipboard clipboard;
+  clipboard.unmarshall(payload, 0);
+  m_client->setClipboard(id, &clipboard);
+
+  LOG_INFO("clipboard was updated (data channel)");
+  ipcSendToClient(QStringLiteral("clipboardReceived"));
+}
+
+void ServerProxy::recvClipboardChanged()
+{
+  ClipboardID id = 0;
+  uint32_t seq = 0;
+  if (!ProtocolUtil::readf(m_stream, kMsgCClipboardChanged + 4, &id, &seq)) {
+    return;
+  }
+  if (id >= kClipboardEnd) {
+    return;
+  }
+  LOG_DEBUG("clipboard changed notify: id=%d seq=%u from server", static_cast<int>(id), seq);
+  ProtocolUtil::writef(m_stream, kMsgCClipboardFetch, static_cast<int>(id), static_cast<uint32_t>(seq));
+  m_stream->flush();
+}
+
+void ServerProxy::recvClipboardFetch()
+{
+  ClipboardID id = 0;
+  uint32_t seq = 0;
+  if (!ProtocolUtil::readf(m_stream, kMsgCClipboardFetch + 4, &id, &seq)) {
+    return;
+  }
+  if (id >= kClipboardEnd) {
+    return;
+  }
+  const auto staged = m_stagedSend[id];
+  if (!staged || staged->seq != seq) {
+    LOG_DEBUG("clipboard fetch: no staged payload id=%d seq=%u", static_cast<int>(id), seq);
+    return;
+  }
+  deskflow::clipboard::transport::ClipboardDataSession *session = m_client->clipboardDataSession();
+  if (session == nullptr || !session->isReady()) {
+    LOG_WARN("clipboard fetch: data session not ready");
+    return;
+  }
+  if (session->transferInFlight()) {
+    LOG_DEBUG("clipboard fetch: transfer in progress, skip");
+    return;
+  }
+  std::string payload = staged->marshalled;
+  m_stagedSend[id].reset();
+  session->sendClipboardPayload(std::move(payload), id, seq);
 }
 
 void ServerProxy::sendInputSwitchHint(const QString &targetScreenName)
@@ -613,6 +708,21 @@ void ServerProxy::setClipboard()
 {
   // a large clipboard can hold keep-alives back past the timeout, but its chunks show the server is alive
   resetKeepAliveAlarm();
+
+  if (clipboardDataChannelEnabled()) {
+    ClipboardID id = 0;
+    uint32_t seq = 0;
+    const auto r = ClipboardChunk::assemble(
+        m_stream, m_clipboardDataCached, id, seq, m_clipboardChunkState, m_client->getMaximumClipboardReceiveSizeBytes()
+    );
+    if (r == TransferState::Finished || r == TransferState::Error) {
+      LOG_WARN("discarded unexpected DCLP on control from server (data channel negotiated)");
+      m_clipboardDataCached.clear();
+      m_clipboardChunkState = {};
+      m_clipboardReceiveIsFile = -1;
+    }
+    return;
+  }
 
   // parse
   ClipboardID id;

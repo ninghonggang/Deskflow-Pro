@@ -226,6 +226,19 @@
 |----|------|------|------|
 | M5-1 | A1–A15 子集（对称连接） | `done` | `pro-test.sh` / `mesh-code-verify.sh`；**verified** 待 R1-7 | 2026-12-18 |
 | M5-2 | 双 client + CFET 回归 | `done` | 单测覆盖；**verified** 待 R1-7 | 2026-12-18 |
+| M5-3 | 数据通道落地后 A1–A15 复验 | `todo` | 依赖 Epic **CT** CT-2+ | 2026-12-30 |
+
+---
+
+## Epic CT — 剪贴板控制/数据双 TLS（G7 · `CLIPBOARD_AND_DATA_TRANSPORT.md`）
+
+| ID | 任务 | 状态 | 备注 |
+|----|------|------|------|
+| CT-1 | 24802 listen + Hello `dataPort` + `IClipboardDataSession` | `done` | CDPT/CDPN·CDPO；协议 1.10；`core/dataPort` 默认 24802 |
+| CT-2 | CLCH/CLBF + 数据面 DCLP；24800 停 eager DCLP（新 peer） | `done` | 代码已接线；Win 需 commit+push 后 win-deploy 复验 |
+| CT-3 | FCHK/FFIN 迁数据面 | `todo` | COFR/CFET 仍在 24800 |
+| CT-4 | 移除 mesh eager relay；lint 禁止控制连接大块 DCLP | `todo` | 对称 mesh 单路径 |
+| CT-5 | 旧 peer 降级 + 设置默认强制数据通道 | `todo` | |
 
 ---
 

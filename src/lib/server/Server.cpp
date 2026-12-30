@@ -8,6 +8,8 @@
 
 #include "server/Server.h"
 
+#include "deskflow/clipboard/transport/ClipboardDataSession.h"
+#include "server/ClientProxy1_6.h"
 #include "server/ServerClipboardIdleSync.h"
 
 #include "base/IEventQueue.h"
@@ -270,6 +272,39 @@ Server::~Server()
 size_t Server::getMaximumClipboardSizeBytes() const
 {
   return m_maximumClipboardSize * 1024;
+}
+
+void Server::adoptClipboardDataSession(
+    std::string peerName, std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> session
+)
+{
+  if (session == nullptr || peerName.empty()) {
+    return;
+  }
+  const auto clientIt = m_clients.find(peerName);
+  if (clientIt == m_clients.end()) {
+    LOG_WARN("clipboard data: no control client \"%s\" for data session", peerName.c_str());
+    return;
+  }
+
+  BaseClientProxy *proxy = clientIt->second;
+  session->setOnClipboardReceived([proxy](ClipboardID id, uint32_t seq, std::string payload) {
+    auto *client16 = dynamic_cast<ClientProxy1_6 *>(proxy);
+    if (client16 == nullptr) {
+      return;
+    }
+    client16->onClipboardPayloadFromDataChannel(id, seq, std::move(payload));
+  });
+
+  m_clipboardDataSessions.erase(peerName);
+  m_clipboardDataSessions.emplace(peerName, std::move(session));
+  LOG_INFO("clipboard data: linked data session for \"%s\"", peerName.c_str());
+}
+
+deskflow::clipboard::transport::ClipboardDataSession *Server::clipboardDataSessionFor(const std::string &peerName)
+{
+  const auto it = m_clipboardDataSessions.find(peerName);
+  return it != m_clipboardDataSessions.end() ? it->second.get() : nullptr;
 }
 
 bool Server::setConfig(const ServerConfig &config)
@@ -2437,6 +2472,8 @@ bool Server::removeClient(BaseClientProxy *client)
   m_events->removeHandler(ClientInputSwitchHint, client->getEventTarget());
 
   cleanupFileClipboardForClient(client);
+
+  m_clipboardDataSessions.erase(getName(client));
 
   if (client != m_primaryClient) {
     m_clipboardOrchestrator.unregisterPeer(getName(client));

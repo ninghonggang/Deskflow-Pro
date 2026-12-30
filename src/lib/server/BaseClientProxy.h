@@ -110,9 +110,15 @@ public:
   void setMeshHostStableId(std::string stableId);
   [[nodiscard]] const std::string &meshHostStableId() const;
 
+  void setPeerProtocolMinor(int16_t minor);
+  [[nodiscard]] int16_t peerProtocolMinor() const;
+  /** Protocol 1.10+: bulk clipboard uses second TCP port (Epic CT-2). */
+  [[nodiscard]] bool clipboardDataChannelEnabled() const;
+
 private:
   std::string m_name;
   std::string m_meshHostStableId;
+  int16_t m_peerProtocolMinor = -1;
   int32_t m_x = 0;
   int32_t m_y = 0;
 };

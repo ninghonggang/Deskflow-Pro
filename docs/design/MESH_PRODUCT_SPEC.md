@@ -228,7 +228,7 @@ ILayoutStore    { layouts(), upsert(), remove(), applyAuthorityLayout() }
 | **A·Win 注入** | `LLMHF_INJECTED` 经 hook 传入 `MotionInfo.m_fromInjected`，与 mesh 标志双保险。 |
 | **A·注入辨识** | reclaim 仅响应 **本地物理** 事件：macOS `CGEventSourceUnixProcessID`≠本进程；Windows 侧同机注入在过渡期由 outbound 连接态与 hook 纪律兜底。 |
 | **边界稳定** | 切换后短窗（`kMeshBorderSwitchGraceMs`）内抑制对端边界立即回跳；reclaim 回本机时 **nudge** 光标离开 jump zone，避免落点贴在右缘（如 3711）触发下一帧越界。 |
-| **剪贴板（同源）** | 仅 server core 抓取/广播；outbound `EnableClipboard=false` + `Client::sendClipboard`/`grab` 早退；策略在 `SymmetricMeshUseCase::writeOutboundClientSettings`。**注意**：`5535297` 在 `Client::setOptions` 用本地 `EnableClipboard` 覆盖 server hello 是 D-01 过渡约束，不替代文本/图片/文件三路隔离（`PRO_TARGET_ARCHITECTURE.md` §3.4.1）。 |
+| **剪贴板（同源 + 传输）** | 仅 **server core** 参与剪贴板信令与 **24802 数据会话**；outbound `EnableClipboard=false` 且 **禁止** `meshRelayPrimaryEagerClipboard` 叠第二条 eager 路径。控制 **24800**：CCLP/CLCH/CLBF、COFR、CFET；大块 **24802**：DCLP/FCHK（`CLIPBOARD_AND_DATA_TRANSPORT.md`，Epic **CT**）。三路逻辑隔离见 `PRO_TARGET_ARCHITECTURE.md` §3.4.1。 |
 | **验收** | 见 `MESH_DEVELOPMENT_TRACKER.md` § **G1 签收标准（D-01）**。 |
 
 #### 5.2.3 输入所有权（D-01b · 交叉态）

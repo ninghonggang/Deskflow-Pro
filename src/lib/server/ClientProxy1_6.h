@@ -8,8 +8,11 @@
 
 #include "deskflow/ClipboardChunk.h"
 #include "deskflow/ClipboardSender.h"
+#include "deskflow/ClipboardTypes.h"
 #include "server/ClientProxy1_5.h"
 
+#include <array>
+#include <optional>
 #include <string>
 
 class Server;
@@ -32,10 +35,22 @@ public:
   void sendFileClipboardFinish(ClipboardID id, uint32_t seq, uint32_t entryIndex, const std::string &digest);
   void sendFileClipboardCancel(ClipboardID id, uint32_t seq, uint8_t reason) override;
 
+  void onClipboardPayloadFromDataChannel(ClipboardID id, uint32_t seq, std::string payload);
+
 protected:
   bool parseMessage(const uint8_t *code) override;
 
 private:
+  struct StagedClipboard
+  {
+    std::string marshalled;
+    uint32_t seq = 0;
+  };
+
+  void applyReceivedClipboard(ClipboardID id, uint32_t seq, std::string &payload);
+  bool recvClipboardChanged();
+  bool recvClipboardFetch();
+  bool discardControlChannelDclp();
   bool recvFileOffer();
   bool recvFileFetch();
   bool recvFileChunk();
@@ -48,4 +63,6 @@ private:
   ClipboardChunkAssemblyState m_clipboardChunkState;
   //! Whether the transfer being received carries files: -1 unknown yet, 0 no, 1 yes
   int m_clipboardReceiveIsFile = -1;
+  std::array<std::optional<StagedClipboard>, kClipboardEnd> m_stagedSend;
+  std::array<uint32_t, kClipboardEnd> m_outboundClipSeq{};
 };

@@ -12,7 +12,7 @@ alwaysApply: true
 
 ## 产品方向（与 USER_GOALS 一致，文档随实现修订）
 
-主窗 + 独立屏幕布局页、品牌 B、长密钥、对称 mesh（listen+dial）、Qt Widgets + 24800、**四域端口化**（见 `docs/architecture/PRO_TARGET_ARCHITECTURE.md`）。  
+主窗 + 独立屏幕布局页、品牌 B、长密钥、对称 mesh（listen+dial）、Qt Widgets + **24800 控制 / 24802 剪贴板数据**、**四域端口化**（见 `PRO_TARGET_ARCHITECTURE.md` §3.4.2）。  
 **无「冻结挡实现」**：未完成的端口抽取记 Epic MB，不得以此减少 G1/G2 修复力度。
 
 ## 文档阅读顺序（开发前）
@@ -25,7 +25,7 @@ alwaysApply: true
 | 4 | `docs/design/ui/MAIN_WINDOW_REDESIGN.md` |
 | 5 | `.cursor/skills/deskflow-pro-development/SKILL.md` |
 
-剪贴板行为语义：`docs/dev/clipboard_lazy_transfer.md`。
+剪贴板：`docs/design/CLIPBOARD_AND_DATA_TRANSPORT.md`（传输）+ `docs/dev/clipboard_lazy_transfer.md`（懒传行为）。
 
 ## Agent 禁止行为
 

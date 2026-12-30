@@ -23,6 +23,14 @@ const char *const kMsgCScreenSaver = "CSEC%1i";
 const char *const kMsgCResetOptions = "CROP";
 const char *const kMsgCInfoAck = "CIAK";
 const char *const kMsgCKeepAlive = "CALV";
+/** Control channel: server advertises clipboard data TCP port (protocol 1.10+). */
+const char *const kMsgCDataPort = "CDPT%2i";
+const char *const kMsgCClipboardChanged = "CLCH%1i%4i";
+const char *const kMsgCClipboardFetch = "CLBF%1i%4i";
+/** Data channel: peer liveness after TLS (payload = screen name). */
+const char *const kMsgDDataPing = "CDPN%s";
+/** Data channel: pong to CDPN. */
+const char *const kMsgDDataPong = "CDPO";
 
 // This is weird, it goes from DKDN to DKDL. Someone misunderstood the pattern (keep the
 // code, pick the form by negotiated version). Do not copy this.

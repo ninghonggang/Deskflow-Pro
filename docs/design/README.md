@@ -7,7 +7,8 @@
 
 | 文档 | 内容 | 状态 |
 |------|------|------|
-| **[USER_GOALS.md](./USER_GOALS.md)** | **用户 P0 目标 + 首期不做 + 实施顺序** | **真源** |
+| **[USER_GOALS.md](./USER_GOALS.md)** | **用户 P0 目标 + Out of scope + 实施顺序** | **真源** |
+| **[CLIPBOARD_AND_DATA_TRANSPORT.md](./CLIPBOARD_AND_DATA_TRANSPORT.md)** | **剪贴板：控制/数据双 TLS、CLCH/CLBF、Epic CT** | **真源 · 2026-12-30** |
 | [DESKFLOW_PRO_PRODUCT_DESIGN.md](./DESKFLOW_PRO_PRODUCT_DESIGN.md) | 产品背景、流程图（次要） | 0.2 修订；已清 `[DECISION]`/「未冻结」冲突口径，以 USER_GOALS 为准 |
 | [../architecture/DESKFLOW_PRO_ARCHITECTURE.md](../architecture/DESKFLOW_PRO_ARCHITECTURE.md) | 技术架构、剪贴板端口、§6 多机 mesh | §1–4/7–8 草案；§3.2/§6 标 partial；状态见 [ARCH_STATUS](../architecture/ARCH_STATUS.md) |
 | [ui/MAIN_WINDOW_REDESIGN.md](./ui/MAIN_WINDOW_REDESIGN.md) | 主窗口信息架构、线框、Qt 映射 | **已冻结 · UI-1b 已施工** |
@@ -47,8 +48,9 @@
 | MOMX | `.cursor/rules/momx-designcraft-lifecycle.mdc` | 阶段 Read、设计先于代码、评审闸门 |
 | DesignCraft | `~/.cursor/skills/designcraft-guide/SKILL.md` | 路由：一次只加载 1–2 个设计技能 |
 
-## 冻结摘要（详述见 USER_GOALS.md）
+## 产品摘要（详述见 USER_GOALS.md）
 
-2026-12-17 用户已确认：**对等键鼠 + 对称 mesh + 主窗/布局 Pro 皮 + 长密钥 + 品牌 B**。  
-2026-12-18 **DisplayTile**：扩展屏为电脑附属显示器，仅布局/展示，不参与 mesh 连接与传输（见 `MESH_PRODUCT_SPEC.md` §5.2.1）。  
-Agent 默认实施顺序见 `USER_GOALS.md` §6；**不得**再要求用户重复确认上述项。
+2026-12-17：**对等键鼠 + 对称 mesh + 主窗/布局 Pro 皮 + 长密钥 + 品牌 B**。  
+2026-12-30：**剪贴板传输**按 ShareMouse 合理语义 — **24800 控制 + 24802 数据**（`CLIPBOARD_AND_DATA_TRANSPORT.md`）；废止「首期单端口混传」。  
+2026-12-18 **DisplayTile**：扩展屏仅布局/展示，不参与 mesh 传输（`MESH_PRODUCT_SPEC.md` §5.2.1）。  
+实施顺序见 `USER_GOALS.md` §6。

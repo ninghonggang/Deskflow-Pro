@@ -57,6 +57,9 @@ namespace deskflow::fileclip {
 class Receiver;
 class Sender;
 }
+namespace deskflow::clipboard::transport {
+class ClipboardDataSession;
+}
 
 //! Deskflow server
 /*!
@@ -247,6 +250,14 @@ public:
       BaseClientProxy *client, ClipboardID id, uint32_t seq, uint32_t entryIndex, const std::string &digest
   );
   void onFileClipboardCancel(BaseClientProxy *client, ClipboardID id, uint32_t seq, uint8_t reason);
+
+  //! Epic CT: attach inbound clipboard data TLS session to a control peer by screen name.
+  void adoptClipboardDataSession(
+      std::string peerName, std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> session
+  );
+  [[nodiscard]] deskflow::clipboard::transport::ClipboardDataSession *clipboardDataSessionFor(
+      const std::string &peerName
+  );
 
   //@}
 
@@ -503,6 +514,8 @@ private:
   deskflow::clipboard::CapabilityRegistry m_clipboardCapabilities;
   ServerClipboardHost m_clipboardHost;
   deskflow::clipboard::ClipboardOrchestrator m_clipboardOrchestrator;
+
+  std::map<std::string, std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession>> m_clipboardDataSessions;
 
   std::unique_ptr<deskflow::platform::IPlatformEventPump> m_platformEventPump;
   std::unique_ptr<deskflow::platform::IPlatformStartupPolicy> m_platformStartupPolicy;

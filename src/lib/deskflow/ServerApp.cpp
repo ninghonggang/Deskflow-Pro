@@ -29,6 +29,7 @@
 #include "net/SocketMultiplexer.h"
 #include "net/TCPSocketFactory.h"
 #include "server/ClientListener.h"
+#include "server/ClipboardDataListener.h"
 #include "server/ClientProxy.h"
 #include "server/Config.h"
 #include "server/PrimaryClient.h"
@@ -193,6 +194,11 @@ void ServerApp::stopRetryTimer()
   }
 }
 
+void ServerApp::closeClipboardDataListener(ClipboardDataListener *listen)
+{
+  delete listen;
+}
+
 void ServerApp::closeClientListener(ClientListener *listen)
 {
   if (listen != nullptr) {
@@ -208,8 +214,10 @@ void ServerApp::stopServer()
   if (m_serverState == Started) {
     closeServer(m_server);
     closeClientListener(m_listener);
+    closeClipboardDataListener(m_clipboardDataListener);
     m_server = nullptr;
     m_listener = nullptr;
+    m_clipboardDataListener = nullptr;
     m_serverState = Initialized;
   } else if (m_serverState == Starting) {
     stopRetryTimer();
@@ -375,9 +383,19 @@ bool ServerApp::startServer()
   }
 
   ClientListener *listener = nullptr;
+  ClipboardDataListener *dataListener = nullptr;
   try {
     listener = openClientListener(m_config->getDeskflowAddress());
+    NetworkAddress dataAddress(Settings::value(Settings::Core::DataPort).toInt());
+    if (const auto iface = Settings::value(Settings::Core::Interface).toString(); !iface.isEmpty()) {
+      dataAddress = NetworkAddress(iface.toStdString(), Settings::value(Settings::Core::DataPort).toInt());
+    }
+    dataAddress.resolve();
+    dataListener = openClipboardDataListener(dataAddress);
     m_server = openServer(*m_config, m_primaryClient);
+    if (dataListener != nullptr) {
+      dataListener->setServer(m_server);
+    }
     ipcSetMeshRelayFileOfferHandler([this](ClipboardID id, uint32_t seq, const std::string &ownerScreen, const std::string &descriptor) {
       if (m_server != nullptr) {
         m_server->onMeshOutboundRelayedFileOffer(id, seq, ownerScreen, descriptor);
@@ -386,6 +404,7 @@ bool ServerApp::startServer()
     listener->setServer(m_server);
     m_server->setListener(listener);
     m_listener = listener;
+    m_clipboardDataListener = dataListener;
     LOG_DEBUG("started server, waiting for clients");
     ipcSendConnectionState(deskflow::core::ConnectionState::Listening);
     m_serverState = Started;
@@ -404,9 +423,11 @@ bool ServerApp::startServer()
     return true;
   } catch (SocketAddressInUseException &e) {
     LOG_CRIT("cannot listen for clients: %s", e.what());
+    closeClipboardDataListener(dataListener);
     closeClientListener(listener);
   } catch (BaseException &e) {
     LOG_CRIT("failed to start server: %s", e.what());
+    closeClipboardDataListener(dataListener);
     closeClientListener(listener);
     return false;
   }
@@ -496,6 +517,20 @@ ClientListener *ServerApp::openClientListener(const NetworkAddress &address)
   });
 
   return listen;
+}
+
+ClipboardDataListener *ServerApp::openClipboardDataListener(const NetworkAddress &address)
+{
+  using enum SecurityLevel;
+  auto securityLevel = PlainText;
+  if (Settings::value(Settings::Security::TlsEnabled).toBool()) {
+    if (Settings::value(Settings::Security::CheckPeers).toBool()) {
+      securityLevel = PeerAuth;
+    } else {
+      securityLevel = Encrypted;
+    }
+  }
+  return new ClipboardDataListener(getAddress(address), getSocketFactory(), getEvents(), securityLevel, nullptr);
 }
 
 Server *ServerApp::openServer(ServerConfig &config, PrimaryClient *primaryClient)

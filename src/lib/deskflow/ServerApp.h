@@ -32,6 +32,7 @@ namespace deskflow {
 class Computer;
 }
 class ClientListener;
+class ClipboardDataListener;
 class EventQueueTimer;
 class ILogOutputter;
 class IEventQueue;
@@ -85,6 +86,8 @@ public:
   void handleSuspend();
   void handleResume();
   ClientListener *openClientListener(const NetworkAddress &address);
+  ClipboardDataListener *openClipboardDataListener(const NetworkAddress &address);
+  void closeClipboardDataListener(ClipboardDataListener *listen);
   Server *openServer(ServerConfig &config, PrimaryClient *primaryClient);
   bool startServer();
   Server *getServerPtr()
@@ -114,6 +117,7 @@ private:
   deskflow::Computer *m_serverComputer = nullptr;
   PrimaryClient *m_primaryClient = nullptr;
   ClientListener *m_listener = nullptr;
+  ClipboardDataListener *m_clipboardDataListener = nullptr;
   EventQueueTimer *m_timer = nullptr;
   NetworkAddress *m_deskflowAddress = nullptr;
   std::string m_name;

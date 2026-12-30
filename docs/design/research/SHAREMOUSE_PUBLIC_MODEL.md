@@ -4,9 +4,9 @@
 >
 > **对照研究（非产品真源）**：本机 `WorkBuddy/.../ShareMouse-Reverse/` 与 `ShareMouse-Intel/`（`FACTS.md`、`GAP-ANALYSIS.md`）用于理解布局广播与稳定屏 ID；**实施规格**见 [`../MESH_PRODUCT_SPEC.md`](../MESH_PRODUCT_SPEC.md)，**任务**见 [`../MESH_IMPLEMENTATION_TASKS.md`](../MESH_IMPLEMENTATION_TASKS.md)。Pro 当前仍用各机 `deskflow-server.conf` **手动/配对时补格**，W-02 完成后由权威布局推送替代。
 
-## 用户目标（已冻结）
+## 用户目标
 
-两台及以上 **不分主次**；坐在任意一台前，用本机鼠标键盘操作组内各 Deskflow-Pro 节点（光标越界按布局路由）。
+两台及以上 **不分主次**；坐在任意一台前，用本机鼠标键盘操作组内各 Deskflow-Pro 节点（光标越界按布局路由）。传输上对齐 ShareMouse **控制 + 数据双 TCP 语义**（端口号为 Pro 自有）。
 
 ## ShareMouse 公开行为（产品层）
 
@@ -64,13 +64,14 @@ sequenceDiagram
 | **3b-β** | primary 迁移与 hub 选举自动化；与剪贴板 `ClipboardOrchestrator` 并列 | A1–A15 回归 + 双向剪贴板 |
 | **3c** | client↔client 文件中继 | `clipboard_lazy_transfer.md` 扩展 |
 
-## 端口与发现（Pro 选择，非复刻 ShareMouse）
+## 端口与发现（Pro 映射 · 2026-12-30）
 
-| ShareMouse | Deskflow-Pro（冻结方向） |
-|------------|-------------------------|
-| UDP 1046 | **UDP 24801** + 可选 mDNS；组密钥来自长密钥配对 |
-| TCP 6555 | **TCP 24800**（短期不拆第二端口，除非延迟验收失败） |
-| 自动加入同网所有安装 | **同组密钥** 才加入；避免像 SM 默认「全网相亲」 |
+| ShareMouse | Deskflow-Pro |
+|------------|----------------|
+| UDP 1046 发现 | **UDP 24801** + 可选 mDNS；组密钥来自长密钥配对；报文含 **dataPort** |
+| TCP 控制（键鼠 + `clbchanged` 等） | **TCP 24800**（Deskflow 二进制，非 CRLF） |
+| TCP **6555 数据**（剪贴板/拖文件正文） | **TCP 24802**（默认）数据通道；DCLP/FCHK；详见 [`../CLIPBOARD_AND_DATA_TRANSPORT.md`](../CLIPBOARD_AND_DATA_TRANSPORT.md) |
+| 自动加入同网所有安装 | **同组密钥** 才加入 |
 
 ## 参考链接
 

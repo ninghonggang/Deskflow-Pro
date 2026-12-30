@@ -105,6 +105,17 @@ GUI：`src/lib/gui/usecases/*` **只**调应用服务；`ports/*` 注入 core �
 **As-built 进度（勿与 To-Be 混淆）**：`CLIPBOARD_PHASE1_STATUS.md`（基线与 §3.4.1 met/partial 对照）。  
 **OS 约束**：Windows/macOS 仅一块系统剪贴板；To-Be 要求 **逻辑三路 + 平台调用门禁**（file-promise 期不触发 image 延迟渲染、后台读 lane-scoped 等），**不要求**也不可能存在多块 OS 剪贴板。
 
+#### 3.4.2 传输隔离（ShareMouse 数据通道语义 · 2026-12-30）
+
+| 约束 | 要求 | 反例（禁止） |
+|------|------|--------------|
+| **双 TLS 会话** | 控制 **24800** 与数据 **24802**（可配置）；数据会话同等 TLS+指纹 | 在 24800 上发送大 `DCLP`/`FCHK` 与鼠键混排 |
+| **notify + pull** | 控制连接 **CLCH**；对端 **CLBF** 后再开/复用数据会话拉正文 | eager 每次复制在 24800 推全量 DCLP |
+| **单航班** | 每 peer 每 lane 同时至多一个数据传输入 | 0.1s 内多轮 grab/sync 风暴 |
+| **单路径（mesh）** | 剪贴板数据会话仅经 **server core** 与对端建立 | `meshRelayPrimaryEagerClipboard` 叠 KVM 路径 |
+
+规格与阶段：**`docs/design/CLIPBOARD_AND_DATA_TRANSPORT.md`**（Epic **CT**）。端口：`IClipboardDataSession` / `IClipboardDataSessionFactory` 放 `deskflow/clipboard/transport/`。
+
 ### 3.5 Discovery & Pairing
 
 | 端口 | 职责 | 实现 |

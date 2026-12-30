@@ -57,7 +57,7 @@ flowchart LR
 
 ## 首期不做
 
-见 `USER_GOALS.md` §4；`MESH_PRODUCT_SPEC.md` D-01/D-02；布局多 profile、`rc_*`、剪贴板热键、dlopen、ShareMouse 6555 第二端口。
+见 `USER_GOALS.md` §4；`MESH_PRODUCT_SPEC.md` D-01/D-02；布局多 profile、`rc_*`、剪贴板热键、dlopen。剪贴板 **24802 数据通道**：Epic **CT**（`CLIPBOARD_AND_DATA_TRANSPORT.md`），非 ShareMouse 6555 协议复刻。
 
 ---
 

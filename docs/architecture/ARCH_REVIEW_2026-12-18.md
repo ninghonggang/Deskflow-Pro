@@ -105,7 +105,7 @@
 | 设计决策 | ShareMouse 对照 | 评价 |
 |---|---|---|
 | 不抄 CRLF 文本协议，沿用 Deskflow 消息表 | `SM-PRO-003` 40 条命令 | ✅ 正确（`07-vs-deskflow.md` 同结论） |
-| TCP 24800 / UDP 24801，不抄 6555/1046 | `SM-PRO-001/002` | ✅ 正确 |
+| TCP 24800 / UDP 24801，不抄 6555/1046 | `SM-PRO-001/002` | **已修订 2026-12-30**：24802 数据通道采纳 `SM-PRO-005` 语义，见 `CLIPBOARD_AND_DATA_TRANSPORT.md` |
 | TLS 默认开 + 组密钥 + 指纹 | `SM-ENC-006` 默认明文、`SM-SEC-002` 无认证发现 | ✅ 方向领先（但见 D-02/D-09：代码尚未强制） |
 | W-01 稳定屏 ID（`CGDisplayCreateUUIDFromDisplayID` / `DeviceID`） | `SM-CMD-014` 显示器序列号、`SM-MON-004` | ✅ 语义对齐 |
 | W-02 `ScreenLayout` + revision/timestamp/editSource 冲突裁决 | `SM-CMD-015`~`019` 布局命令 | ✅ 比 ShareMouse 更清晰；DisplayTile 不变量（§5.2.1）解决“扩展屏被当节点”的真实坑 |

@@ -22,6 +22,10 @@
 #include <string>
 #include <vector>
 
+namespace deskflow::clipboard::transport {
+class ClipboardDataSession;
+}
+
 namespace deskflow::clipboard {
 class IFilePromiseProvider;
 }
@@ -141,6 +145,11 @@ public:
 
   //! Ask the peer server to switch to \p targetScreen (mesh INSW).
   void sendInputSwitchHint(const QString &targetScreen);
+
+  /** Control channel CDPT (protocol 1.10+). */
+  void onServerClipboardDataPort(int port);
+
+  [[nodiscard]] deskflow::clipboard::transport::ClipboardDataSession *clipboardDataSession() const;
 
   //@}
   //! @name accessors
@@ -269,6 +278,7 @@ private:
   void handleResume();
   void sendClipboardThread(void *);
   void bindNetworkInterface(IDataSocket *socket) const;
+  void resetClipboardDataSession();
 
 private:
   std::string m_name;
@@ -305,4 +315,6 @@ private:
   int32_t m_relativeRestoreY = 0;
   size_t m_maximumClipboardSize = INT_MAX;
   size_t m_resolvedAddressesCount = 0;
+  int m_advertisedClipboardDataPort = 0;
+  std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> m_clipboardDataSession;
 };

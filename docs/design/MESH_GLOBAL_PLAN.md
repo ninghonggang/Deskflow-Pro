@@ -13,11 +13,11 @@
 |------|-------------------|--------------|
 | **用户价值** | 虚拟大桌面、越界切换、组内平权键鼠（`SM-MON-003`、`SM-FEA-008`） | **G1/G2/G4** — 同一产品定义 |
 | **控制通道** | CRLF 文本 40 命令（`SM-PRO-003`） | **Deskflow 二进制消息表** + 1.9 扩展（`protocol_reference.md`） |
-| **传输** | TCP 6555 / UDP 1046（`SM-PRO-001/002`） | **TCP 24800 / UDP 24801**（USER_GOALS 冻结） |
+| **传输** | TCP 6555 / UDP 1046（`SM-PRO-001/002`） | **控制 24800 + 数据 24802** / UDP **24801**（`USER_GOALS` §3） |
 | **安全** | 默认明文（`SM-SEC-001`）、广播无认证（`SM-SEC-002`） | **TLS + 组密钥 + 指纹**（领先，保持） |
 | **代码结构** | `AppController` 602 方法（`SM-PIT-007`） | **DDD：领域 / 用例 / 端口 / 适配器**（skill 强制） |
 | **显示器** | 391 方法 MonMan 系（`SM-MON-001`） | **领域模型 + 少量适配器**，非 UI 上帝类 |
-| **第二数据通道** | 剪贴板/文件单独 TCP（`SM-PRO-005`） | **首期单端口**；懒传在既有 1.9 上（领先） |
+| **第二数据通道** | 剪贴板/文件单独 TCP（`SM-PRO-005`） | **采纳**：DCLP/FCHK 走 **24802 数据 TLS**；控制连接仅 CLCH/CLBF 等（`CLIPBOARD_AND_DATA_TRANSPORT.md`） |
 
 **结论**：Deskflow-Pro 是 **「ShareMouse 体验 + Deskflow 协议与安全 + 更清晰架构」**，不是协议兼容层。
 
@@ -92,12 +92,12 @@ flowchart TB
 | 主机状态同步 | `SM-FEA-014` | 睡眠/锁屏不注入 | `IHostStateProvider` | W-03 | 📋 |
 | 暗色同步 | `SM-CMD-033` `SM-FEA-012` | 组内外观一致 | `kMsgDHostAppearance`（仅广播） | W-05；D-04 | 📋 |
 | 键盘布局 | `SM-CMD-032` | 布局同步 | `kMsgDLanguageSynchronisation` | 既有协议 | ✅ |
-| 剪贴板 | `SM-FEA-004` `SM-CMD-021/022` | 组内剪贴板 | `ICapabilityRegistry` + lazy file | `clipboard/` | ✅ 领先 |
+| 剪贴板 | `SM-FEA-004` `SM-CMD-021/022` | 组内剪贴板 | notify+pull + **数据通道** + lazy file | `CLIPBOARD_AND_DATA_TRANSPORT.md`；Epic **CT** | 🔧 |
 | 剪贴板热键 | `SM-FEA-005` | Cmd+V 抓取 | — | D-01 **⛔** | ⛔ |
 | 发现 | `SM-FEA-003` UDP | 同网找机器 | UDP **24801** + 组密钥过滤 | `ServerDiscovery`；`IDiscoveryTransport`（规划） | ✅/🔧 |
 | 组密码 | `SM-FEA-007` | 工位隔离 | 长密钥 `PairingGroupKey` | `PAIRING_AND_SECURITY.md` | ✅ 领先 |
 | TLS | `SM-ENC-006` | 控制通道保密 | TLS 默认 | 既有 core | ✅ 领先 |
-| 双 TCP 数据通道 | `SM-PRO-005` | 文件大块 | 单端口 1.9 CFET | `clipboard_lazy_transfer.md` | ✅ 路径不同 |
+| 双 TCP 数据通道 | `SM-PRO-005` | 剪贴板/文件大块 | **24802** + COFR/CFET 信令在 24800 | `CLIPBOARD_AND_DATA_TRANSPORT.md` | 🔧 CT |
 | 远控 rc_* | `SM-CMD-035`~`037` | 远程桌面子协议 | — | D-02 **⛔** | ⛔ |
 | Ctrl+Alt+Del | `SM-FEA-023` | Win 特殊键 | — | macOS 无；**⛔** | ⛔ |
 | 授权/序列号 | `SM-LIC-*` | 商业授权 | 自有组密钥模型 | 不复刻 SM 授权链 | ⛔ |
@@ -133,10 +133,10 @@ flowchart TB
 
 ### 支柱 D — 剪贴板与文件（G7）
 
-**ShareMouse 语义**：控制通知 + 数据通道拖文件。  
-**本产品**：已在 **能力协商 + 懒传** 上领先；mesh 下需 **多链路回归**（对称双 client 不破坏 CFET）。  
-**优化方向**：`ClipboardOrchestrator` 与 mesh 拓扑正交；A1–A15 与 M5。  
-**文档**：`clipboard_lazy_transfer.md`。
+**ShareMouse 语义**：`clbchanged` / `clbget` + **独立数据 TCP** + 单航班 + 写盘 skip。  
+**本产品（2026-12-30 起）**：**照抄上述语义**；线格式仍 Deskflow 二进制；**废止**「DCLP 与键鼠同 24800」及 mesh eager relay 第二路径。  
+**优化方向**：Epic **CT**（`CLIPBOARD_AND_DATA_TRANSPORT.md`）→ 再跑 A1–A15 / M5。  
+**文档**：`CLIPBOARD_AND_DATA_TRANSPORT.md` + `clipboard_lazy_transfer.md`。
 
 ### 支柱 E — 安全与运维（G5/G8）
 
@@ -202,4 +202,5 @@ ShareMouse-Intel/       ← 外部情报（开发机路径，不入库）
 
 | 日期 | 变更 |
 |------|------|
+| 2026-12-30 | 采纳 ShareMouse 双 TCP 语义：24800 控制 + 24802 数据；支柱 D / 剪贴板行改为 Epic CT |
 | 2026-12-17 | 初版：ShareMouse 能力落点全表 + 五支柱 + R1–R4 |

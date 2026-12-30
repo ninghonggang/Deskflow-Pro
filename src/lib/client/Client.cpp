@@ -36,6 +36,7 @@
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/clipboard/transport/ClipboardDataSession.h"
 #include "net/IDataSocket.h"
 #include "net/ISocketFactory.h"
 #include "net/SecureSocket.h"
@@ -613,6 +614,7 @@ bool Client::setupComputer(int16_t protocolMinor)
     m_server = new ServerProxy1_8(this, m_stream, m_events);
     break;
   case 9:
+  case 10:
     m_server = new ServerProxy1_9(this, m_stream, m_events);
     ipcSetMeshOutboundFilePasteFetchHandler(
         [this](ClipboardID id, uint32_t seq, int itemIndex) -> std::vector<std::string> {
@@ -623,6 +625,10 @@ bool Client::setupComputer(int16_t protocolMinor)
     break;
   default:
     break;
+  }
+
+  if (m_server != nullptr) {
+    m_server->setPeerProtocolMinor(protocolMinor);
   }
 
   m_serverFileClipboard = protocolMinor >= 9;
@@ -661,10 +667,46 @@ void Client::setupTimer()
 void Client::cleanup()
 {
   m_connectOnResume = false;
+  resetClipboardDataSession();
+  m_advertisedClipboardDataPort = 0;
   cleanupTimer();
   cleanupComputer();
   cleanupConnecting();
   cleanupConnection();
+}
+
+void Client::onServerClipboardDataPort(int port)
+{
+  if (port <= 0 || m_meshOutboundSession) {
+    return;
+  }
+  if (m_advertisedClipboardDataPort == port && m_clipboardDataSession != nullptr) {
+    return;
+  }
+  m_advertisedClipboardDataPort = port;
+  resetClipboardDataSession();
+  m_clipboardDataSession = deskflow::clipboard::transport::ClipboardDataSession::connectClient(
+      m_events, m_socketFactory, m_serverAddress, port, m_name, m_useSecureNetwork
+  );
+  if (m_clipboardDataSession != nullptr) {
+    m_clipboardDataSession->setOnClipboardReceived(
+        [this](ClipboardID id, uint32_t seq, std::string payload) {
+          if (m_server != nullptr) {
+            m_server->onClipboardDataReceived(id, seq, std::move(payload));
+          }
+        }
+    );
+  }
+}
+
+deskflow::clipboard::transport::ClipboardDataSession *Client::clipboardDataSession() const
+{
+  return m_clipboardDataSession.get();
+}
+
+void Client::resetClipboardDataSession()
+{
+  m_clipboardDataSession.reset();
 }
 
 void Client::cleanupConnecting()

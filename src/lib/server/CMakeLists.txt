@@ -9,6 +9,8 @@ add_library(server STATIC
   BarrierConnectionSessionFactory.cpp
   ClientListener.cpp
   ClientListener.h
+  ClipboardDataListener.cpp
+  ClipboardDataListener.h
   ClientProxy.cpp
   ClientProxy.h
   ClientProxy1_0.cpp

@@ -14,6 +14,10 @@
 #include "deskflow/ClipboardTypes.h"
 #include "deskflow/KeyTypes.h"
 
+#include <array>
+#include <optional>
+#include <string>
+
 #include <QString>
 
 class Client;
@@ -55,6 +59,8 @@ public:
   //! Mesh joiner relay: send an explicit grab seq (does not bump seq like onGrabClipboard).
   bool relayGrabClipboard(ClipboardID id, uint32_t seq);
   void onClipboardChanged(ClipboardID, const IClipboard *);
+  void onClipboardDataReceived(ClipboardID id, uint32_t seq, std::string payload);
+  void setPeerProtocolMinor(int16_t minor);
   //! Mesh relay: send pre-marshalled payload without OS round-trip (size must match wire declare).
   void relayClipboardMarshalled(ClipboardID id, uint32_t seq, std::string marshalled);
 
@@ -127,6 +133,9 @@ private:
   void enter();
   void leave();
   void setClipboard();
+  void recvClipboardChanged();
+  void recvClipboardFetch();
+  [[nodiscard]] bool clipboardDataChannelEnabled() const;
   void grabClipboard();
   void keyUp();
   void mouseDown();
@@ -176,4 +185,11 @@ private:
   ClipboardChunkAssemblyState m_clipboardChunkState;
   //! Whether the transfer being received carries files: -1 unknown yet, 0 no, 1 yes
   int m_clipboardReceiveIsFile = -1;
+  int16_t m_peerProtocolMinor = -1;
+  struct StagedClipboard
+  {
+    std::string marshalled;
+    uint32_t seq = 0;
+  };
+  std::array<std::optional<StagedClipboard>, kClipboardEnd> m_stagedSend;
 };

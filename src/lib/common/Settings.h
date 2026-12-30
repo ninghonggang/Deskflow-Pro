@@ -54,6 +54,8 @@ public:
     inline static const auto Interface = QStringLiteral("core/interface");
     inline static const auto LastVersion = QStringLiteral("core/lastVersion");
     inline static const auto Port = QStringLiteral("core/port");
+    /** Clipboard bulk data TCP listen/connect (Epic CT). */
+    inline static const auto DataPort = QStringLiteral("core/dataPort");
     inline static const auto PreventSleep = QStringLiteral("core/preventSleep");
     inline static const auto ProcessMode = QStringLiteral("core/processMode");
     inline static const auto ComputerName = QStringLiteral("core/computerName");
@@ -324,6 +326,7 @@ private:
     , Core::Interface
     , Core::LastVersion
     , Core::Port
+    , Core::DataPort
     , Core::PreventSleep
     , Core::ProcessMode
     , Core::EnableEnterCommand

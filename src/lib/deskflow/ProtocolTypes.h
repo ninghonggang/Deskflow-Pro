@@ -45,7 +45,7 @@ static const int16_t kProtocolMajorVersion = 1;
  * @note When incrementing the minor version, the Deskflow application version should also increment
  * @since Protocol version 1.0
  */
-static const int16_t kProtocolMinorVersion = 9;
+static const int16_t kProtocolMinorVersion = 10;
 
 /**
  * @brief Default TCP port for Deskflow connections
@@ -489,6 +489,11 @@ extern const char *const kMsgCInfoAck;
  * @since Protocol version 1.3
  */
 extern const char *const kMsgCKeepAlive;
+
+/** Clipboard data TCP port (control channel, 1.10+). @see docs/design/CLIPBOARD_AND_DATA_TRANSPORT.md */
+extern const char *const kMsgCDataPort;
+extern const char *const kMsgCClipboardChanged;
+extern const char *const kMsgCClipboardFetch;
 
 /** @} */ // end of protocol_commands group
 
@@ -945,6 +950,8 @@ extern const char *const kMsgDMouseWheel1_0;
  * @since Protocol version 1.0
  */
 extern const char *const kMsgDClipboard;
+extern const char *const kMsgDDataPing;
+extern const char *const kMsgDDataPong;
 //! File clipboard lazy offer: id, sequence, descriptor (manifest only)
 extern const char *const kMsgCOffer;
 //! File clipboard fetch on paste: id, sequence

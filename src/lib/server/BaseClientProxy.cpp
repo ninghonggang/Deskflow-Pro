@@ -42,3 +42,18 @@ const std::string &BaseClientProxy::meshHostStableId() const
 {
   return m_meshHostStableId;
 }
+
+void BaseClientProxy::setPeerProtocolMinor(int16_t minor)
+{
+  m_peerProtocolMinor = minor;
+}
+
+int16_t BaseClientProxy::peerProtocolMinor() const
+{
+  return m_peerProtocolMinor;
+}
+
+bool BaseClientProxy::clipboardDataChannelEnabled() const
+{
+  return m_peerProtocolMinor >= 10;
+}

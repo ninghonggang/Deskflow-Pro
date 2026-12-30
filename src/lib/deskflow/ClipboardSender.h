@@ -37,6 +37,11 @@ public:
   void sendClipboard(std::string data, ClipboardID id, uint32_t sequence);
   void sendRemaining();
 
+  [[nodiscard]] bool isSending() const
+  {
+    return m_sending;
+  }
+
 private:
   struct Transfer
   {

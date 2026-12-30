@@ -12,7 +12,7 @@
 #include "deskflow/IClipboard.h"
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ProtocolTypes.h"
-#include "deskflow/ProtocolUtil.h"
+#include "deskflow/clipboard/transport/ClipboardDataSession.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "io/IStream.h"
 #include "server/Server.h"
@@ -44,17 +44,71 @@ void ClientProxy1_6::setClipboard(ClipboardID id, const IClipboard *clipboard)
 
     LOG_DEBUG("sending clipboard %d to \"%s\"", static_cast<int>(id), getName().c_str());
 
+    if (clipboardDataChannelEnabled()) {
+      const uint32_t seq = ++m_outboundClipSeq[id];
+      m_stagedSend[id] = StagedClipboard{data, seq};
+      ProtocolUtil::writef(getStream(), kMsgCClipboardChanged, static_cast<int>(id), static_cast<uint32_t>(seq));
+      getStream()->flush();
+      return;
+    }
+
     m_clipboardSender.sendClipboard(std::move(data), id, 0);
   }
 }
 
 void ClientProxy1_6::finishClipboardTransfers()
 {
+  if (clipboardDataChannelEnabled()) {
+    if (deskflow::clipboard::transport::ClipboardDataSession *session =
+            m_server->clipboardDataSessionFor(getName());
+        session != nullptr) {
+      session->finishOutbound();
+    }
+    return;
+  }
   m_clipboardSender.sendRemaining();
+}
+
+void ClientProxy1_6::onClipboardPayloadFromDataChannel(ClipboardID id, uint32_t seq, std::string payload)
+{
+  applyReceivedClipboard(id, seq, payload);
+}
+
+void ClientProxy1_6::applyReceivedClipboard(ClipboardID id, uint32_t seq, std::string &payload)
+{
+  LOG_DEBUG("received clipboard %d from \"%s\", sequence: %u", static_cast<int>(id), getName().c_str(), seq);
+  m_clipboard[id].m_clipboard.unmarshall(payload, 0);
+  m_clipboard[id].m_sequenceNumber = seq;
+  ipcSendToClient(QStringLiteral("clipboardReceived"), QString::fromStdString(getName()));
+
+  auto *info = new ClipboardInfo;
+  info->m_id = id;
+  info->m_sequenceNumber = seq;
+  m_events->addEvent(Event(EventTypes::ClipboardChanged, getEventTarget(), info));
+}
+
+bool ClientProxy1_6::discardControlChannelDclp()
+{
+  ClipboardID id = 0;
+  uint32_t seq = 0;
+  const auto r = ClipboardChunk::assemble(
+      getStream(), m_clipboardDataCached, id, seq, m_clipboardChunkState, m_server->getMaximumClipboardSizeBytes()
+  );
+  if (r == TransferState::Finished || r == TransferState::Error) {
+    LOG_WARN("discarded unexpected DCLP on control from \"%s\" (data channel negotiated)", getName().c_str());
+    m_clipboardDataCached.clear();
+    m_clipboardChunkState = {};
+    m_clipboardReceiveIsFile = -1;
+  }
+  return r != TransferState::Error;
 }
 
 bool ClientProxy1_6::recvClipboard()
 {
+  if (clipboardDataChannelEnabled()) {
+    return discardControlChannelDclp();
+  }
+
   // parse message
   ClipboardID id;
   uint32_t seq;
@@ -64,8 +118,6 @@ bool ClientProxy1_6::recvClipboard()
   );
 
   if (r == TransferState::Started) {
-    // The format headers are in the chunks, not in the start message: wait
-    // for the first one before telling the GUI this is a file transfer.
     m_clipboardReceiveIsFile = -1;
   } else if (r == TransferState::InProgress) {
     if (m_clipboardReceiveIsFile < 0) {
@@ -88,21 +140,11 @@ bool ClientProxy1_6::recvClipboard()
       );
     }
   } else if (r == TransferState::Finished) {
-    LOG_DEBUG("received clipboard %d from \"%s\", sequence: %u", id, getName().c_str(), seq);
-    // save clipboard
-    m_clipboard[id].m_clipboard.unmarshall(m_clipboardDataCached, 0);
-    m_clipboard[id].m_sequenceNumber = seq;
+    applyReceivedClipboard(id, seq, m_clipboardDataCached);
     m_clipboardDataCached.clear();
     m_clipboardDataCached.shrink_to_fit();
     m_clipboardChunkState = {};
     m_clipboardReceiveIsFile = -1;
-    ipcSendToClient(QStringLiteral("clipboardReceived"), QString::fromStdString(getName()));
-
-    // notify
-    auto *info = new ClipboardInfo;
-    info->m_id = id;
-    info->m_sequenceNumber = seq;
-    m_events->addEvent(Event(EventTypes::ClipboardChanged, getEventTarget(), info));
   } else if (r == TransferState::Error) {
     m_clipboardChunkState = {};
     m_clipboardDataCached.clear();
@@ -110,6 +152,54 @@ bool ClientProxy1_6::recvClipboard()
     return false;
   }
 
+  return true;
+}
+
+bool ClientProxy1_6::recvClipboardChanged()
+{
+  ClipboardID id = 0;
+  uint32_t seq = 0;
+  if (!ProtocolUtil::readf(getStream(), kMsgCClipboardChanged + 4, &id, &seq)) {
+    return false;
+  }
+  if (id >= kClipboardEnd) {
+    return false;
+  }
+  LOG_DEBUG("clipboard changed notify: id=%d seq=%u from \"%s\"", static_cast<int>(id), seq, getName().c_str());
+  ProtocolUtil::writef(getStream(), kMsgCClipboardFetch, static_cast<int>(id), static_cast<uint32_t>(seq));
+  getStream()->flush();
+  return true;
+}
+
+bool ClientProxy1_6::recvClipboardFetch()
+{
+  ClipboardID id = 0;
+  uint32_t seq = 0;
+  if (!ProtocolUtil::readf(getStream(), kMsgCClipboardFetch + 4, &id, &seq)) {
+    return false;
+  }
+  if (id >= kClipboardEnd) {
+    return false;
+  }
+  const auto staged = m_stagedSend[id];
+  if (!staged || staged->seq != seq) {
+    LOG_DEBUG(
+        "clipboard fetch: no staged payload for id=%d seq=%u from \"%s\"", static_cast<int>(id), seq, getName().c_str()
+    );
+    return true;
+  }
+  auto *session = m_server->clipboardDataSessionFor(getName());
+  if (session == nullptr || !session->isReady()) {
+    LOG_WARN("clipboard fetch: data session not ready for \"%s\"", getName().c_str());
+    return true;
+  }
+  if (session->transferInFlight()) {
+    LOG_DEBUG("clipboard fetch: transfer in progress for \"%s\", skip", getName().c_str());
+    return true;
+  }
+  std::string payload = staged->marshalled;
+  m_stagedSend[id].reset();
+  session->sendClipboardPayload(std::move(payload), id, seq);
   return true;
 }
 
@@ -146,6 +236,12 @@ void ClientProxy1_6::sendFileClipboardCancel(ClipboardID id, uint32_t seq, uint8
 
 bool ClientProxy1_6::parseMessage(const uint8_t *code)
 {
+  if (memcmp(code, kMsgCClipboardChanged, 4) == 0) {
+    return recvClipboardChanged();
+  }
+  if (memcmp(code, kMsgCClipboardFetch, 4) == 0) {
+    return recvClipboardFetch();
+  }
   if (memcmp(code, kMsgCOffer, 4) == 0) {
     return recvFileOffer();
   }

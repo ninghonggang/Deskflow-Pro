@@ -28,6 +28,9 @@
 #include "server/ClientProxy1_9.h"
 #include "server/Server.h"
 
+#include "common/Settings.h"
+#include "deskflow/clipboard/transport/ClipboardDataPortCodec.h"
+
 //
 // ClientProxyUnknown
 //
@@ -234,6 +237,10 @@ void ClientProxyUnknown::initProxy(const std::string &name, int major, int minor
       m_proxy = new ClientProxy1_9(name, m_stream, m_server, m_events);
       break;
 
+    case 10:
+      m_proxy = new ClientProxy1_9(name, m_stream, m_server, m_events);
+      break;
+
     default:
       break;
     }
@@ -248,12 +255,22 @@ void ClientProxyUnknown::initProxy(const std::string &name, int major, int minor
 void ClientProxyUnknown::completeProxyHandshake(const std::string &name, int major, int minor,
                                                 const std::string &meshHostStableId)
 {
+  if (minor >= 10 && m_stream != nullptr) {
+    const int dataPort = Settings::value(Settings::Core::DataPort).toInt();
+    deskflow::clipboard::transport::writeServerDataPort(m_stream, dataPort);
+    m_stream->flush();
+    LOG_INFO("clipboard data: advertised TCP port %d to \"%s\"", dataPort, name.c_str());
+  }
+
   removeHandlers();
 
   initProxy(name, major, minor);
 
-  if (m_proxy != nullptr && !meshHostStableId.empty()) {
-    m_proxy->setMeshHostStableId(meshHostStableId);
+  if (m_proxy != nullptr) {
+    m_proxy->setPeerProtocolMinor(static_cast<int16_t>(minor));
+    if (!meshHostStableId.empty()) {
+      m_proxy->setMeshHostStableId(meshHostStableId);
+    }
   }
 
   m_stream = nullptr;

@@ -65,9 +65,13 @@
 
 ---
 
-## 6. 未完成清单（Phase 1b → MB-CL，建议实施顺序）
+## 6. 未完成清单（Epic CT 与 Phase 1b → MB-CL）
 
-1. **文档**（本 PR）：统一 `USER_GOALS`、`design/README`、`ARCH_REVIEW` §6、执行单状态。  
+**Epic CT（传输 · P0，与 1b 并行）**：见 `docs/design/CLIPBOARD_AND_DATA_TRANSPORT.md` CT-1→CT-5（24802、CLCH/CLBF、数据面 DCLP/FCHK、移除 mesh eager relay）。
+
+**Phase 1b / MB-CL（逻辑三路）**：
+
+1. **文档**：`USER_GOALS`、`CLIPBOARD_AND_DATA_TRANSPORT`、本表与 `ARCH_STATUS` 一致。  
 2. **平台 lane 门禁（P0）**：`MSWindowsClipboard` / `MSWindowsComputer` — `filePromiseActive`、仅 CF_HDROP 时 **禁止** `renderDelayedImageClipboardFormats` / 全格式 `copy`；后台读 **file-scoped**。  
 3. **Mac↔Win 文件 G5 子集**：延迟 CF_HDROP 接收、CFET 粘贴链；对照 `clipboard_lazy_transfer.md` A1–A15。  
 4. **`CapabilityRegistry` / `TransferPolicy`**：decide(payload) 或移入 Epic MB 并更新 `ARCH_STATUS`。  
@@ -82,7 +86,8 @@
 |----------|--------|
 | 接口是否已接线？ | `ARCH_STATUS.md` §1 |
 | Phase 1 算不算完？ | **本文 §2–§4** |
-| To-Be 长什么样？ | `PRO_TARGET_ARCHITECTURE.md` §3.4.1 |
+| To-Be 长什么样？ | `PRO_TARGET_ARCHITECTURE.md` §3.4.1、§3.4.2 |
+| 控制/数据双 TLS？ | `docs/design/CLIPBOARD_AND_DATA_TRANSPORT.md` |
 | 怎么修/怎么验收？ | `ARCH_RECTIFY_2026-12-22.md`、`CURSOR_PROMPT_CLIPBOARD_SPLIT_2026-12-24.md` |
 | 懒传行为？ | `clipboard_lazy_transfer.md` |
 
@@ -92,4 +97,5 @@
 
 | 日期 | 说明 |
 |------|------|
-| 2026-12-28 | 初版：统一 Phase 1 完成定义、§3.4.1 对照、C-8/OS 剪贴板裁决、Phase 1b  backlog（文档 PR） |
+| 2026-12-30 | 传输 To-Be：`CLIPBOARD_AND_DATA_TRANSPORT.md`；§6 增 Epic CT |
+| 2026-12-28 | 初版：统一 Phase 1 完成定义、§3.4.1 对照、C-8/OS 剪贴板裁决、Phase 1b backlog |

@@ -54,7 +54,7 @@
 
 - 用户 **R1 / D01 verified** 签字（TRACKER Release 表）
 - `translations/*.ts`、ShareMouse `.dmg`、`.workbuddy-ai/` 入库
-- QML、第二端口 6555、覆盖 Deskflow-TIS
+- QML、覆盖 Deskflow-TIS（剪贴板 **24802 数据通道** 见 Epic CT，非 ShareMouse 6555 复刻）
 - Phase 1–4 大 refactor（除非 R1 已 verified）
 
 ---
