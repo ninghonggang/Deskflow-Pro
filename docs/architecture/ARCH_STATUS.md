@@ -75,6 +75,11 @@
 | `IHostStateProvider` | mesh | as-built | `MeshHostStateRegistry` + `kMsgDHostState` | M4 |
 | `IPanicKeyHandler` | mesh | as-built | `ConfigurablePanicKeyHandler` | M4 |
 | `kMsgCInputSwitchHint` | `input/InputSwitchHintCodec` | as-built | Server handler + client wire hook | M3 |
+| `IMeshHostStateWirePort` | `mesh/` | as-built | Server `broadcastMeshHostState` | MB |
+| `IMeshInboundClientWirePort` | `mesh/` + `server/` | as-built | LPUL/LOFR/HSTA 入站分派 | MB |
+| `IMeshLayoutRevisionWirePort` | `mesh/` + `server/` | as-built | 入站连接后 DLRV | MB |
+| `IMeshInputSwitchRelayPort` | `mesh/` | as-built | 本地无 client 时 INSW → GUI IPC | MB |
+| `INetworkMonitorPort` | `gui/ports/` | as-built | MainWindow 经端口启停/读地址 | MB |
 
 ---
 

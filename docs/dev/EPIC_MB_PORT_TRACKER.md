@@ -21,6 +21,8 @@
 | G-2 | `ICoreProcessLauncherPort` |
 | G-5 | `MainWindow` 连接面板数据迁出 Query UseCase |
 | X-2 | `ClipboardAsyncFileFetchPortTests`（Fake 模板） |
+| M-4+ | `IMeshHostStateWirePort` / `IMeshInboundClientWirePort` / `IMeshLayoutRevisionWirePort` / `IMeshInputSwitchRelayPort` |
+| G-3 | `INetworkMonitorPort` |
 
 ## 已完成（第二波）
 
@@ -43,6 +45,6 @@
 
 ## 待办
 
-- [ ] M-4+：Server 线协议（DLRV/HSTA 等）继续 Facade
-- [ ] X-3：`ARCH_STATUS` / Phase 1 剪贴板产品闸门（G5 真机）未签字项如实保留
-- [ ] G-3：`INetworkMonitorPort` 完全事件化（可选）
+- [x] M-4+：HSTA/DLRV/LPUL/LOFR/INSW GUI  relay 端口化（见 `IMesh*WirePort`）
+- [x] G-3：`INetworkMonitorPort`（启停/地址查询经端口）
+- [ ] X-3：Phase 1 剪贴板 **G5 真机签字**（产品闸门，非代码 partial 清零）
