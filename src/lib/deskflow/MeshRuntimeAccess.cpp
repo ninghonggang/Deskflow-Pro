@@ -8,6 +8,7 @@
 #include "common/Settings.h"
 #include "common/adapters/QtLocalAddressProbe.h"
 #include "common/adapters/SettingsMeshGroupConfigSource.h"
+#include "common/adapters/SettingsMeshStrategySelector.h"
 #include "deskflow/mesh/MeshConnectionStrategyRegistry.h"
 #include "deskflow/mesh/MeshPlanService.h"
 
@@ -40,7 +41,7 @@ QString MeshRuntimeAccess::connectionStrategyId()
 {
   const auto meshFlag = Settings::value(Settings::Pairing::SymmetricMeshEnabled);
   const bool symmetricDefault = !meshFlag.isValid() || meshFlag.toBool();
-  return deskflow::common::adapters::meshGroupConfigSource().connectionStrategyId(symmetricDefault);
+  return deskflow::common::adapters::meshConnectionStrategySelector().strategyId(symmetricDefault);
 }
 
 MeshRuntimePlan MeshRuntimeAccess::currentPlan()
