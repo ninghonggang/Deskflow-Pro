@@ -56,6 +56,7 @@ class DaemonIpcClient;
 
 namespace deskflow::gui::ports {
 class ICoreProcessLauncherPort;
+class INetworkMonitorPort;
 }
 
 class MainWindow : public QMainWindow
@@ -257,6 +258,7 @@ private:
 
   // Network monitoring
   NetworkMonitor *m_networkMonitor = nullptr;
+  std::unique_ptr<deskflow::gui::ports::INetworkMonitorPort> m_networkMonitorPort;
   QString m_currentIpAddress;
 
   // Server IP strategy optimization

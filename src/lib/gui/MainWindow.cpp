@@ -49,6 +49,7 @@
 #include "gui/TlsUtility.h"
 #include "gui/core/CoreProcess.h"
 #include "ports/CoreProcessLauncherPort.h"
+#include "ports/INetworkMonitorPort.h"
 #include "gui/ipc/DaemonIpcClient.h"
 #include "gui/widgets/ClipboardProgressDialog.h"
 #include "gui/widgets/LogDock.h"
@@ -118,6 +119,7 @@ MainWindow::MainWindow()
 {
   ui->setupUi(this);
   m_coreLauncher = std::make_unique<ports::CoreProcessLauncherPort>(m_coreProcess);
+  m_networkMonitorPort = std::make_unique<ports::NetworkMonitorPort>(*m_networkMonitor);
 
   deskflow::gui::theme::UiThemeRegistry::active().applyTo(this);
 
@@ -205,8 +207,8 @@ MainWindow::MainWindow()
 MainWindow::~MainWindow()
 {
   // Stop network monitoring
-  if (m_networkMonitor) {
-    m_networkMonitor->stopMonitoring();
+  if (m_networkMonitorPort) {
+    m_networkMonitorPort->stopMonitoring();
   }
 
   m_guiDupeChecker->close();
@@ -974,7 +976,7 @@ void MainWindow::startCore()
 
   // Save current IP state when server starts
   if (m_coreProcess.mode() == CoreMode::Server && Settings::value(Settings::Core::Interface).toString().isEmpty()) {
-    m_serverStartIPs = NetworkMonitor::validAddresses();
+    m_serverStartIPs = m_networkMonitorPort ? m_networkMonitorPort->validAddresses() : NetworkMonitor::validAddresses();
     m_serverStartSuggestedIP = m_serverStartIPs.isEmpty() ? "" : m_serverStartIPs.first();
   }
 
@@ -996,7 +998,7 @@ void MainWindow::clearSettings()
 {
   qDebug() << "clearing settings";
 
-  m_networkMonitor->stopMonitoring();
+  m_networkMonitorPort->stopMonitoring();
 
   disconnect(&m_coreProcess, nullptr, this, nullptr);
   disconnect(&m_versionChecker, nullptr, this, nullptr);
@@ -1108,9 +1110,9 @@ void MainWindow::updateModeControls()
     updateNetworkInfo();
 
   if (isServer) {
-    m_networkMonitor->startMonitoring();
+    m_networkMonitorPort->startMonitoring();
   } else {
-    m_networkMonitor->stopMonitoring();
+    m_networkMonitorPort->stopMonitoring();
   }
 
   if (isServer || isClient)
@@ -1169,7 +1171,7 @@ void MainWindow::updateNetworkInfo()
   }
 
   if (mode == CoreMode::Server)
-    updateIpLabel(NetworkMonitor::validAddresses());
+    updateIpLabel(m_networkMonitorPort ? m_networkMonitorPort->validAddresses() : NetworkMonitor::validAddresses());
   else
     updateIpLabel({Settings::value(Settings::Core::Interface).toString()});
 }

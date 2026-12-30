@@ -141,6 +141,8 @@ add_library(${target} STATIC
   ports/CoreProcessLauncherPort.cpp
   ports/CoreProcessLauncherPort.h
   ports/ICoreProcessLauncherPort.h
+  ports/INetworkMonitorPort.h
+  ports/NetworkMonitorPort.cpp
   usecases/SymmetricMeshUseCase.cpp
   usecases/SymmetricMeshUseCase.h
   usecases/MeshLayoutUseCase.cpp
