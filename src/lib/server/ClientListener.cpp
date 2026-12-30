@@ -18,6 +18,7 @@
 #include "net/ISocketFactory.h"
 #include "net/SocketException.h"
 #include "server/ClientProxy.h"
+#include "deskflow/connection/IConnectionSessionFactory.h"
 #include "server/ClientProxyUnknown.h"
 
 //
@@ -170,7 +171,7 @@ void ClientListener::handleClientAccepted(IDataSocket *socket)
   assert(m_server != nullptr);
 
   // create proxy for unknown client
-  auto *client = new ClientProxyUnknown(stream, 30.0, m_server, m_events);
+  auto *client = deskflow::connection::connectionSessionFactory().createUnknownClient(stream, 30.0, m_server, m_events);
 
   m_newClients.insert(client);
 

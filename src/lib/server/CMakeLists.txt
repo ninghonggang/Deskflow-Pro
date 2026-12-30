@@ -6,6 +6,7 @@
 add_library(server STATIC
   BaseClientProxy.cpp
   BaseClientProxy.h
+  BarrierConnectionSessionFactory.cpp
   ClientListener.cpp
   ClientListener.h
   ClientProxy.cpp
