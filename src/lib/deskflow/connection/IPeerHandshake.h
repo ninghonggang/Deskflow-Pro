@@ -28,6 +28,11 @@ public:
   [[nodiscard]] virtual PeerHandshakeStep consumeServerSideExtensions(
       deskflow::IStream *stream, int16_t minor, const std::string &clientScreenName
   ) = 0;
+
+  virtual void setAwaitingCatalogRetry(bool awaiting) = 0;
+  [[nodiscard]] virtual const PeerHandshakeExtensions &lastResult() const = 0;
 };
+
+[[nodiscard]] IPeerHandshake &defaultPeerHandshake();
 
 } // namespace deskflow::connection

@@ -17,6 +17,11 @@ Barrier19PeerHandshake &defaultBarrier19PeerHandshake()
   return instance;
 }
 
+IPeerHandshake &defaultPeerHandshake()
+{
+  return defaultBarrier19PeerHandshake();
+}
+
 void Barrier19PeerHandshake::setAwaitingCatalogRetry(bool awaiting)
 {
   m_awaitingCatalogRetry = awaiting;

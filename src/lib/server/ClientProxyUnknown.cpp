@@ -13,7 +13,7 @@
 #include "deskflow/DeskflowException.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
-#include "deskflow/connection/Barrier19PeerHandshake.h"
+#include "deskflow/connection/IPeerHandshake.h"
 #include "deskflow/connection/PeerHandshakeTypes.h"
 #include "io/IStream.h"
 #include "server/ClientProxy1_0.h"
@@ -265,7 +265,7 @@ void ClientProxyUnknown::completeProxyHandshake(const std::string &name, int maj
 void ClientProxyUnknown::handleData()
 {
   using deskflow::connection::PeerHandshakeStep;
-  auto &handshake = deskflow::connection::defaultBarrier19PeerHandshake();
+  auto &handshake = deskflow::connection::defaultPeerHandshake();
 
   if (m_awaitingScreenCatalog) {
     m_awaitingScreenCatalog = false;

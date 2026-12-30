@@ -17,10 +17,10 @@ public:
       deskflow::IStream *stream, int16_t minor, const std::string &clientScreenName
   ) override;
 
-  void setAwaitingCatalogRetry(bool awaiting);
+  void setAwaitingCatalogRetry(bool awaiting) override;
   [[nodiscard]] bool awaitingCatalogRetry() const;
 
-  [[nodiscard]] const PeerHandshakeExtensions &lastResult() const;
+  [[nodiscard]] const PeerHandshakeExtensions &lastResult() const override;
 
 private:
   bool m_awaitingCatalogRetry = false;
