@@ -8,6 +8,7 @@
 #include "common/Settings.h"
 #include "common/adapters/SettingsLayoutStore.h"
 #include "common/adapters/SettingsPeerMonitorCatalogStore.h"
+#include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/mesh/IMeshRuntimeQuery.h"
 #include "deskflow/mesh/IScreenIdentity.h"
 #include "deskflow/mesh/MeshAuthorityLayoutBuilder.h"
@@ -25,7 +26,7 @@ ScreenLayout buildAuthorityLayoutFromSettings(quint64 revisionBumpFromStore)
       revisionBumpFromStore,
       store.revision(),
       Settings::value(Settings::Core::ComputerName).toString().trimmed(),
-      meshRuntimeQuery().loadRegistry(),
+      deskflow::mesh::meshRuntimeQuery().loadRegistry(),
       &kPeerCatalog,
       identity.get(),
   };

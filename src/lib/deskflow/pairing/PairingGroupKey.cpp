@@ -7,6 +7,7 @@
 
 #include "common/Settings.h"
 #include "deskflow/MeshRuntimeAccess.h"
+#include "deskflow/mesh/IMeshRuntimeQuery.h"
 
 namespace deskflow::pairing {
 
