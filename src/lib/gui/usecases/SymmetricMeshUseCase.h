@@ -13,8 +13,11 @@
 
 namespace deskflow::gui {
 class CoreProcess;
-class MeshOutboundProcess;
 } // namespace deskflow::gui
+
+namespace deskflow::gui::ports {
+class IMeshOutboundLauncher;
+}
 
 namespace deskflow::gui::usecases {
 
@@ -31,14 +34,16 @@ public:
   static void applyPrimaryServerMode(deskflow::gui::CoreProcess &coreProcess);
   /** Writes an isolated ini for the outbound client core instance. */
   [[nodiscard]] static QString writeOutboundClientSettings(const QString &peerHost);
-  static void startOutboundIfNeeded(deskflow::gui::CoreProcess &primaryCore, deskflow::gui::MeshOutboundProcess &outbound,
+  static void startOutboundIfNeeded(deskflow::gui::CoreProcess &primaryCore,
+                                    deskflow::gui::ports::IMeshOutboundLauncher &outbound,
                                     MeshPeerRediscoveryUseCase *peerRediscovery = nullptr);
-  static void stopOutbound(deskflow::gui::MeshOutboundProcess &outbound);
+  static void stopOutbound(deskflow::gui::ports::IMeshOutboundLauncher &outbound);
   /** After peer host changes, force outbound to restart on next startOutboundIfNeeded. */
   static void invalidateOutboundLaunchCache();
 
   //! Ensures outbound client process is running toward the planned peer (re-dial after drop).
-  static void ensureOutboundRunning(deskflow::gui::CoreProcess &primaryCore, deskflow::gui::MeshOutboundProcess &outbound,
+  static void ensureOutboundRunning(deskflow::gui::CoreProcess &primaryCore,
+                                    deskflow::gui::ports::IMeshOutboundLauncher &outbound,
                                     MeshPeerRediscoveryUseCase *peerRediscovery = nullptr);
 
   /**

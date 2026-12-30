@@ -11,12 +11,13 @@
 #include "config/ServerConfig.h"
 #include "usecases/LayoutSyncUseCase.h"
 #include "core/CoreProcess.h"
-#include "core/MeshOutboundProcess.h"
+#include "ports/IMeshOutboundLauncher.h"
 #include "ports/ITopologyPort.h"
 #include "common/adapters/SettingsLayoutStore.h"
 #include "common/adapters/PeerReachabilityProbe.h"
 #include "common/adapters/QtLocalAddressProbe.h"
 #include "deskflow/MeshRuntimeAccess.h"
+#include "deskflow/mesh/IMeshRuntimeQuery.h"
 #include "net/FingerprintDatabase.h"
 
 #include <QCoreApplication>
@@ -48,7 +49,7 @@ deskflow::common::adapters::PeerReachabilityOptions meshProbeOptions(const QStri
   return opts;
 }
 
-void launchOutboundProcess(deskflow::gui::MeshOutboundProcess &outbound, const QString &path, const QString &host)
+void launchOutboundProcess(deskflow::gui::ports::IMeshOutboundLauncher &outbound, const QString &path, const QString &host)
 {
   s_lastOutboundSettingsPath = path;
   s_lastOutboundPeerHost = host;
@@ -146,7 +147,7 @@ QString outboundDialHostFromPlan(const deskflow::mesh::MeshRuntimePlan &plan, co
 
 QString peerScreenFromSettings()
 {
-  const auto registry = deskflow::mesh::MeshRuntimeAccess::loadRegistry();
+  const auto registry = deskflow::mesh::meshRuntimeQuery().loadRegistry();
   if (!registry.groupPeers().isEmpty()) {
     return registry.groupPeers().first().screenName;
   }
@@ -162,7 +163,7 @@ bool SymmetricMeshUseCase::isEnabled()
 
 deskflow::mesh::MeshRuntimePlan SymmetricMeshUseCase::currentPlan()
 {
-  return deskflow::mesh::MeshRuntimeAccess::currentPlan();
+  return deskflow::mesh::meshRuntimeQuery().runtimePlan();
 }
 
 void SymmetricMeshUseCase::applyPrimaryServerMode(deskflow::gui::CoreProcess &coreProcess)
@@ -258,7 +259,7 @@ QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHos
 }
 
 void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &primaryCore,
-                                                deskflow::gui::MeshOutboundProcess &outbound,
+                                                deskflow::gui::ports::IMeshOutboundLauncher &outbound,
                                                 MeshPeerRediscoveryUseCase *peerRediscovery)
 {
   if (!isEnabled()) {
@@ -346,7 +347,7 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
   );
 }
 
-void SymmetricMeshUseCase::stopOutbound(deskflow::gui::MeshOutboundProcess &outbound)
+void SymmetricMeshUseCase::stopOutbound(deskflow::gui::ports::IMeshOutboundLauncher &outbound)
 {
   outbound.stop();
 }
@@ -357,7 +358,8 @@ void SymmetricMeshUseCase::invalidateOutboundLaunchCache()
   s_lastOutboundPeerHost.clear();
 }
 
-void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore, MeshOutboundProcess &outbound,
+void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore,
+                                                 deskflow::gui::ports::IMeshOutboundLauncher &outbound,
                                                  MeshPeerRediscoveryUseCase *peerRediscovery)
 {
   if (!isEnabled() || primaryCore.mode() != Settings::CoreMode::Server || !primaryCore.isStarted() ||

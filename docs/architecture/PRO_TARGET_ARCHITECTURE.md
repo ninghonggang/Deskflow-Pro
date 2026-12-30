@@ -109,8 +109,12 @@ GUI：`src/lib/gui/usecases/*` **只**调应用服务；`ports/*` 注入 core �
 
 | 端口 | 职责 | 实现 |
 |------|------|------|
-| `IDiscoveryTransport` | UDP 24801 / mDNS | `Udp24801DiscoveryTransport`（从 `ServerDiscovery` 抽） |
+| `IDiscoveryTransport` | UDP 24801 / mDNS | `UdpDiscoveryClientTransport` / `UdpDiscoveryServerResponder` |
 | `IPairingStrategy` (GUI) | 长密钥向导 | `LongKeyPairingStrategy` |
+| `IPeerEndpointStore` / `PeerEndpointService` | 对端 host/屏名持久化、ROAM apply | `SettingsPeerEndpointStore` |
+| `IMeshGroupConfigSource` | 组网快照 → registry | `SettingsMeshGroupConfigSource` |
+| `IMeshRuntimeQuery` | runtime plan / registry（GUI） | `meshRuntimeQuery()` |
+| `IMeshOutboundLauncher` (GUI) | 对称 mesh 出站 core 进程 | `MeshOutboundProcessPort` |
 | `IGroupMembershipValidator` (core) | `pairing/groupKey` | 待抽至 `pairing/` |
 
 ---

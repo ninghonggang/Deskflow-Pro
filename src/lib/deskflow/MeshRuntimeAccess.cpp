@@ -7,7 +7,7 @@
 
 #include "common/Settings.h"
 #include "common/adapters/QtLocalAddressProbe.h"
-#include "common/adapters/SettingsMeshGroupSource.h"
+#include "common/adapters/SettingsMeshGroupConfigSource.h"
 #include "deskflow/mesh/MeshConnectionStrategyRegistry.h"
 #include "deskflow/mesh/MeshPlanService.h"
 
@@ -15,19 +15,19 @@ namespace deskflow::mesh {
 
 void MeshRuntimeAccess::migrateLegacyMeshSettings()
 {
-  deskflow::common::adapters::SettingsMeshGroupSource::migrateLegacyMeshSettings();
+  deskflow::common::adapters::meshGroupConfigSource().migrateLegacyMeshSettings();
 }
 
 MeshGroupConfigView MeshRuntimeAccess::loadConfigView()
 {
   static const deskflow::common::adapters::QtLocalAddressProbe kProbe;
-  return deskflow::common::adapters::SettingsMeshGroupSource::loadConfigView(kProbe);
+  return deskflow::common::adapters::meshGroupConfigSource().loadConfigView(kProbe);
 }
 
 StaticNodeRegistry MeshRuntimeAccess::loadRegistry()
 {
   static const deskflow::common::adapters::QtLocalAddressProbe kProbe;
-  return deskflow::common::adapters::SettingsMeshGroupSource::buildRegistry(kProbe);
+  return deskflow::common::adapters::meshGroupConfigSource().buildRegistry(kProbe);
 }
 
 bool MeshRuntimeAccess::isMeshGroupConfigured()
@@ -40,7 +40,7 @@ QString MeshRuntimeAccess::connectionStrategyId()
 {
   const auto meshFlag = Settings::value(Settings::Pairing::SymmetricMeshEnabled);
   const bool symmetricDefault = !meshFlag.isValid() || meshFlag.toBool();
-  return deskflow::common::adapters::SettingsMeshGroupSource::connectionStrategyId(symmetricDefault);
+  return deskflow::common::adapters::meshGroupConfigSource().connectionStrategyId(symmetricDefault);
 }
 
 MeshRuntimePlan MeshRuntimeAccess::currentPlan()

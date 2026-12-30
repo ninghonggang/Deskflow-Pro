@@ -23,6 +23,7 @@
 #include "config/ServerConfig.h"
 #include "gui/core/CoreProcess.h"
 #include "gui/core/MeshOutboundProcess.h"
+#include "ports/IMeshOutboundLauncher.h"
 #include "gui/core/NetworkMonitor.h"
 #include "net/Fingerprint.h"
 
@@ -190,6 +191,7 @@ private:
   ServerConfig m_serverConfig;
   deskflow::gui::CoreProcess m_coreProcess;
   deskflow::gui::MeshOutboundProcess m_meshOutbound;
+  deskflow::gui::ports::MeshOutboundProcessPort m_meshOutboundPort{m_meshOutbound};
   deskflow::gui::usecases::MeshPeerRediscoveryUseCase m_meshPeerRediscovery;
   QSet<QString> m_ignoredClients;
   bool m_newClientPromptShowing = false;

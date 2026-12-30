@@ -11,6 +11,8 @@
 
 namespace deskflow::mesh {
 
+class IMeshRuntimeQuery;
+
 class MeshRuntimeAccess
 {
 public:
@@ -22,5 +24,7 @@ public:
   [[nodiscard]] static MeshRuntimePlan currentPlan();
   [[nodiscard]] static QString connectionStrategyId();
 };
+
+[[nodiscard]] IMeshRuntimeQuery &meshRuntimeQuery();
 
 } // namespace deskflow::mesh

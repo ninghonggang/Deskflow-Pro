@@ -47,6 +47,12 @@ add_library(common STATIC
   adapters/SettingsLayoutStore.h
   adapters/SettingsMeshGroupSource.cpp
   adapters/SettingsMeshGroupSource.h
+  adapters/SettingsMeshGroupConfigSource.cpp
+  adapters/SettingsMeshGroupConfigSource.h
+  adapters/SettingsPeerEndpointStore.cpp
+  adapters/SettingsPeerEndpointStore.h
+  adapters/PeerEndpointAccess.cpp
+  adapters/PeerEndpointAccess.h
   adapters/SettingsPeerMonitorCatalogStore.cpp
   adapters/SettingsPeerMonitorCatalogStore.h
   QSettingsProxy.cpp

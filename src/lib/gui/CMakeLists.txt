@@ -163,6 +163,8 @@ add_library(${target} STATIC
   ports/IPairingPort.h
   ports/ServerConfigTopologyPort.cpp
   ports/ITopologyPort.h
+  ports/MeshOutboundProcessPort.cpp
+  ports/IMeshOutboundLauncher.h
   dialogs/PairingWizardDialog.cpp
   dialogs/PairingWizardDialog.h
 )

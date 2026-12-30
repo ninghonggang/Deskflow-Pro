@@ -190,6 +190,9 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/IClipboardImageSync.h
   pairing/DiscoveryGroupKeyValidator.cpp
   pairing/DiscoveryGroupKeyValidator.h
+  pairing/IPeerEndpointStore.h
+  pairing/PeerEndpointService.cpp
+  pairing/PeerEndpointService.h
   mesh/IInputRouter.h
   mesh/IMeshConnectionStrategy.h
   mesh/INodeRegistry.h
@@ -210,6 +213,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   mesh/MeshConnectionStrategyRegistry.h
   mesh/MeshGroupRegistryBuilder.cpp
   mesh/MeshGroupRegistryBuilder.h
+  mesh/IMeshGroupConfigSource.h
+  mesh/IMeshRuntimeQuery.h
   mesh/MeshPlanService.cpp
   mesh/MeshPlanService.h
   mesh/IScreenIdentity.h
@@ -231,6 +236,7 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   MeshInfrastructureBootstrap.cpp
   MeshRuntimeAccess.cpp
   MeshRuntimeAccess.h
+  MeshRuntimeQueryAdapter.cpp
   MeshAuthorityLayoutBuildService.cpp
   MeshAuthorityLayoutBuildService.h
   mesh/MeshLayoutMeshRow.cpp

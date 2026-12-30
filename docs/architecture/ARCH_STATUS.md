@@ -56,6 +56,10 @@
 | `IPeerHandshake` | `connection/` | as-built | `Barrier19PeerHandshake` + `ClientProxyUnknown` | MB |
 | `ITlsPeerAuthenticator` | `connection/` | as-built | `FingerprintTlsPeerAuthenticator` | MB |
 | `IDiscoveryTransport` | `discovery/` | as-built | UDP 包装 `findServer` / `Responder` | MB |
+| `IPeerEndpointStore` / `PeerEndpointService` | `pairing/` | as-built | ROAM/入站屏名；`SettingsPeerEndpointStore` + `peerEndpointService()` | MB |
+| `IMeshGroupConfigSource` | `mesh/` | as-built | `SettingsMeshGroupConfigSource`；`MeshRuntimeAccess` 只经端口 | MB |
+| `IMeshRuntimeQuery` | `mesh/` | as-built | `meshRuntimeQuery()`；GUI UseCase 读 plan/registry | MB |
+| `IMeshOutboundLauncher` | `gui/ports/` | as-built | `MeshOutboundProcessPort`；`SymmetricMeshUseCase` 不绑具体进程类 | MB |
 | `ILayoutCompiler` | `layout/` + `gui/layout/` | as-built | 端口在 deskflow；实现在 gui | MB |
 | `IHostStateProvider` | mesh | as-built | `MeshHostStateRegistry` + `kMsgDHostState` | M4 |
 | `IPanicKeyHandler` | mesh | as-built | `ConfigurablePanicKeyHandler` | M4 |

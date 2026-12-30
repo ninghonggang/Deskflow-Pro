@@ -6,11 +6,14 @@
 
 #include "usecases/MeshPeerRediscoveryPolicy.h"
 #include "common/Settings.h"
+#include "common/adapters/PeerEndpointAccess.h"
+#include "common/adapters/SettingsPeerEndpointStore.h"
 #include "common/adapters/MeshPeerDiscoveryDnsResolve.h"
 #include "common/adapters/QtLocalAddressProbe.h"
 #include "deskflow/ServerDiscovery.h"
-#include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 #include "deskflow/MeshRuntimeAccess.h"
+#include "deskflow/mesh/IMeshRuntimeQuery.h"
+#include "deskflow/pairing/PeerEndpointService.h"
 #include "usecases/MeshPeerDiscoveryHints.h"
 
 #include <QMetaObject>
@@ -58,11 +61,11 @@ QList<QHostAddress> discoveryHintsOnWorker(const QStringList &hostTokens)
 
 QString expectedPeerScreenName()
 {
-  const auto fromSettings = Settings::value(Settings::Pairing::LastPeerScreenName).toString().trimmed();
+  const auto fromSettings = deskflow::common::adapters::peerEndpointStore().snapshot().lastPeerScreenName;
   if (!fromSettings.isEmpty()) {
     return fromSettings;
   }
-  const auto registry = deskflow::mesh::MeshRuntimeAccess::loadRegistry();
+  const auto registry = deskflow::mesh::meshRuntimeQuery().loadRegistry();
   if (!registry.groupPeers().empty()) {
     return registry.groupPeers().first().screenName.trimmed();
   }
@@ -191,48 +194,9 @@ bool MeshPeerRediscoveryUseCase::isExpectedPeerScreen(const QString &screenName)
 
 bool MeshPeerRediscoveryUseCase::applyPeerEndpoint(const QString &screenName, const QString &host, const quint16 port)
 {
-  (void)port;
-  const QString trimmedHost = host.trimmed();
-  static const deskflow::common::adapters::QtLocalAddressProbe kLocalProbe;
-  if (trimmedHost.isEmpty() || deskflow::mesh::MeshGroupRegistryBuilder::isLocalPeerHost(trimmedHost, kLocalProbe) ||
-      !isExpectedPeerScreen(screenName)) {
-    return false;
-  }
-  const QString localName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
-  if (screenName.compare(localName, Qt::CaseInsensitive) == 0) {
-    return false;
-  }
-  const QString trimmedScreen = screenName.trimmed();
-  const QString priorScreen = Settings::value(Settings::Pairing::LastPeerScreenName).toString().trimmed();
-  bool pairingUpdated = false;
-  if (!trimmedScreen.isEmpty() && trimmedScreen.compare(localName, Qt::CaseInsensitive) != 0 &&
-      (priorScreen.isEmpty() || priorScreen.compare(trimmedScreen, Qt::CaseInsensitive) != 0)) {
-    Settings::setValue(Settings::Pairing::LastPeerScreenName, trimmedScreen);
-    pairingUpdated = true;
-  }
-
-  const QString prior = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
-  if (prior == trimmedHost) {
-    if (pairingUpdated) {
-      Settings::save(false);
-      qInfo("mesh peer screen name updated: %s @ %s", qPrintable(trimmedScreen), qPrintable(trimmedHost));
-      return true;
-    }
-    return false;
-  }
-  Settings::setValue(Settings::Pairing::LastPeerHost, trimmedHost);
-  Settings::setValue(Settings::Client::RemoteHost, trimmedHost);
-  QStringList recent = Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
-  recent.removeAll(trimmedHost);
-  recent.prepend(trimmedHost);
-  while (recent.size() > 8) {
-    recent.removeLast();
-  }
-  Settings::setValue(Settings::Client::RecentRemoteHosts, recent);
-  Settings::save(false);
-  qInfo("mesh peer endpoint updated: %s @ %s (was %s)", qPrintable(screenName), qPrintable(trimmedHost),
-        qPrintable(prior.isEmpty() ? QStringLiteral("—") : prior));
-  return true;
+  return deskflow::common::adapters::peerEndpointService().applyPeerEndpoint(
+      screenName, host, port, [](const QString &name) { return isExpectedPeerScreen(name); }
+  );
 }
 
 } // namespace deskflow::gui::usecases
