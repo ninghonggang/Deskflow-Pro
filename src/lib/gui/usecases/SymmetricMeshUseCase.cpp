@@ -14,13 +14,13 @@
 #include "ports/IMeshOutboundLauncher.h"
 #include "ports/IMeshOutboundSettingsWriter.h"
 #include "ports/IPeerReachabilityPort.h"
+#include "ports/IPeerTlsTrustPort.h"
 #include "ports/ITopologyPort.h"
 #include "common/adapters/SettingsLayoutStore.h"
 #include "common/adapters/QtLocalAddressProbe.h"
 #include "common/adapters/SettingsPeerEndpointStore.h"
 #include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/mesh/IMeshRuntimeQuery.h" // isMeshGroupConfigured via meshRuntimeQuery()
-#include "net/FingerprintDatabase.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -254,34 +254,7 @@ void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore,
 
 bool SymmetricMeshUseCase::tryAutoTrustMeshPeerFingerprint(const Fingerprint &peer, const QString &trustedDbPath)
 {
-  if (!isEnabled() || trustedDbPath.isEmpty() || !peer.isValid()) {
-    return false;
-  }
-  if (Settings::value(Settings::Pairing::GroupKey).toString().trimmed().isEmpty()) {
-    return false;
-  }
-  if (!Settings::value(Settings::Security::TlsEnabled).toBool() ||
-      !Settings::value(Settings::Security::CheckPeers).toBool()) {
-    return false;
-  }
-
-  FingerprintDatabase db;
-  db.read(trustedDbPath);
-  if (db.isTrusted(peer)) {
-    return true;
-  }
-
-  db.addTrusted(peer);
-  if (!db.write(trustedDbPath)) {
-    qWarning("mesh TLS: unable to write peer fingerprint to %s", qPrintable(trustedDbPath));
-    return false;
-  }
-
-  if (trustedDbPath == Settings::tlsTrustedClientsDb()) {
-    deskflow::gui::ports::meshOutboundSettingsWriter().syncTlsMaterialToOutboundSession();
-  }
-  qInfo("mesh TLS: auto-trusted peer fingerprint (group key)");
-  return true;
+  return deskflow::gui::ports::peerTlsTrustPort().tryAutoTrustMeshPeerFingerprint(peer, trustedDbPath, isEnabled());
 }
 
 } // namespace deskflow::gui::usecases

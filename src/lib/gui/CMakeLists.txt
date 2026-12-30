@@ -169,6 +169,10 @@ add_library(${target} STATIC
   ports/IMeshOutboundSettingsWriter.h
   ports/PeerReachabilityPort.cpp
   ports/IPeerReachabilityPort.h
+  ports/MeshPeerTlsTrustPort.cpp
+  ports/IPeerTlsTrustPort.h
+  ports/MeshOutboundInstanceLockPort.cpp
+  ports/IMeshOutboundInstanceLock.h
   dialogs/PairingWizardDialog.cpp
   dialogs/PairingWizardDialog.h
 )
