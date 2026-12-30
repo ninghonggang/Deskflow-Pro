@@ -162,8 +162,9 @@ else
 fi
 
 # G5-6 stability
-dead=$(grep -cE 'client .* is dead|is dead' "$WIN_LOG" 2>/dev/null || echo 0)
-if [ "${dead:-0}" -gt 3 ]; then
+dead=$(grep -Ec 'client .* is dead|is dead' "$WIN_LOG" 2>/dev/null | head -1 || true)
+dead=${dead:-0}
+if [ "$dead" -gt 3 ]; then
   line=$(grep -E 'is dead' "$WIN_LOG" | tail -1)
   verdict "G5-6" "FAIL" "client dead loop ($dead): $line"
 else

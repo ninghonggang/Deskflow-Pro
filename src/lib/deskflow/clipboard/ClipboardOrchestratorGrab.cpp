@@ -44,6 +44,24 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
     );
     return false;
   }
+  // Windows bumps GetClipboardSequenceNumber on every grab/data pair; repeated grabs
+  // from the current owner must not wipe the slot or fan out grab to the primary
+  // (that echoed into more Win grabs and could desync the wire parser).
+  if (wasOwner) {
+    if (seqNum <= slot.clipboardSeqNum) {
+      LOG_DEBUG(
+          "ignored computer \"%s\" duplicate grab of clipboard %d", m_host.clientName(grabber).c_str(),
+          static_cast<int>(id)
+      );
+      return false;
+    }
+    slot.clipboardSeqNum = seqNum;
+    LOG_DEBUG(
+        "coalesced computer \"%s\" re-grab of clipboard %d seq=%u (awaiting payload)", m_host.clientName(grabber).c_str(),
+        static_cast<int>(id), seqNum
+    );
+    return false;
+  }
 
   LOG_DEBUG(
       "computer \"%s\" grabbed clipboard %d from \"%s\"", m_host.clientName(grabber).c_str(), static_cast<int>(id),
