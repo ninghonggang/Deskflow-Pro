@@ -16,7 +16,16 @@ struct PeerEndpointSnapshot
   QString lastPeerHost;
   QString lastPeerScreenName;
   QString lastPeerStableId;
+  QString clientRemoteHost;
   QStringList recentRemoteHosts;
+
+  [[nodiscard]] QString effectivePeerHost() const
+  {
+    if (!lastPeerHost.isEmpty()) {
+      return lastPeerHost;
+    }
+    return clientRemoteHost;
+  }
 };
 
 /** QSettings and other stores implement this; core/GUI use via @ref PeerEndpointService. */

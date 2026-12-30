@@ -8,6 +8,7 @@
 #include "common/Settings.h"
 #include "common/adapters/QtLocalAddressProbe.h"
 #include "common/adapters/SettingsLayoutStore.h"
+#include "common/adapters/SettingsPeerEndpointStore.h"
 #include "deskflow/mesh/MeshGroupRegistryBuilder.h"
 #include "deskflow/pairing/PairingGroupKey.h"
 
@@ -17,17 +18,18 @@ namespace {
 
 void sanitizeLastPeerHostFromRecents(const deskflow::mesh::ILocalAddressProbe &probe)
 {
-  const auto current = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
-  if (!current.isEmpty() && !probe.isLocalHost(current)) {
+  auto &store = peerEndpointStore();
+  const auto snap = store.snapshot();
+  if (!snap.lastPeerHost.isEmpty() && !probe.isLocalHost(snap.lastPeerHost)) {
     return;
   }
-  for (const auto &candidate : Settings::value(Settings::Client::RecentRemoteHosts).toStringList()) {
+  for (const auto &candidate : snap.recentRemoteHosts) {
     const auto host = candidate.trimmed();
     if (host.isEmpty() || probe.isLocalHost(host)) {
       continue;
     }
-    Settings::setValue(Settings::Pairing::LastPeerHost, host);
-    Settings::setValue(Settings::Client::RemoteHost, host);
+    store.setLastPeerHostAndRecents(host);
+    store.save(false);
     qInfo("mesh pairing: corrected lastPeerHost to %s", qPrintable(host));
     return;
   }
@@ -36,27 +38,21 @@ void sanitizeLastPeerHostFromRecents(const deskflow::mesh::ILocalAddressProbe &p
 void migrateLegacyPeerFromClientSettings(const deskflow::mesh::ILocalAddressProbe &probe)
 {
   sanitizeLastPeerHostFromRecents(probe);
-  if (!Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed().isEmpty()) {
+  auto &store = peerEndpointStore();
+  if (!store.snapshot().lastPeerHost.isEmpty()) {
     return;
   }
-  const auto remote = Settings::value(Settings::Client::RemoteHost).toString().trimmed();
+  const auto remote = store.snapshot().clientRemoteHost;
   if (!remote.isEmpty()) {
-    Settings::setValue(Settings::Pairing::LastPeerHost, remote);
+    store.setLastPeerHostAndRecents(remote);
+    store.save(false);
     return;
   }
-  const auto recent = Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
+  const auto recent = store.snapshot().recentRemoteHosts;
   if (!recent.isEmpty()) {
-    Settings::setValue(Settings::Pairing::LastPeerHost, recent.first());
+    store.setLastPeerHostAndRecents(recent.first());
+    store.save(false);
   }
-}
-
-QString peerHostFromSettings()
-{
-  const auto paired = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
-  if (!paired.isEmpty()) {
-    return paired;
-  }
-  return Settings::value(Settings::Client::RemoteHost).toString().trimmed();
 }
 
 QString inferPeerScreenFromLayout(const QString &localScreenName)
@@ -93,19 +89,21 @@ void SettingsMeshGroupSource::migrateLegacyMeshSettings()
 
 deskflow::mesh::MeshGroupSnapshot SettingsMeshGroupSource::loadSnapshot()
 {
+  const auto peerSnap = peerEndpointStore().snapshot();
   deskflow::mesh::MeshGroupSnapshot snapshot;
-  snapshot.localScreenName = Settings::value(Settings::Core::ComputerName).toString().trimmed();
-  snapshot.peerHost = peerHostFromSettings();
-  snapshot.peerScreenName = Settings::value(Settings::Pairing::LastPeerScreenName).toString().trimmed();
+  snapshot.localScreenName = peerSnap.localScreenName;
+  snapshot.peerHost = peerSnap.effectivePeerHost();
+  snapshot.peerScreenName = peerSnap.lastPeerScreenName;
   if (snapshot.peerScreenName.isEmpty() && !snapshot.peerHost.isEmpty()) {
     snapshot.peerScreenName = inferPeerScreenFromLayout(snapshot.localScreenName);
     if (!snapshot.peerScreenName.isEmpty()) {
-      Settings::setValue(Settings::Pairing::LastPeerScreenName, snapshot.peerScreenName);
-      Settings::save(false);
+      auto &store = peerEndpointStore();
+      store.setLastPeerScreenName(snapshot.peerScreenName);
+      store.save(false);
       qInfo("mesh pairing: inferred lastPeerScreenName %s from layout", qPrintable(snapshot.peerScreenName));
     }
   }
-  snapshot.recentRemoteHosts = Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
+  snapshot.recentRemoteHosts = peerSnap.recentRemoteHosts;
   return snapshot;
 }
 

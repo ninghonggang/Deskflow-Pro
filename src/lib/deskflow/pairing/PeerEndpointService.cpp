@@ -86,4 +86,18 @@ void PeerEndpointService::setLastPeerStableId(const QString &stableId)
   m_store.save(true);
 }
 
+void PeerEndpointService::recordOutboundDiscoveredHost(const QString &host)
+{
+  const QString trimmed = host.trimmed();
+  if (trimmed.isEmpty() || isLocalPeerHost(trimmed)) {
+    return;
+  }
+  if (m_store.snapshot().lastPeerHost == trimmed) {
+    return;
+  }
+  m_store.setLastPeerHostAndRecents(trimmed);
+  m_store.save(false);
+  qInfo("mesh outbound: discovered peer at %s", qPrintable(trimmed));
+}
+
 } // namespace deskflow::pairing

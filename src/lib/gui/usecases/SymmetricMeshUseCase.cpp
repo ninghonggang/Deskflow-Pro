@@ -16,6 +16,7 @@
 #include "common/adapters/SettingsLayoutStore.h"
 #include "common/adapters/PeerReachabilityProbe.h"
 #include "common/adapters/QtLocalAddressProbe.h"
+#include "common/adapters/SettingsPeerEndpointStore.h"
 #include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/mesh/IMeshRuntimeQuery.h"
 #include "net/FingerprintDatabase.h"
@@ -272,7 +273,7 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
     return;
   }
 
-  const auto lastPeerHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+  const auto lastPeerHost = deskflow::common::adapters::peerEndpointStore().snapshot().effectivePeerHost();
   if (lastPeerHost.isEmpty()) {
     if (peerRediscovery != nullptr) {
       peerRediscovery->requestRefresh();
@@ -366,7 +367,7 @@ void SymmetricMeshUseCase::ensureOutboundRunning(CoreProcess &primaryCore,
       !primaryCore.isDesktopCoreProcessAlive()) {
     return;
   }
-  const auto lastPeerHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+  const auto lastPeerHost = deskflow::common::adapters::peerEndpointStore().snapshot().effectivePeerHost();
   const auto plan = currentPlan();
   if (!plan.listenOnDefaultPort || outboundDialHostFromPlan(plan, lastPeerHost).isEmpty()) {
     return;

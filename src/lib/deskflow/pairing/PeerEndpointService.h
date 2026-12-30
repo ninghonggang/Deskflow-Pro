@@ -31,6 +31,9 @@ public:
 
   void setLastPeerStableId(const QString &stableId);
 
+  /** Outbound client log: discovered server IP (no screen rename). */
+  void recordOutboundDiscoveredHost(const QString &host);
+
 private:
   [[nodiscard]] bool isLocalPeerHost(const QString &host) const;
 

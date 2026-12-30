@@ -9,6 +9,7 @@
 #include "pairing/PairingModuleRegistry.h"
 
 #include "common/Settings.h"
+#include "common/adapters/SettingsPeerEndpointStore.h"
 
 #include <QByteArray>
 #include <QObject>
@@ -79,9 +80,11 @@ PairingJoinResult LongKeyPairingStrategy::joinPeer(const PairingJoinRequest &req
   }
 
   Settings::setValue(Settings::Pairing::GroupKey, key);
-  Settings::setValue(Settings::Pairing::LastPeerHost, request.peerAddress.trimmed());
-  Settings::setValue(Settings::Pairing::LastPeerScreenName, request.peerScreenName.trimmed());
-  Settings::setValue(Settings::Client::RemoteHost, request.peerAddress.trimmed());
+  {
+    auto &store = deskflow::common::adapters::peerEndpointStore();
+    store.setLastPeerScreenName(request.peerScreenName.trimmed());
+    store.setLastPeerHostAndRecents(request.peerAddress.trimmed());
+  }
   Settings::setValue(Settings::Pairing::StrategyId, strategyId());
   if (!Settings::value(Settings::Pairing::SymmetricMeshEnabled).isValid()) {
     Settings::setValue(Settings::Pairing::SymmetricMeshEnabled, true);

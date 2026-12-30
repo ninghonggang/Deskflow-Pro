@@ -16,6 +16,7 @@ deskflow::pairing::PeerEndpointSnapshot SettingsPeerEndpointStore::snapshot() co
   out.lastPeerHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
   out.lastPeerScreenName = Settings::value(Settings::Pairing::LastPeerScreenName).toString().trimmed();
   out.lastPeerStableId = Settings::value(Settings::Pairing::LastPeerStableId).toString().trimmed();
+  out.clientRemoteHost = Settings::value(Settings::Client::RemoteHost).toString().trimmed();
   out.recentRemoteHosts = Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
   return out;
 }

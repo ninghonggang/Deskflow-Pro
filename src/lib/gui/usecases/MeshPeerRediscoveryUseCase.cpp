@@ -37,10 +37,11 @@ bool discoveryAllowed()
 
 QStringList collectConfiguredHostTokens()
 {
+  const auto peerSnap = deskflow::common::adapters::peerEndpointStore().snapshot();
   QStringList tokens;
-  tokens.append(splitHostHintTokens(Settings::value(Settings::Pairing::LastPeerHost).toString()));
-  tokens.append(splitHostHintTokens(Settings::value(Settings::Client::RemoteHost).toString()));
-  for (const QString &recent : Settings::value(Settings::Client::RecentRemoteHosts).toStringList()) {
+  tokens.append(splitHostHintTokens(peerSnap.lastPeerHost));
+  tokens.append(splitHostHintTokens(peerSnap.clientRemoteHost));
+  for (const QString &recent : peerSnap.recentRemoteHosts) {
     tokens.append(splitHostHintTokens(recent));
   }
   return tokens;

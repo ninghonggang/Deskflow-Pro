@@ -5,6 +5,9 @@
 
 #include "core/MeshOutboundProcess.h"
 
+#include "common/adapters/PeerEndpointAccess.h"
+#include "deskflow/pairing/PeerEndpointService.h"
+
 #include "common/Constants.h"
 #include "common/MeshOutboundInstanceLock.h"
 #include "common/Settings.h"
@@ -81,12 +84,8 @@ void MeshOutboundProcess::attachProcess(QProcess *process)
       const int pos = line.indexOf(marker, 0, Qt::CaseInsensitive);
       if (pos >= 0) {
         const QString host = line.mid(pos + marker.size()).trimmed().section(QLatin1Char(':'), 0, 0);
-        static const deskflow::common::adapters::QtLocalAddressProbe kLocalProbe;
-        if (!host.isEmpty() && !deskflow::mesh::MeshGroupRegistryBuilder::isLocalPeerHost(host, kLocalProbe)) {
-          Settings::setValue(Settings::Pairing::LastPeerHost, host);
-          Settings::setValue(Settings::Client::RemoteHost, host);
-          Settings::save(false);
-          qInfo("mesh outbound: discovered peer at %s", qPrintable(host));
+        if (!host.isEmpty()) {
+          deskflow::common::adapters::peerEndpointService().recordOutboundDiscoveredHost(host);
         }
       }
     } else if (line.contains(QStringLiteral("connected to server"), Qt::CaseInsensitive)) {

@@ -28,6 +28,7 @@
 #include "usecases/MeshPeerRediscoveryUseCase.h"
 
 #include "common/adapters/MeshLayoutNotifyAdapter.h"
+#include "common/adapters/SettingsPeerEndpointStore.h"
 #include "deskflow/mesh/MeshRuntime.h"
 
 #include "gui/config/Computer.h"
@@ -465,7 +466,7 @@ QStringList MainWindow::collectTopologyPeerNames(const QString &localScreenName)
   }
 
   // No inbound client: do not mirror the full screen-layout grid (local extended monitors look like extra PCs).
-  add(Settings::value(Settings::Pairing::LastPeerScreenName).toString());
+  add(deskflow::common::adapters::peerEndpointStore().snapshot().lastPeerScreenName);
 
   if (m_coreProcess.mode() == CoreMode::Client) {
     const auto remoteHost = Settings::value(Settings::Client::RemoteHost).toString();
@@ -489,7 +490,7 @@ QList<deskflow::gui::usecases::ProPeerRow> MainWindow::buildProPeerRows() const
         }
       }
     }
-    const auto lastHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+    const auto lastHost = deskflow::common::adapters::peerEndpointStore().snapshot().effectivePeerHost();
     if (!lastHost.isEmpty()) {
       return lastHost;
     }
@@ -573,7 +574,7 @@ void MainWindow::refreshProConnectionUi()
   }
 
   const QString lastHost = [&]() {
-    const auto paired = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+    const auto paired = deskflow::common::adapters::peerEndpointStore().snapshot().effectivePeerHost();
     if (!paired.isEmpty()) {
       return paired;
     }
@@ -618,7 +619,7 @@ void MainWindow::connectSlots()
               return;
             }
             if (settingsChanged) {
-              const auto host = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+              const auto host = deskflow::common::adapters::peerEndpointStore().snapshot().effectivePeerHost();
               if (!host.isEmpty()) {
                 m_lastDiscoveredHost = host;
               }
@@ -716,7 +717,7 @@ void MainWindow::connectSlots()
         m_meshOutboundPort.isPeerConnected()) {
       return;
     }
-    const QString peerHost = Settings::value(Settings::Pairing::LastPeerHost).toString().trimmed();
+    const QString peerHost = deskflow::common::adapters::peerEndpointStore().snapshot().effectivePeerHost();
     if (peerHost.isEmpty()) {
       return;
     }
@@ -1600,7 +1601,7 @@ void MainWindow::handlePeerFingerprint(const QString &fingerprint)
     }
     if (!isClient && deskflow::gui::usecases::SymmetricMeshUseCase::isEnabled()) {
       (void)deskflow::gui::usecases::SymmetricMeshUseCase::writeOutboundClientSettings(
-          Settings::value(Settings::Pairing::LastPeerHost).toString());
+          deskflow::common::adapters::peerEndpointStore().snapshot().effectivePeerHost());
     }
     if (isClient) {
       m_checkedServers.removeAll(sha256Text);
@@ -1759,7 +1760,7 @@ void MainWindow::coreConnectionStateChanged(ConnectionState state)
     m_statusBar->showDiscoveryStatus(QString());
     if (m_coreProcess.mode() == CoreMode::Client) {
       const QString peerLabel = [&]() -> QString {
-        const auto paired = Settings::value(Settings::Pairing::LastPeerScreenName).toString();
+        const auto paired = deskflow::common::adapters::peerEndpointStore().snapshot().lastPeerScreenName;
         if (!paired.isEmpty()) {
           return paired;
         }
@@ -1770,8 +1771,8 @@ void MainWindow::coreConnectionStateChanged(ConnectionState state)
       }();
       if (!peerLabel.isEmpty() && !peerLabel.contains(QLatin1Char('.'))) {
         m_groupPeerNames = {peerLabel};
-      } else if (!Settings::value(Settings::Pairing::LastPeerScreenName).toString().isEmpty()) {
-        m_groupPeerNames = {Settings::value(Settings::Pairing::LastPeerScreenName).toString()};
+      } else if (!deskflow::common::adapters::peerEndpointStore().snapshot().lastPeerScreenName.isEmpty()) {
+        m_groupPeerNames = {deskflow::common::adapters::peerEndpointStore().snapshot().lastPeerScreenName};
       }
       refreshProConnectionUi();
       if (const auto host = ui->cbHostname->currentText(); !host.isEmpty()) {

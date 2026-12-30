@@ -18,6 +18,7 @@
 #include "deskflow/Computer.h"
 #include "deskflow/DisplayException.h"
 #include "common/adapters/QtLocalAddressProbe.h"
+#include "common/adapters/SettingsPeerEndpointStore.h"
 #include "common/adapters/PeerReachabilityProbe.h"
 #include "deskflow/ServerDiscovery.h"
 #include "deskflow/mesh/MeshInfrastructureBootstrap.h"
@@ -63,9 +64,10 @@ QList<QHostAddress> discoveryHints()
 {
   QList<QHostAddress> hints;
   QStringList hostCandidates;
-  hostCandidates << Settings::value(Settings::Pairing::LastPeerHost).toString();
-  hostCandidates << Settings::value(Settings::Client::RemoteHost).toString().split(',', Qt::SkipEmptyParts);
-  hostCandidates << Settings::value(Settings::Client::RecentRemoteHosts).toStringList();
+  const auto peerSnap = deskflow::common::adapters::peerEndpointStore().snapshot();
+  hostCandidates << peerSnap.lastPeerHost;
+  hostCandidates << peerSnap.clientRemoteHost.split(',', Qt::SkipEmptyParts);
+  hostCandidates << peerSnap.recentRemoteHosts;
   for (QString host : hostCandidates) {
     host = host.trimmed();
     if (host.isEmpty()) {
