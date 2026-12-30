@@ -144,6 +144,8 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   ipc/DaemonIpcServer.h
   ipc/CoreIpc.cpp
   ipc/CoreIpc.h
+  ipc/GuiCoreIpcPort.cpp
+  ipc/IGuiCoreIpcPort.h
   ipc/CoreIpcServer.cpp
   ipc/CoreIpcServer.h
   ipc/MeshOutboundIpc.cpp

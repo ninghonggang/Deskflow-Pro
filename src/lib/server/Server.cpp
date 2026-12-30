@@ -25,6 +25,7 @@
 #include "common/Settings.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/ipc/IGuiCoreIpcPort.h"
 #include "net/ClientStreamPeerHost.h"
 #include "deskflow/mesh/input/MeshInputOwnership.h"
 #include "deskflow/clipboard/BarrierClipboardImageSync.h"
@@ -322,7 +323,7 @@ void Server::adoptClient(BaseClientProxy *client)
   // name must be in our configuration
   if (!m_config->isComputer(client->getName())) {
     LOG_WARN("unrecognised client name \"%s\", check server config", client->getName().c_str());
-    ipcSendToClient("unrecognisedClient", QString::fromStdString(client->getName()));
+    deskflow::ipc::guiCoreIpcPort().sendUnrecognisedClient(QString::fromStdString(client->getName()));
     closeClient(client, kMsgEUnknown);
     return;
   }
@@ -366,16 +367,13 @@ void Server::adoptClient(BaseClientProxy *client)
           deskflow::common::adapters::peerEndpointService(), peerScreen, meshStableId, inboundPeerHost,
           m_bootstrapOptions.coreServicePort
       )) {
-    ipcSendToClient(
-        QStringLiteral("meshPeerEndpoint"),
-        QStringLiteral("%1,%2,%3").arg(roam->peerScreen, roam->inboundHost, QString::number(roam->servicePort))
-    );
+    deskflow::ipc::guiCoreIpcPort().sendMeshPeerEndpoint(roam->peerScreen, roam->inboundHost, roam->servicePort);
     LOG_INFO(
         "mesh ROAM: inbound peer %s at %s (GUI dial-back)", qPrintable(roam->peerScreen),
         qPrintable(roam->inboundHost)
     );
   }
-  ipcSendConnectionState(deskflow::core::ConnectionState::Connected);
+  deskflow::ipc::guiCoreIpcPort().sendConnectionState(deskflow::core::ConnectionState::Connected);
   sendConnectedClientsIpc();
 
   // Finish handshake (DSOP) before mesh DLRV so legacy clients do not abort in parseHandshakeMessage.
@@ -432,7 +430,7 @@ void Server::sendConnectedClientsIpc() const
       clientList.append(QString::fromStdString(name));
     }
   }
-  ipcSendToClient("connectedClients", clientList.join(","));
+  deskflow::ipc::guiCoreIpcPort().sendConnectedClients(clientList);
 }
 
 std::string Server::getName(const BaseClientProxy *client) const
@@ -1437,7 +1435,7 @@ void Server::handleClientDisconnected(BaseClientProxy *client)
 
   // m_clients always contains the primary (server) computer, so 1 means no remote clients.
   using enum deskflow::core::ConnectionState;
-  ipcSendConnectionState(m_clients.size() <= 1 ? Listening : Connected);
+  deskflow::ipc::guiCoreIpcPort().sendConnectionState(m_clients.size() <= 1 ? Listening : Connected);
   sendConnectedClientsIpc();
 
   delete client;
@@ -1459,7 +1457,7 @@ void Server::handleSwitchToComputerEvent(const Event &event)
   ClientList::const_iterator index = m_clients.find(info->m_computer);
   if (index == m_clients.end()) {
     LOG_VERBOSE("computer \"%s\" not connected locally; relaying mesh INSW", info->m_computer.c_str());
-    ipcSendToClient(QStringLiteral("meshRelayInputSwitchHint"), QString::fromStdString(info->m_computer));
+    deskflow::ipc::guiCoreIpcPort().sendMeshRelayInputSwitchHint(QString::fromStdString(info->m_computer));
   } else {
     jumpToComputer(index->second);
   }
@@ -1729,7 +1727,7 @@ void Server::onKeyDown(
             if (action == deskflow::mesh::PanicAction::ReclaimPrimary && m_primaryClient != nullptr) {
               jumpToComputer(m_primaryClient);
             } else {
-              ipcSendToClient(QStringLiteral("meshPanic"), QStringLiteral("disconnect"));
+              deskflow::ipc::guiCoreIpcPort().sendMeshPanicDisconnect();
             }
           })) {
     return;
