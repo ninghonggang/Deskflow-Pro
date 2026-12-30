@@ -25,6 +25,7 @@
 #include "common/Settings.h"
 #include "common/adapters/SettingsLayoutStore.h"
 #include "deskflow/MeshAuthorityLayoutBuildService.h"
+#include "deskflow/MeshRuntimeAccess.h"
 #include "deskflow/mesh/IMeshRuntimeQuery.h"
 #include "deskflow/mesh/MeshInfrastructureServices.h"
 #include "deskflow/mesh/MeshLayoutAuthority.h"

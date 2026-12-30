@@ -319,6 +319,17 @@ if ! printf '%s\n' 'void MSWindowsComputer::onClipboardRead() { m_clipboardReade
   echo "[FAIL] arch-lint self-test: onClipboardRead join rule did not match synthetic violation"
   fail=1
 fi
+# MB-X1: mesh peer binding must go through IPeerEndpointStore (not GUI Settings)
+gui_peer_binding=$(
+  grep -rnE 'Settings::Pairing::(LastPeerHost|LastPeerScreenName|LastPeerStableId)' \
+    src/lib/gui --include='*.cpp' --include='*.h' 2>/dev/null || true
+)
+if [[ -n "$gui_peer_binding" ]]; then
+  echo "[FAIL] GUI must use peerEndpointStore/Service instead of Settings::Pairing::LastPeer*:"
+  echo "$gui_peer_binding"
+  fail=1
+fi
+
 if ! printf '%s\n' 'void Server::notifyInputMayPaste() { syncClipboards(); }' | grep -qE '\bsyncClipboards\s*\('; then
   echo "[FAIL] arch-lint self-test: notifyInputMayPaste sync rule did not match synthetic violation"
   fail=1
