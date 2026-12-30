@@ -12,9 +12,10 @@
 #include "usecases/LayoutSyncUseCase.h"
 #include "core/CoreProcess.h"
 #include "ports/IMeshOutboundLauncher.h"
+#include "ports/IMeshOutboundSettingsWriter.h"
+#include "ports/IPeerReachabilityPort.h"
 #include "ports/ITopologyPort.h"
 #include "common/adapters/SettingsLayoutStore.h"
-#include "common/adapters/PeerReachabilityProbe.h"
 #include "common/adapters/QtLocalAddressProbe.h"
 #include "common/adapters/SettingsPeerEndpointStore.h"
 #include "deskflow/MeshRuntimeAccess.h"
@@ -39,17 +40,6 @@ QString s_lastOutboundSettingsPath;
 QString s_lastOutboundPeerHost;
 std::atomic<bool> s_outboundProbeActive{false};
 
-deskflow::common::adapters::PeerReachabilityOptions meshProbeOptions(const QString &host)
-{
-  deskflow::common::adapters::PeerReachabilityOptions opts;
-  opts.host = host;
-  const auto port = Settings::value(Settings::Core::Port).toUInt();
-  opts.port = port > 0 ? static_cast<quint16>(port) : 24800;
-  opts.tryPing = Settings::value(Settings::Pairing::MeshProbeUsePing).toBool();
-  opts.usePlainTcpProbe = false;
-  return opts;
-}
-
 void launchOutboundProcess(deskflow::gui::ports::IMeshOutboundLauncher &outbound, const QString &path, const QString &host)
 {
   s_lastOutboundSettingsPath = path;
@@ -58,80 +48,6 @@ void launchOutboundProcess(deskflow::gui::ports::IMeshOutboundLauncher &outbound
     outbound.stop();
   }
   outbound.start(path);
-}
-
-QString meshOutboundSettingsPath()
-{
-#if defined(Q_OS_WIN)
-  // AppConfigLocation contains spaces ("Deskflow Pro"); script/argv launches truncate -s on Windows.
-  return QDir::homePath() + QStringLiteral("/mesh-outbound-client.ini");
-#else
-  const auto dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-  QDir().mkpath(dir);
-  return dir + QStringLiteral("/mesh-outbound-client.ini");
-#endif
-}
-
-QString meshOutboundTlsDirForSettings(const QString &outboundSettingsPath)
-{
-  const auto meshTlsDir = QFileInfo(outboundSettingsPath).absolutePath() + QStringLiteral("/tls");
-  QDir().mkpath(meshTlsDir);
-  return meshTlsDir;
-}
-
-QString syncMeshOutboundTlsFiles(const QString &outboundSettingsPath, const QString &certificateSourcePath)
-{
-  const auto meshTlsDir = meshOutboundTlsDirForSettings(outboundSettingsPath);
-
-  const auto copyIfSourceExists = [&](const QString &sourcePath) {
-    if (sourcePath.isEmpty() || !QFile::exists(sourcePath)) {
-      return;
-    }
-    const auto destPath = meshTlsDir + QLatin1Char('/') + QFileInfo(sourcePath).fileName();
-    QFile::remove(destPath);
-    QFile::copy(sourcePath, destPath);
-  };
-
-  copyIfSourceExists(Settings::tlsTrustedServersDb());
-  copyIfSourceExists(Settings::tlsTrustedClientsDb());
-
-  QString certPath = certificateSourcePath;
-  if (certPath.isEmpty()) {
-    certPath = Settings::value(Settings::Security::Certificate).toString();
-  }
-  if (!certPath.isEmpty() && QFile::exists(certPath)) {
-    const QString leaf = QFileInfo(certPath).fileName();
-    const QString destCert = meshTlsDir + QLatin1Char('/') + leaf;
-    QFile::remove(destCert);
-    QFile::copy(certPath, destCert);
-    return destCert;
-  }
-  return certPath;
-}
-
-void copySecurityAndIdentity(QSettings &dest, const QSettings &src)
-{
-  const QStringList keys = src.allKeys();
-  for (const auto &key : keys) {
-    if (key.startsWith(QStringLiteral("security/")) || key.startsWith(QStringLiteral("core/computerName")) ||
-        key.startsWith(QStringLiteral("core/useHooks")) || key.startsWith(QStringLiteral("core/display")) ||
-        (key.startsWith(QStringLiteral("client/")) && key != QStringLiteral("client/autoServerDiscovery")) ||
-        key.startsWith(QStringLiteral("pairing/"))) {
-      dest.setValue(key, src.value(key));
-    }
-  }
-}
-
-QString resolveOutboundCertificatePath()
-{
-  QString certPath = Settings::value(Settings::Security::Certificate).toString();
-  const QString proSibling =
-      QFileInfo(certPath).absolutePath() + QStringLiteral("/deskflow-pro.pem");
-  if ((certPath.endsWith(QStringLiteral("/deskflow.pem")) || certPath.endsWith(QStringLiteral("\\deskflow.pem"))) &&
-      QFile::exists(proSibling)) {
-    certPath = proSibling;
-  }
-  return certPath;
 }
 
 QString outboundDialHostFromPlan(const deskflow::mesh::MeshRuntimePlan &plan, const QString &lastPeerHost)
@@ -211,52 +127,7 @@ void SymmetricMeshUseCase::prepareSymmetricStart(deskflow::gui::CoreProcess &cor
 
 QString SymmetricMeshUseCase::writeOutboundClientSettings(const QString &peerHost)
 {
-  const auto path = meshOutboundSettingsPath();
-  const QSettings mainSettings(Settings::settingsFile(), QSettings::IniFormat);
-
-  QSettings outbound(path, QSettings::IniFormat);
-  outbound.clear();
-  copySecurityAndIdentity(outbound, mainSettings);
-  const QString certSource = resolveOutboundCertificatePath();
-  outbound.setValue(Settings::Core::MeshOutboundSession, true);
-  outbound.setValue(Settings::Pairing::SymmetricMeshEnabled, true);
-
-  outbound.setValue(Settings::Core::CoreMode, static_cast<int>(Settings::CoreMode::Client));
-  outbound.setValue(Settings::Client::RemoteHost, peerHost);
-  // Mesh-outbound dials an explicit peer host; UDP discovery here delays TLS and
-  // interacts badly with GUI rediscovery restarts (R1-4 stability).
-  outbound.setValue(Settings::Client::AutoServerDiscovery, false);
-#if defined(Q_OS_WIN)
-  // Win: merged QProcess stdout is often empty; core log file is the ops source of truth.
-  outbound.setValue(Settings::Log::ToFile, true);
-  outbound.setValue(Settings::Log::File, QDir::home().filePath(QStringLiteral("mesh-outbound-core.log")));
-  outbound.setValue(Settings::Log::Level, QStringLiteral("Info"));
-#else
-  // Mac: parse hello lines from QProcess for MeshOutboundProcess.
-  outbound.setValue(Settings::Log::ToFile, false);
-#endif
-  const QString certPath = syncMeshOutboundTlsFiles(path, certSource);
-  outbound.setValue(Settings::Security::Certificate, certPath);
-  outbound.sync();
-
-#if defined(Q_OS_WIN)
-  // Older GUI builds launched mesh-outbound from LocalAppData (spaces in path). Keep a mirror until
-  // every node runs the homePath()-based launcher.
-  const QString legacyGuiDir =
-      QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-  if (!legacyGuiDir.isEmpty() && legacyGuiDir != QFileInfo(path).absolutePath()) {
-    QDir().mkpath(legacyGuiDir);
-    const auto legacyIni = legacyGuiDir + QStringLiteral("/mesh-outbound-client.ini");
-    QFile::remove(legacyIni);
-    QFile::copy(path, legacyIni);
-    const QString legacyCert = syncMeshOutboundTlsFiles(legacyIni, certSource);
-    QSettings legacySettings(legacyIni, QSettings::IniFormat);
-    legacySettings.setValue(Settings::Security::Certificate, legacyCert);
-    legacySettings.sync();
-  }
-#endif
-
-  return path;
+  return deskflow::gui::ports::meshOutboundSettingsWriter().writeClientSettings(peerHost);
 }
 
 void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &primaryCore,
@@ -312,7 +183,8 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
     return;
   }
 
-  const auto probeOpts = meshProbeOptions(host);
+  const auto &reachability = deskflow::gui::ports::peerReachabilityPort();
+  const auto probeOpts = reachability.meshOutboundProbeOptions(host);
   const quint16 peerPort = probeOpts.port;
   qInfo(
       "mesh outbound: probing peer %s:%u (optional ping=%d)", qPrintable(host), peerPort,
@@ -320,7 +192,7 @@ void SymmetricMeshUseCase::startOutboundIfNeeded(deskflow::gui::CoreProcess &pri
   );
 
   QObject *context = QCoreApplication::instance();
-  deskflow::common::adapters::PeerReachabilityProbe::probeAsync(
+  reachability.probeAsync(
       probeOpts, context,
       [peerRediscovery, &outbound, path, host, peerPort](
           const deskflow::common::adapters::PeerReachabilityResult &result) {

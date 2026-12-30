@@ -165,6 +165,10 @@ add_library(${target} STATIC
   ports/ITopologyPort.h
   ports/MeshOutboundProcessPort.cpp
   ports/IMeshOutboundLauncher.h
+  ports/MeshOutboundSettingsWriterPort.cpp
+  ports/IMeshOutboundSettingsWriter.h
+  ports/PeerReachabilityPort.cpp
+  ports/IPeerReachabilityPort.h
   dialogs/PairingWizardDialog.cpp
   dialogs/PairingWizardDialog.h
 )
