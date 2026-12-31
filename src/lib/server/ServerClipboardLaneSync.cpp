@@ -56,7 +56,7 @@ void Server::syncTextClipboardLanes()
     if (slotEntity.m_text.m_seqNum == m_syncedTextSeq[id]) {
       continue;
     }
-    const uint32_t wireSeq = slotEntity.m_text.m_seqNum;
+    const uint32_t wireSeq = slotEntity.m_barrier.m_seqNum;
     if (wireSeq != 0) {
       if (auto *proxy = dynamic_cast<ClientProxy1_6 *>(m_active)) {
         proxy->setClipboardWithWireSeq(id, &slotEntity.m_text.m_clipboard, wireSeq);
@@ -80,7 +80,7 @@ void Server::syncImageClipboardLanes()
     if (slotEntity.m_image.m_seqNum == m_syncedImageSeq[id]) {
       continue;
     }
-    const uint32_t wireSeq = slotEntity.m_image.m_seqNum;
+    const uint32_t wireSeq = slotEntity.m_barrier.m_seqNum;
     if (wireSeq != 0) {
       if (auto *proxy = dynamic_cast<ClientProxy1_6 *>(m_active)) {
         proxy->setClipboardWithWireSeq(id, &slotEntity.m_image.m_clipboard, wireSeq);
