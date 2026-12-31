@@ -1409,7 +1409,10 @@ void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber
   uint32_t wireSeq = info->m_sequenceNumber;
   // Windows reports GetClipboardSequenceNumber() (often thousands). Wire uses compact monotonic seq.
   if (grabber == m_primaryClient) {
-    wireSeq = ++m_clipboardSlots.slot(info->m_id).m_barrier.m_seqNum;
+    // Propose the next barrier seq without committing it yet: clipboardSeqNum aliases
+    // m_barrier.m_seqNum, so pre-increment made every primary re-grab look like a duplicate
+    // and skipped resync (file copy after text never reached tryHandlePrimaryFileOffer).
+    wireSeq = m_clipboardSlots.slot(info->m_id).m_barrier.m_seqNum + 1u;
   }
   m_clipboardOrchestrator.onClipboardGrabbed(grabber, info->m_id, wireSeq);
 }
