@@ -8,18 +8,15 @@
 #include "deskflow/clipboard/IClipboardEchoPolicy.h"
 #include "deskflow/clipboard/TimeWindowEchoPolicy.h"
 
-#include <functional>
 #include <memory>
 
 namespace deskflow::clipboard {
 
-/// Client/server core: time window + optional platform-owned-clipboard OR gate.
+/// Client/server core: time-window echo suppression after remote writes (500ms default).
 class PlatformClipboardEchoPolicy final : public IClipboardEchoPolicy
 {
 public:
-  using OwnedByDeskflowFn = std::function<bool()>;
-
-  explicit PlatformClipboardEchoPolicy(OwnedByDeskflowFn ownedByDeskflow = {});
+  PlatformClipboardEchoPolicy() = default;
 
   void noteRemoteWrite(ClipboardID id, uint32_t seq) override;
   [[nodiscard]] bool shouldSuppressGrab(ClipboardID id) const override;
@@ -27,7 +24,6 @@ public:
 
 private:
   TimeWindowEchoPolicy m_window;
-  OwnedByDeskflowFn m_ownedByDeskflow;
 };
 
 std::unique_ptr<IClipboardEchoPolicy> makeProcessClipboardEchoPolicy();

@@ -20,7 +20,7 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
   if (!m_host.clipboardEnabled() || m_host.maximumClipboardSizeKb() == 0) {
     return false;
   }
-  if (m_host.clipboardEchoPolicy().shouldSuppressGrab(id)) {
+  if (grabber == m_host.primaryClientProxy() && m_host.clipboardEchoPolicy().shouldSuppressGrab(id)) {
     LOG_DEBUG("clipboard echo suppressed id=%d", static_cast<int>(id));
     return false;
   }

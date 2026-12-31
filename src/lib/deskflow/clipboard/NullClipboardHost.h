@@ -15,7 +15,7 @@
 namespace deskflow::clipboard {
 
 //! No-op host for unit tests that only exercise registry / lazy-flag sync.
-class NullClipboardHost final : public IClipboardHost
+class NullClipboardHost : public IClipboardHost
 {
 public:
   bool clipboardEnabled() const override { return true; }
