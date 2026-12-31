@@ -12,6 +12,10 @@ PRO_APP="${DESKFLOW_PRO_MAC_APP:-/Applications/Deskflow-Pro.app}"
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() { log "ERROR: $*"; exit 1; }
 
+# codesign gates (LAN :24800 inbound requires a valid signed bundle; stamp mtime alone is not enough)
+# shellcheck source=tools/ai/mac-codesign-gate.sh
+source "$ROOT/tools/ai/mac-codesign-gate.sh"
+
 [ -x "$CMAKE" ] || die "cmake not found: $CMAKE"
 [ -x "$NINJA" ] || die "ninja not found: $NINJA"
 
@@ -27,17 +31,21 @@ log "configure $BUILD"
   -DBUILD_OSX_BUNDLE=ON \
   -DAPPLE_CODESIGN_DEV="Deskflow Local Dev"
 
-log "build Deskflow + deskflow-core + tests"
+log "build Deskflow + deskflow-core + codesign-dev (whole bundle: Qt frameworks, GUI, core)"
 "$NINJA" -C "$BUILD" Deskflow deskflow-core ClipboardCapabilityTests ClipboardModuleRegistryTests \
   FileClipboardTests FileClipTests PairingKeyFormatTests codesign-dev
 
 QT_BIN="$(dirname "$CMAKE")/../Qt/bin"
 [ -x "${DESKFLOW_QT_MACDEPLOYQT:-$QT_PREFIX/bin/macdeployqt}" ] && MACDEPLOY="${DESKFLOW_QT_MACDEPLOYQT:-$QT_PREFIX/bin/macdeployqt}" || MACDEPLOY=""
 if [ -n "$MACDEPLOY" ] && [ -x "$MACDEPLOY" ]; then
-  log "macdeployqt on Deskflow.app"
+  log "macdeployqt on Deskflow.app (invalidates signature — re-sign bundle)"
   "$MACDEPLOY" "$BUILD/bin/Deskflow.app" -always-overwrite
   "$NINJA" -C "$BUILD" codesign-dev
 fi
+
+# Never ditto an unsigned/stale bundle to /Applications (Agent must not ninja-only core → ditto).
+mac_codesign_ensure_build_bundle_signed "$BUILD" "$NINJA"
+log "build bundle codesign verify OK"
 
 log "unit tests"
 CTEST_BIN="$(dirname "$CMAKE")/ctest"
@@ -49,6 +57,8 @@ if [ -d "$BUILD/bin/Deskflow.app" ]; then
   log "install Mac app → $PRO_APP"
   rm -rf "$PRO_APP"
   ditto "$BUILD/bin/Deskflow.app" "$PRO_APP"
+  mac_codesign_assert_valid "$PRO_APP" "$PRO_APP"
+  log "installed app codesign verify OK"
   FP_DIR="$PRO_APP/Contents/Resources"
   mkdir -p "$FP_DIR"
   bash "$ROOT/tools/ai/build-fingerprint.sh" --export >"$FP_DIR/build-fingerprint.txt"

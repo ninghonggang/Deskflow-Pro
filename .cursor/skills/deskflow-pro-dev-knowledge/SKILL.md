@@ -179,7 +179,8 @@ Mac 日志**双侧**指纹（时间窗内都要有）：
 | 1 | `win-deploy` / 恢复连通时**末尾链式**执行旧版 `fix-mesh-two-computer-layout.ps1`（无 `-LayoutOnly`） | 用模板**整文件覆盖** `%USERPROFILE%/mesh-outbound-client.ini`：`remoteHost=192.168.0.53`、缺 `meshOutboundSession` / `lastPeerHost` 等 → Win 拨错地址或 GUI 不起 outbound |
 | 2 | 同一脚本曾把 TLS 写到 **`%USERPROFILE%/tls/tls/`**（多一层 `tls`），而 `-s ~/mesh-outbound-client.ini` 的 `Settings::tlsDir()` 是 **`%USERPROFILE%/tls`** | Win mesh 客户端读错/空信任库 → `failed to connect secure socket` / Mac 侧 `tls accept handshake timed out` |
 | 3 | 把 **`tools/ai/windows/mesh-outbound-client.ini.template` 里写死的 .53** 当作真源拷贝到真机 | 与 DHCP 下 Mac `.123` 不一致（模板仅作示例，不得未经 `MacPeerHost` 覆盖就部署） |
-| 4 | Mac 只替换单个 `deskflow-core`、或多开 GUI，未 `pro-mac-start --restart` | 版本指纹混乱、IPC 与 mesh 子进程不一致 |
+| 4 | Mac **只** `ninja deskflow-core` 后 **ditto 单个二进制** 到 `/Applications/Deskflow-Pro.app`，**未** `codesign-dev` | bundle 签名失效 → **LAN 入站 :24800 假死**（`tls accept handshake timed out`、`cannot disable Nagle: Invalid argument`）；**loopback 仍可能通**（2026-12-31 实证） |
+| 4b | Mac 只替换 core、或多开 GUI，未 `pro-mac-start --restart` | 版本指纹混乱、IPC 与 mesh 子进程不一致 |
 | 5 | 看到 Mac **出站**日志 `connected to server` 或黄条里「出站已连接」就让用户试跨屏 | **入站未 `has connected`** 时 G1 不成立；误导用户 |
 | 6 | 口述「在修」但**未**持续 SSH + `logs.sh` 拉到 `DESKTOP has connected` 就结束回合 | 用户看不到后台任务，却以为已修好 |
 
@@ -194,12 +195,27 @@ Mac 日志**双侧**指纹（时间窗内都要有）：
 5. **部署后必跑**：`logs.sh --grep 'has connected|outbound peer'` + `win-diag-processes.ps1`（两只 `deskflow-core`）。
 6. **改 `src/` 连通** 与功能 **分开 commit**。
 
+### 7.6 Mac 已签 bundle 闸门（2026-12-31 · 强制）
+
+**根因（实证）**：未签名或重链后未重签的 `deskflow-core server` 在 **LAN** 上 accept 的 socket 不可用（`SO_ERROR=9`、`recv ENOTCONN`、setsockopt EINVAL）；TLS 层表现为 100% `tls accept handshake timed out`，**与 SecureSocket 逻辑无关**。loopback 入站仍可握手。
+
+| 禁止 | 必须 |
+|---|---|
+| `ninja deskflow-core` 后只 `ditto` 单个 `deskflow-core` 进 `/Applications` | **`bash tools/ai/pro-deploy.sh`**（或 `ninja codesign-dev` + `mac_codesign_assert_valid` 后再装 bundle） |
+| 只看 `codesign-dev.stamp` 时间、不跑 `codesign -dv` / `--verify` | 部署/启动前：`codesign -dv` 含 **Authority=Deskflow Local Dev**、**无** `not signed at all`；`codesign --verify --deep --strict` rc=0 |
+| 半通时改 TLS/重试/限流当主修复 | 先排除 **§7.6 签名** 与 **§7.3 ini/进程**；再查 `SecureSocket` |
+
+**脚本闸门（真源）**：`tools/ai/mac-codesign-gate.sh` ← `pro-deploy.sh`（ditto 前/后）、`mac-start.sh`（Deskflow-Pro 启动前，失败则拒绝起 core）。
+
+**诊断顺序（LAN 挂 + loopback 好）**：① `codesign -dv --verbose=2 /Applications/Deskflow-Pro.app` ② 对比 `deskflow-core` 与 `CMakeFiles/codesign-dev.stamp` mtime ③ 再看 TLS 日志。
+
 ### 7.5 任务检查清单（连通专用）
 
 | 步骤 | 命令 / 动作 |
 |---|---|
 | 解析 Win SSH | `eval "$(bash tools/ai/resolve-win-host.sh)"` |
-| Mac 干净起 | `bash tools/ai/pro-mac-start.sh --restart` |
+| Mac 合规安装 | `bash tools/ai/pro-deploy.sh`（或 verify 通过的已签 bundle） |
+| Mac 干净起 | `bash tools/ai/pro-mac-start.sh --restart`（未签会直接报错退出） |
 | Win 仅半通 | 重启 GUI（`fix-pro-desktop-mode.ps1`）；查 `lastPeerScreenName` 与 24801 ROAM，**勿**手写 mesh ini |
 | 验收 | 上表 UI + 双侧 `has connected`；仍失败则查 mesh ini `remoteHost`、`~/tls/trusted-servers`（Mac fp `057dd339…`），勿动防火墙话术 |
 

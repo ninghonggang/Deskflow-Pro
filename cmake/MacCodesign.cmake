@@ -33,6 +33,8 @@ function(_finalize_mac_codesign)
   set(stamp_file "${CMAKE_BINARY_DIR}/CMakeFiles/codesign-dev.stamp")
 
   # Use a stamp file because codesign modifies the binaries it signs.
+  # --deep signs the entire Deskflow.app bundle (Qt frameworks, GUI, deskflow-core).
+  # Any relink of GUI or core without re-running this target invalidates LAN :24800 inbound.
   add_custom_command(
     OUTPUT ${stamp_file}
     COMMAND /usr/bin/codesign

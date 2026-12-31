@@ -55,6 +55,15 @@ die() { printf '[%s] ERROR: %s\n' "$(date +%H:%M:%S)" "$*" >&2; exit 1; }
 
 [ -x "$GUI" ] || die "missing GUI binary: $GUI"
 
+# Deskflow-Pro LAN mesh listen requires a signed bundle; do not start a core that cannot accept inbound TLS.
+if [[ "$APP" == *Deskflow-Pro.app* ]]; then
+  # shellcheck source=tools/ai/mac-codesign-gate.sh
+  source "$ROOT/tools/ai/mac-codesign-gate.sh"
+  if mac_codesign_bundle_is_unsigned "$APP" || ! codesign --verify --deep --strict "$APP" 2>/dev/null; then
+    die "Deskflow-Pro.app signature invalid — inbound :24800 will fail on LAN. Run: bash tools/ai/pro-deploy.sh  OR  ninja -C build-pro codesign-dev && ditto via pro-deploy (do not copy deskflow-core alone)"
+  fi
+fi
+
 listening() {
   lsof -nP -iTCP:24800 -sTCP:LISTEN >/dev/null 2>&1
 }

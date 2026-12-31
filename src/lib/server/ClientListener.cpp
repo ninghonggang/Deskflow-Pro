@@ -23,8 +23,8 @@
 
 namespace {
 
-// Win mesh-outbound retries every ~2s while TLS is down; without a cap each attempt
-// sits in SSL_accept for 15s and the multiplexer stops completing any handshake.
+// Soft cap while many peers retry TLS concurrently (does not fix unsigned Mac server:
+// LAN accepts can be dead with loopback still working — see dev-knowledge §7.6).
 constexpr std::size_t kMaxPendingTlsHandshakes = 8;
 
 } // namespace

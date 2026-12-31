@@ -7,7 +7,7 @@ alwaysApply: true
 
 ## 自主完成（不要推给用户）
 
-- **双端部署**：改动 `src/` 影响运行时后，Agent **自行** Mac 构建/安装/起 Pro、**自行** `win-deploy`（或 `pro-deploy`），不得说「请你运行某某脚本」。
+- **双端部署**：改动 `src/` 影响 runtime 后，Mac **只走** `pro-deploy.sh`（含 `codesign-dev` + 闸门），**禁止** `ninja deskflow-core` 后单文件 ditto 进 `/Applications`（未签 bundle → LAN 入站 TLS 全挂）；再 **自行** `win-deploy`。`mac-start.sh` 对 Pro 未签会直接退出。
 - **Win 主机**：优先 `DESKFLOW_WIN_HOST` / `resolve-win-host.sh`；DHCP 变更后 Agent 自行探测或更新配置并重部署。
 - **连通与验收**：Agent **自行**查日志并下结论，**禁止**对用户说「请贴日志」「你看一下 log」。用 `bash tools/ai/logs.sh`（部署/改连通/mesh 后必跑）；Win SSH 主机用 `eval "$(bash tools/ai/resolve-win-host.sh)"` 或 `--print`（勿记死 IP）。
 - **汇报**：只报结论（指纹、双向是否成立、根因一句），可带**时间窗**与**单行摘录**；不要整段日志轰炸，也不要把查日志步骤推给用户。
@@ -23,6 +23,7 @@ alwaysApply: true
 
 | # | 自测项 | 通过标准（Agent 自行执行） |
 |---|--------|---------------------------|
+| 0 | Mac 签名 | `codesign --verify --deep --strict /Applications/Deskflow-Pro.app` rc=0；`codesign -dv` 无 `not signed at all`（见 dev-knowledge §7.6） |
 | 1 | Mac 入站 | `lsof -nP -iTCP:24800 -sTCP:LISTEN` 有 `deskflow-core server` |
 | 2 | Mac 出站 TCP | 对 `resolve-win-host --print` 的 peer：`lsof … -sTCP:ESTABLISHED` 含 `-><peer>:24800`；**不得**长期 `SYN_SENT` |
 | 3 | Win 入站 listen | SSH：`netstat -an \| findstr 24800` 含 `0.0.0.0:24800 … LISTENING`（或 deploy-final 行 `INBOUND_LISTEN_24800`） |

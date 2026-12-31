@@ -130,7 +130,8 @@ cd "/Volumes/NhgWork/01-work/99-我的资料/MyProgram/001-Deskflow/Deskflow-Pro
 bash tools/ai/pro-test.sh          # 或 pro-deploy.sh（含安装 Pro.app）
 ```
 
-- `pro-deploy.sh` 内：`codesign-dev`（**Deskflow Local Dev**）、剪贴板相关 ctest、`ditto` → `/Applications/Deskflow-Pro.app`、`pro-mac-start.sh --restart`。
+- `pro-deploy.sh` 内：`codesign-dev`（**Deskflow Local Dev**，**整包 deep 签**）、`mac-codesign-gate.sh` 校验 build 与 `/Applications` 后 `ditto`、剪贴板相关 ctest、`pro-mac-start.sh --restart`。
+- **禁止**仅 `ninja deskflow-core` 后把单个二进制 ditto 进 `/Applications`（签名失效会导致 LAN 入站 TLS 全超时）；见 dev-knowledge §7.6。
 - 更多测试：`ctest --test-dir build-pro -R 'FileClipboard|ServerProxy' --output-on-failure`。
 - 重启：**`bash tools/ai/pro-mac-start.sh --restart`**。禁止 `nohup` / 无差别 `pkill -f Deskflow`。
 - 勿提交 `translations/deskflow_*.ts`（lupdate 噪声）。
