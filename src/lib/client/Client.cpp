@@ -749,6 +749,11 @@ void Client::onServerClipboardDataPort(int port)
           }
         }
     );
+    m_clipboardDataSession->setOnPeerIdentified([this](const std::string &) {
+      if (m_server != nullptr) {
+        m_server->retryPendingClipboardDataFetch();
+      }
+    });
   }
 }
 

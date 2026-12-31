@@ -78,7 +78,7 @@ ClipboardChunk *ClipboardChunk::end(ClipboardID id, uint32_t sequence)
 
 TransferState ClipboardChunk::assemble(
     deskflow::IStream *stream, std::string &dataCached, ClipboardID &id, uint32_t &sequence,
-    ClipboardChunkAssemblyState &state, size_t maxDataSize
+    ClipboardChunkAssemblyState &state, size_t maxDataSize, bool quietProtocolErrors
 )
 {
   using enum TransferState;
@@ -96,7 +96,11 @@ TransferState ClipboardChunk::assemble(
   }
 
   if (id >= kClipboardEnd) {
-    LOG_ERR("clipboard chunk invalid id: %d", id);
+    if (quietProtocolErrors) {
+      LOG_DEBUG("clipboard chunk invalid id: %d (discarding stray control DCLP)", id);
+    } else {
+      LOG_ERR("clipboard chunk invalid id: %d", id);
+    }
     reset();
     return Error;
   }

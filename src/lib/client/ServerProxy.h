@@ -65,6 +65,7 @@ public:
   void setPeerProtocolMinor(int16_t minor);
   //! Mesh relay: send pre-marshalled payload without OS round-trip (size must match wire declare).
   void relayClipboardMarshalled(ClipboardID id, uint32_t seq, std::string marshalled);
+  void retryPendingClipboardDataFetch();
 
   //! Sequence number attached to the most recent clipboard grab sent to the server.
   uint32_t clipboardSequence() const
@@ -196,4 +197,5 @@ private:
     uint32_t seq = 0;
   };
   std::array<std::optional<StagedClipboard>, kClipboardEnd> m_stagedSend;
+  std::array<std::optional<uint32_t>, kClipboardEnd> m_pendingDataFetchSeq{};
 };

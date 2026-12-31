@@ -467,12 +467,10 @@ void ServerProxy::relayClipboardMarshalled(ClipboardID id, uint32_t seq, std::st
     m_stream->flush();
     return;
   }
-  relayGrabClipboard(id, seq);
-  LOG_DEBUG(
-      "mesh clipboard relay: sending marshalled clipboard %d seq=%u (%zu bytes)", static_cast<int>(id), seq,
+  LOG_WARN(
+      "mesh clipboard relay: peer does not negotiate clipboard data channel; refusing control DCLP (%zu bytes)",
       marshalled.size()
   );
-  m_clipboardSender.sendClipboard(std::move(marshalled), id, m_outboundSeq.current(id));
 }
 
 void ServerProxy::setPeerProtocolMinor(int16_t minor)
@@ -558,12 +556,37 @@ void ServerProxy::recvClipboardFetch()
   }
   deskflow::clipboard::transport::ClipboardDataSession *session = m_client->clipboardDataSession();
   if (session == nullptr) {
-    LOG_WARN("clipboard fetch: data session not ready");
+    m_pendingDataFetchSeq[id] = seq;
+    LOG_DEBUG("clipboard fetch: data session not ready, pending id=%d seq=%u", static_cast<int>(id), seq);
     return;
   }
   std::string payload = staged->marshalled;
   session->enqueueClipboardPayload(id, seq, std::move(payload));
+  m_pendingDataFetchSeq[id].reset();
   m_stagedSend[id].reset();
+}
+
+void ServerProxy::retryPendingClipboardDataFetch()
+{
+  deskflow::clipboard::transport::ClipboardDataSession *session = m_client->clipboardDataSession();
+  if (session == nullptr) {
+    return;
+  }
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    if (!m_pendingDataFetchSeq[id]) {
+      continue;
+    }
+    const uint32_t seq = *m_pendingDataFetchSeq[id];
+    if (!m_stagedSend[id] || m_stagedSend[id]->seq != seq) {
+      m_pendingDataFetchSeq[id].reset();
+      continue;
+    }
+    std::string payload = m_stagedSend[id]->marshalled;
+    m_stagedSend[id].reset();
+    m_pendingDataFetchSeq[id].reset();
+    LOG_DEBUG("clipboard fetch: retry pending id=%d seq=%u", static_cast<int>(id), seq);
+    session->enqueueClipboardPayload(id, seq, std::move(payload));
+  }
 }
 
 void ServerProxy::sendInputSwitchHint(const QString &targetScreenName)
@@ -741,7 +764,8 @@ void ServerProxy::setClipboard()
     ClipboardID id = 0;
     uint32_t seq = 0;
     const auto r = ClipboardChunk::assemble(
-        m_stream, m_clipboardDataCached, id, seq, m_clipboardChunkState, m_client->getMaximumClipboardReceiveSizeBytes()
+        m_stream, m_clipboardDataCached, id, seq, m_clipboardChunkState,
+        m_client->getMaximumClipboardReceiveSizeBytes(), true
     );
     if (r == TransferState::Finished || r == TransferState::Error) {
       LOG_WARN("discarded unexpected DCLP on control from server (data channel negotiated)");

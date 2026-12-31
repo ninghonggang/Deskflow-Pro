@@ -72,6 +72,7 @@ void ClientProxy1_6::setClipboardWithWireSeq(ClipboardID id, const IClipboard *c
 void ClientProxy1_6::finishClipboardTransfers()
 {
   if (clipboardDataChannelEnabled()) {
+    retryPendingClipboardDataFetch();
     if (deskflow::clipboard::transport::ClipboardDataSession *session =
             m_server->clipboardDataSessionFor(getName());
         session != nullptr) {
@@ -112,7 +113,8 @@ bool ClientProxy1_6::discardControlChannelDclp()
   ClipboardID id = 0;
   uint32_t seq = 0;
   const auto r = ClipboardChunk::assemble(
-      getStream(), m_clipboardDataCached, id, seq, m_clipboardChunkState, m_server->getMaximumClipboardSizeBytes()
+      getStream(), m_clipboardDataCached, id, seq, m_clipboardChunkState, m_server->getMaximumClipboardSizeBytes(),
+      true
   );
   if (r == TransferState::Finished || r == TransferState::Error) {
     LOG_WARN("discarded unexpected DCLP on control from \"%s\" (data channel negotiated)", getName().c_str());

@@ -636,6 +636,9 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
   // since that's a waste of time we skip that and just warp the
   // mouse.
   if (m_active != dst) {
+    if (m_enableClipboard) {
+      m_active->finishClipboardTransfers();
+    }
     // leave active computer
     if (!m_active->leave()) {
       // cannot leave computer

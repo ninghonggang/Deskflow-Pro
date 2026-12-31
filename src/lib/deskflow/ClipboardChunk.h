@@ -40,7 +40,7 @@ public:
 
   static TransferState assemble(
       deskflow::IStream *stream, std::string &dataCached, ClipboardID &id, uint32_t &sequence,
-      ClipboardChunkAssemblyState &state, size_t maxDataSize
+      ClipboardChunkAssemblyState &state, size_t maxDataSize, bool quietProtocolErrors = false
   );
 
   static void send(deskflow::IStream *stream, const ClipboardChunk &clipboardChunk);
