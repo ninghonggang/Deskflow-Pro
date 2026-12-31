@@ -51,7 +51,7 @@ bash tools/ai/logs.sh --grep 'file clip'
 bash tools/ai/logs.sh --mac
 ```
 
-**日志纪律（用户约定 · 2026-12-24）**：部署、mesh/ROAM、连通类任务结束时 Agent **必须自己**跑上面日志命令并写入回复结论；**不得**要求用户粘贴 `deskflow.log`。Mac core 默认 `~/deskflow.log`，GUI 默认 `/tmp/gui-launch.log`（与 `pro-mac-start.sh` 一致）。Win 主机：`logs.sh` 内部会 `resolve-win-host`；无 ESTABLISHED 时 fallback `192.168.0.20`，若 SSH 失败先用 `lsof -nP -iTCP:24800 -sTCP:ESTABLISHED` 或 `DESKFLOW_WIN_HOST=<peer>` 再拉日志。
+**日志纪律（用户约定 · 2026-12-24）**：部署、mesh/ROAM、连通类任务结束时 Agent **必须自己**跑上面日志命令并写入回复结论；**不得**要求用户粘贴 `deskflow.log`、看主界面徽章或贴截图。完整 **G1 自测门禁**（24800 LISTEN、双侧 `mesh outbound peer connected`、禁 reclaim 拉锯等）见 `.cursor/rules/deskflow-pro-agent-delivery.mdc` §G1 自测门禁。Mac core 默认 `~/deskflow.log`，GUI 默认 `/tmp/gui-launch.log`（与 `pro-mac-start.sh` 一致）。Win 主机：`logs.sh` 内部会 `resolve-win-host`；无 ESTABLISHED 时 fallback `192.168.0.20`，若 SSH 失败先用 `lsof -nP -iTCP:24800 -sTCP:ESTABLISHED` 或 `DESKFLOW_WIN_HOST=<peer>` 再拉日志。
 
 **mesh 连通速查**（详见 `.cursor/rules/deskflow-pro-agent-delivery.mdc` §日志指纹）：
 - `mesh outbound peer connected` — 本机出站 mesh 已连上。

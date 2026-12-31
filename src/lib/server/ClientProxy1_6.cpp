@@ -30,6 +30,11 @@ ClientProxy1_6::ClientProxy1_6(const std::string &name, deskflow::IStream *strea
 
 void ClientProxy1_6::setClipboard(ClipboardID id, const IClipboard *clipboard)
 {
+  setClipboardWithWireSeq(id, clipboard, 0);
+}
+
+void ClientProxy1_6::setClipboardWithWireSeq(ClipboardID id, const IClipboard *clipboard, uint32_t wireSeq)
+{
   // ignore if this clipboard is already clean
   if (m_clipboard[id].m_dirty) {
     // this clipboard is now clean
@@ -45,7 +50,12 @@ void ClientProxy1_6::setClipboard(ClipboardID id, const IClipboard *clipboard)
     LOG_DEBUG("sending clipboard %d to \"%s\"", static_cast<int>(id), getName().c_str());
 
     if (clipboardDataChannelEnabled()) {
-      const uint32_t seq = m_outboundSeq.next(id);
+      uint32_t seq = wireSeq;
+      if (seq == 0) {
+        seq = m_outboundSeq.next(id);
+      } else {
+        m_outboundSeq.adopt(id, seq);
+      }
       if (!m_changeNotifier.shouldNotify(id, seq)) {
         return;
       }

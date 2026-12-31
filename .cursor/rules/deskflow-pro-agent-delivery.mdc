@@ -11,9 +11,36 @@ alwaysApply: true
 - **Win 主机**：优先 `DESKFLOW_WIN_HOST` / `resolve-win-host.sh`；DHCP 变更后 Agent 自行探测或更新配置并重部署。
 - **连通与验收**：Agent **自行**查日志并下结论，**禁止**对用户说「请贴日志」「你看一下 log」。用 `bash tools/ai/logs.sh`（部署/改连通/mesh 后必跑）；Win SSH 主机用 `eval "$(bash tools/ai/resolve-win-host.sh)"` 或 `--print`（勿记死 IP）。
 - **汇报**：只报结论（指纹、双向是否成立、根因一句），可带**时间窗**与**单行摘录**；不要整段日志轰炸，也不要把查日志步骤推给用户。
-- **连通未闭环禁止收尾**：黄徽章「入站监听中 · 出站已连接」= 半通，**不得**让用户试跨屏；没有后台任务时**不得**说「在修」却不做 SSH/`logs.sh`。要么本回合修到双侧 `has connected`，要么写明阻塞（如实说他们看不到后台任务）。
+- **连通未闭环禁止收尾**：界面黄徽章「入站已连接 · **出站连接中**」或仅一侧 `has connected` = **半通**，**不得**让用户试跨屏/剪贴板；Agent 用下文 **G1 自测门禁**核对，不靠用户看主窗。没有后台任务时**不得**说「在修」却不做 SSH/`logs.sh`。要么本回合修到双侧 mesh 就绪，要么写明阻塞（如实说他们看不到后台任务）。
 - **改一片禁令**：修剪贴板/跨屏/输入时**禁止**用脚本写 mesh-outbound ini/TLS；连通由 GUI 配对 + ROAM/24801 自动恢复。Win 仅 `fix-pro-desktop-mode.ps1`（桌面模式）或布局脚本。细则见 `deskflow-pro-dev-knowledge` §7。
 - **Git**：为让 CI 与 Win 包一致，部署前 **自行 commit**（不含 `translations/*.ts`、`*.dmg`、`.workbuddy-ai/`），push 后再 `win-deploy`；用户未要求时勿 force push / amend。
+
+## G1 自测门禁（禁止让用户去看）
+
+凡涉及 **部署、组网、跨屏、剪贴板、mesh**，回合结束前 Agent **必须自测**并写结论；**禁止**要求用户：看主界面徽章、贴截图、贴 `deskflow.log`、试跨屏/复制粘贴来「帮忙确认」。
+
+**未同时满足下列硬条件前，不得说「可以试了」「请验收 G1/G2/剪贴板」：**
+
+| # | 自测项 | 通过标准（Agent 自行执行） |
+|---|--------|---------------------------|
+| 1 | Mac 入站 | `lsof -nP -iTCP:24800 -sTCP:LISTEN` 有 `deskflow-core server` |
+| 2 | Mac 出站 TCP | 对 `resolve-win-host --print` 的 peer：`lsof … -sTCP:ESTABLISHED` 含 `-><peer>:24800`；**不得**长期 `SYN_SENT` |
+| 3 | Win 入站 listen | SSH：`netstat -an \| findstr 24800` 含 `0.0.0.0:24800 … LISTENING`（或 deploy-final 行 `INBOUND_LISTEN_24800`） |
+| 4 | Win 进程 | `win-diag-processes.ps1`：`deskflow-core … server` **与** `mesh-outbound-client.ini` 各一（交互 session 1） |
+| 5 | 日志双侧 mesh | Mac `mesh outbound peer connected`；Win 同期 `NhgMacBook…has connected` 或 `mesh outbound peer connected` |
+| 6 | 无拉锯 | 最近 ~2 分钟 Mac 日志**无**连续 `reclaiming primary from local secondary motion`（有则 = 出站未稳，先修连通） |
+| 7 | 出站客户端 | `mesh-outbound.log` / GUI log **无**持续 `failed to connect to server: … timed out`；GUI log **无**每 ~10s `mesh outbound core exited with code 15` 风暴 |
+
+**常用一条命令组合（Mac）：**
+
+```bash
+bash tools/ai/logs.sh --mac --grep 'mesh outbound peer|reclaiming primary|has connected' -n 40
+lsof -nP -iTCP:24800 -sTCP:LISTEN,ESTABLISHED,SYN_SENT
+```
+
+**Win 部署后必查：** `logs.sh --deploy-out` 含 `INBOUND_LISTEN_24800`；若 `INBOUND_LISTEN_24800_MISSING` / `STILL_MISSING`，Agent 自行 SSH 跑 `tools/ai/windows/win-launch-gui-interactive.ps1` 或 `win-kick-gui.ps1`（勿让用户点托盘 Start）。
+
+**剪贴板：**仅当上表 1–7 全过，才可内部查 `linked data session` / CLBF；仍**不要求**用户试粘贴。
 
 ## 对用户怎么说
 
@@ -25,7 +52,7 @@ alwaysApply: true
 | 现象 | 查法 | 含义 |
 |------|------|------|
 | **组网完成** | Mac `DESKTOP.*has connected` **且** `mesh outbound peer connected`；Win `NhgMacBook.*has connected` | 双侧对称 mesh 就绪（才可验收 G1） |
-| **半通（勿让用户试）** | GUI 黄徽章「入站监听中 · 出站已连接」或仅一侧 `has connected` | 常见：Win 只有 `deskflow-core server`、无 mesh-outbound client |
+| **半通（勿让用户试）** | 黄徽章「入站已连接 · 出站连接中」、`mesh-out] failed to connect`、或仅一侧 `has connected` | 常见：**Win 无 24800 LISTEN**（只剩 mesh 客户端连 Mac）；Mac 出站 `SYN_SENT`/超时 → D-01 `reclaiming primary` |
 | Mac 出站 OK | `logs.sh --mac --grep 'mesh outbound peer connected'` | Mac→对端 mesh-outbound 已 TLS |
 | Mac 入站被拒 | `logs.sh --mac --grep 'fingerprint does not match\|disconnected client before accept\|tls accept handshake timed out'` | 入站 TLS 未完成：信任库/ini/对端未拨号（先查 Win mesh 进程与 `remoteHost`） |
 | ROAM 反拨 | `logs.sh --mac --grep 'mesh ROAM: inbound peer'`（core）或 GUI `mesh peer` | 入站 TCP 地址已推 GUI |

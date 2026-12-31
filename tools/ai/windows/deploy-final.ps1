@@ -101,6 +101,24 @@ try {
       & powershell -NoProfile -ExecutionPolicy Bypass -File $interactiveGui 2>$null
       W 'interactive GUI launch (session 1 / tray)'
     }
+  Start-Sleep -Seconds 5
+  $listen24800 = @(Get-NetTCPConnection -LocalPort 24800 -State Listen -ErrorAction SilentlyContinue)
+  if ($listen24800.Count -gt 0) {
+    W ('INBOUND_LISTEN_24800 pid=' + $listen24800[0].OwningProcess)
+  } else {
+    W 'INBOUND_LISTEN_24800_MISSING (Mac mesh-outbound will timeout until Win server core is up)'
+    if (Test-Path $interactiveGui) {
+      & powershell -NoProfile -ExecutionPolicy Bypass -File $interactiveGui 2>$null
+      W 'retry interactive GUI (expected server + mesh-outbound in session 1)'
+      Start-Sleep -Seconds 20
+      $listen24800 = @(Get-NetTCPConnection -LocalPort 24800 -State Listen -ErrorAction SilentlyContinue)
+      if ($listen24800.Count -gt 0) {
+        W ('INBOUND_LISTEN_24800 pid=' + $listen24800[0].OwningProcess)
+      } else {
+        W 'INBOUND_LISTEN_24800_STILL_MISSING'
+      }
+    }
+  }
     W "DEPLOY_OK"
 } catch {
     W ("ERROR: " + $_.Exception.Message)

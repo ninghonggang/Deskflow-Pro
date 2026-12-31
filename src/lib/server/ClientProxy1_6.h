@@ -27,6 +27,8 @@ public:
   ClientProxy1_6(const std::string &name, deskflow::IStream *adoptedStream, Server *server, IEventQueue *events);
 
   void setClipboard(ClipboardID id, const IClipboard *clipboard) override;
+  /** Lane sync: use orchestrator seq so CLCH/DCLP match an earlier grab on the data channel. */
+  void setClipboardWithWireSeq(ClipboardID id, const IClipboard *clipboard, uint32_t wireSeq);
   bool recvClipboard() override;
   void finishClipboardTransfers() override;
   void sendFileClipboardOffer(ClipboardID id, uint32_t seq, const std::string &descriptor) override;

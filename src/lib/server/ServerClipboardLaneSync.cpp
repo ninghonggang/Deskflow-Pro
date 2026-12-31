@@ -6,6 +6,7 @@
 #include "server/Server.h"
 
 #include "base/Log.h"
+#include "server/ClientProxy1_6.h"
 #include "server/PrimaryClient.h"
 
 #include "deskflow/clipboard/BarrierClipboardImageSync.h"
@@ -55,9 +56,18 @@ void Server::syncTextClipboardLanes()
     if (slotEntity.m_text.m_seqNum == m_syncedTextSeq[id]) {
       continue;
     }
-    deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(
-        m_active, id, slotEntity.m_text.m_clipboard, maxKb
-    );
+    const uint32_t wireSeq = slotEntity.m_text.m_seqNum;
+    if (wireSeq != 0) {
+      if (auto *proxy = dynamic_cast<ClientProxy1_6 *>(m_active)) {
+        proxy->setClipboardWithWireSeq(id, &slotEntity.m_text.m_clipboard, wireSeq);
+      } else {
+        m_active->setClipboard(id, &slotEntity.m_text.m_clipboard);
+      }
+    } else {
+      deskflow::clipboard::defaultNonFileClipboardSync().pushToActive(
+          m_active, id, slotEntity.m_text.m_clipboard, maxKb
+      );
+    }
     m_syncedTextSeq[id] = slotEntity.m_text.m_seqNum;
   }
 }
@@ -70,9 +80,18 @@ void Server::syncImageClipboardLanes()
     if (slotEntity.m_image.m_seqNum == m_syncedImageSeq[id]) {
       continue;
     }
-    deskflow::clipboard::defaultClipboardImageSync().pushToActive(
-        m_active, id, slotEntity.m_image.m_clipboard, maxKb
-    );
+    const uint32_t wireSeq = slotEntity.m_image.m_seqNum;
+    if (wireSeq != 0) {
+      if (auto *proxy = dynamic_cast<ClientProxy1_6 *>(m_active)) {
+        proxy->setClipboardWithWireSeq(id, &slotEntity.m_image.m_clipboard, wireSeq);
+      } else {
+        m_active->setClipboard(id, &slotEntity.m_image.m_clipboard);
+      }
+    } else {
+      deskflow::clipboard::defaultClipboardImageSync().pushToActive(
+          m_active, id, slotEntity.m_image.m_clipboard, maxKb
+      );
+    }
     m_syncedImageSeq[id] = slotEntity.m_image.m_seqNum;
   }
 }
