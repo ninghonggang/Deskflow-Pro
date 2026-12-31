@@ -194,6 +194,7 @@ void Client::sendInputSwitchHint(const QString &targetScreen)
 void Client::handshakeComplete()
 {
   m_ready = true;
+  ensureClipboardDataSession();
   if (m_stream != nullptr) {
     deskflow::mesh::wire::requestLayoutPullIfConfigured(m_stream);
   }

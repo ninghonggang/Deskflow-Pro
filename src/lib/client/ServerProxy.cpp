@@ -155,6 +155,7 @@ ServerProxy::ConnectionResult ServerProxy::parseHandshakeMessage(const uint8_t *
     int16_t port = 0;
     if (ProtocolUtil::readf(m_stream, kMsgCDataPort + 4, &port)) {
       m_client->onServerClipboardDataPort(port);
+      m_client->ensureClipboardDataSession();
     }
   }
 
