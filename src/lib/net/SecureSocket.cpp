@@ -742,9 +742,9 @@ ISocketMultiplexerJob *SecureSocket::serviceAccept(ISocketMultiplexerJob *const,
   }
 
   if (!isReadable() && !isWritable()) {
-    // Handshake accept may need write (e.g. TLS 1.3 ServerHello); readable-only stalls until timeout.
+    // Waiting for ClientHello is read-driven; marking writable causes accept jobs to re-run
+    // whenever the TCP send buffer has space and can starve other peers' handshakes.
     setReadable(true);
-    setWritable(true);
   }
 
   return new TSocketMultiplexerMethodJob<SecureSocket>(

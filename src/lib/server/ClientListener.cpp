@@ -21,6 +21,14 @@
 #include "deskflow/connection/IConnectionSessionFactory.h"
 #include "server/ClientProxyUnknown.h"
 
+namespace {
+
+// Win mesh-outbound retries every ~2s while TLS is down; without a cap each attempt
+// sits in SSL_accept for 15s and the multiplexer stops completing any handshake.
+constexpr std::size_t kMaxPendingTlsHandshakes = 8;
+
+} // namespace
+
 //
 // ClientListener
 //
@@ -138,6 +146,13 @@ void ClientListener::handleClientConnecting()
 
   if (!socket)
     return;
+
+  if (m_securityLevel != SecurityLevel::PlainText && m_clientSockets.size() >= kMaxPendingTlsHandshakes) {
+    LOG_WARN(
+        "rejecting client connection: too many pending tls handshakes (%zu)", m_clientSockets.size()
+    );
+    return;
+  }
 
   auto rawSocketPointer = socket.release();
   m_clientSockets.insert(rawSocketPointer);

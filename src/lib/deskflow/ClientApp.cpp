@@ -570,8 +570,12 @@ ISocketFactory *ClientApp::getSocketFactory() const
 
 double ClientApp::retryTime() const
 {
+  const bool meshOutbound = Settings::value(Settings::Core::MeshOutboundSession).toBool();
+  // Mesh dials while the peer may still be in SSL_accept (15s); 1s retries pile up inbound
+  // handshakes and stall TLS on both ends.
+  const double quickRetrySeconds = meshOutbound ? 5.0 : 1.0;
   if (!Settings::value(Settings::Client::DynamicConnectionRetry).toBool() || m_retryCount < 300) // 5 minutes
-    return 1;
+    return quickRetrySeconds;
   if (m_retryCount < 360) // 5 minutes
     return 5;
   if (m_retryCount < 390) // 5 minutes
