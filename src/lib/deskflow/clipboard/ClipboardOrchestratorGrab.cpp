@@ -43,6 +43,13 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
     return false;
   }
   const bool wasOwner = slot.clipboardOwner == m_host.clientName(grabber);
+  if (grabber == primary && wasOwner && seqNum <= slot.clipboardSeqNum) {
+    LOG_DEBUG(
+        "ignored computer \"%s\" duplicate grab of clipboard %d", m_host.clientName(grabber).c_str(),
+        static_cast<int>(id)
+    );
+    return false;
+  }
   if (grabber != primary && wasOwner && seqNum < slot.clipboardSeqNum) {
     LOG_DEBUG(
         "ignored computer \"%s\" grab of clipboard %d", m_host.clientName(grabber).c_str(), static_cast<int>(id)

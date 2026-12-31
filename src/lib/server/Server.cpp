@@ -1402,7 +1402,12 @@ void Server::handleShapeChanged(BaseClientProxy *client)
 void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber)
 {
   const auto *info = static_cast<const IComputer::ClipboardInfo *>(event.getData());
-  m_clipboardOrchestrator.onClipboardGrabbed(grabber, info->m_id, info->m_sequenceNumber);
+  uint32_t wireSeq = info->m_sequenceNumber;
+  // Windows reports GetClipboardSequenceNumber() (often thousands). Wire uses compact monotonic seq.
+  if (grabber == m_primaryClient) {
+    wireSeq = ++m_clipboardSlots.slot(info->m_id).m_barrier.m_seqNum;
+  }
+  m_clipboardOrchestrator.onClipboardGrabbed(grabber, info->m_id, wireSeq);
 }
 
 void Server::handleClipboardChanged(const Event &event, BaseClientProxy *client)

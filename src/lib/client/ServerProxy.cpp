@@ -439,9 +439,8 @@ bool ServerProxy::onGrabClipboard(ClipboardID id)
 bool ServerProxy::relayGrabClipboard(ClipboardID id, uint32_t seq)
 {
   m_outboundSeq.adopt(id, seq);
-  const uint32_t wireSeq = m_outboundSeq.next(id);
-  LOG_DEBUG("mesh clipboard relay: grab clipboard %d seq=%u", static_cast<int>(id), wireSeq);
-  ProtocolUtil::writef(m_stream, kMsgCClipboard, id, wireSeq);
+  LOG_DEBUG("mesh clipboard relay: grab clipboard %d seq=%u", static_cast<int>(id), seq);
+  ProtocolUtil::writef(m_stream, kMsgCClipboard, id, seq);
   return true;
 }
 
@@ -815,8 +814,8 @@ void ServerProxy::grabClipboard()
     return;
   }
 
-  // forward
-  m_client->grabClipboard(id);
+  m_outboundSeq.adopt(id, seqNum);
+  m_client->grabClipboard(id, seqNum);
 }
 
 void ServerProxy::keyDown(uint16_t id, uint16_t mask, uint16_t button, const std::string &lang)
