@@ -314,7 +314,7 @@ void Client::setClipboard(ClipboardID id, const IClipboard *clipboard)
   m_sentClipboard[id] = false;
 }
 
-void Client::grabClipboard(ClipboardID id)
+void Client::grabClipboard(ClipboardID id, uint32_t /*seqNum*/)
 {
   m_computer->grabClipboard(id);
   m_ownClipboard[id] = false;

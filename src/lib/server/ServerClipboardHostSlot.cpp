@@ -33,14 +33,14 @@ void ServerClipboardHost::applyEagerLanesFromClipboard(ClipboardID id, const Cli
   deskflow::clipboard::applyEagerLanesFromClipboard(m_server.m_clipboardSlots.slot(id), source);
 }
 
-void ServerClipboardHost::propagateClipboardGrabOwnership(BaseClientProxy *grabber, ClipboardID id)
+void ServerClipboardHost::propagateClipboardGrabOwnership(BaseClientProxy *grabber, ClipboardID id, uint32_t seqNum)
 {
   for (const auto &[name, client] : m_server.m_clients) {
     Q_UNUSED(name);
     if (client == grabber) {
       client->setClipboardDirty(id, false);
     } else {
-      client->grabClipboard(id);
+      client->grabClipboard(id, seqNum);
     }
   }
 }

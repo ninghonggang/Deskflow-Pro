@@ -125,7 +125,7 @@ void PrimaryClient::setClipboard(ClipboardID id, const IClipboard *clipboard)
   }
 }
 
-void PrimaryClient::grabClipboard(ClipboardID id)
+void PrimaryClient::grabClipboard(ClipboardID id, uint32_t /*seqNum*/)
 {
   // grab clipboard
   m_computer->grabClipboard(id);

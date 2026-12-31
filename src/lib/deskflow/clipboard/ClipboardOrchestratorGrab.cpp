@@ -128,7 +128,7 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
   slot.ownershipOrigin =
       (grabber == primary) ? ClipboardOwnershipOrigin::LocalUserCopy : ClipboardOwnershipOrigin::RemoteGrab;
 
-  m_host.propagateClipboardGrabOwnership(grabber, id);
+  m_host.propagateClipboardGrabOwnership(grabber, id, seqNum);
 
   if (m_host.markPrimaryClipboardStaleIfGrabbedWhileInactive(grabber)) {
     LOG_DEBUG("clipboard grabbed while active computer was changed, resending clipboard data");

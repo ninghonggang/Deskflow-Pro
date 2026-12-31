@@ -58,7 +58,7 @@ public:
   is called when another client takes ownership of the clipboard it
   implies that the client's clipboard is out of date.
   */
-  virtual void grabClipboard(ClipboardID) = 0;
+  virtual void grabClipboard(ClipboardID, uint32_t seqNum = 0) = 0;
 
   //! Mark clipboard dirty
   /*!

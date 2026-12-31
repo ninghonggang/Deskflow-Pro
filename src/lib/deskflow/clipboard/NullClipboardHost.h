@@ -42,7 +42,7 @@ public:
   void syncClipboardsToActive() override {}
   void syncFileOfferLanesToActive() override {}
   void resyncPrimaryClipboardAfterGrab(ClipboardID, uint32_t) override {}
-  void propagateClipboardGrabOwnership(BaseClientProxy *, ClipboardID) override {}
+  void propagateClipboardGrabOwnership(BaseClientProxy *, ClipboardID, uint32_t) override {}
   bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *) override { return false; }
 
   bool fileClipPortSupportsPromise() const override { return false; }

@@ -36,7 +36,7 @@ public:
   void syncClipboardsToActive() override;
   void syncFileOfferLanesToActive() override;
   void resyncPrimaryClipboardAfterGrab(ClipboardID id, uint32_t seqNum) override;
-  void propagateClipboardGrabOwnership(BaseClientProxy *grabber, ClipboardID id) override;
+  void propagateClipboardGrabOwnership(BaseClientProxy *grabber, ClipboardID id, uint32_t seqNum) override;
   bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *grabber) override;
 
   bool fileClipPortSupportsPromise() const override;

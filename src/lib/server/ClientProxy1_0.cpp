@@ -8,6 +8,8 @@
 
 #include "server/ClientProxy1_0.h"
 
+#include <algorithm>
+
 #include "base/IEventQueue.h"
 #include "base/Log.h"
 #include "deskflow/DeskflowException.h"
@@ -295,10 +297,16 @@ void ClientProxy1_0::setClipboard(ClipboardID id, const IClipboard *clipboard)
   // ignore -- deprecated in protocol 1.0
 }
 
-void ClientProxy1_0::grabClipboard(ClipboardID id)
+void ClientProxy1_0::grabClipboard(ClipboardID id, uint32_t seqNum)
 {
+  uint32_t wireSeq = seqNum;
+  if (wireSeq == 0) {
+    wireSeq = ++m_clipboard[id].m_sequenceNumber;
+  } else {
+    m_clipboard[id].m_sequenceNumber = std::max(m_clipboard[id].m_sequenceNumber, wireSeq);
+  }
   LOG_DEBUG("send grab clipboard %d to \"%s\"", id, getName().c_str());
-  ProtocolUtil::writef(getStream(), kMsgCClipboard, id, 0);
+  ProtocolUtil::writef(getStream(), kMsgCClipboard, id, wireSeq);
 
   // this clipboard is now dirty
   m_clipboard[id].m_dirty = true;
