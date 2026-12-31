@@ -55,6 +55,9 @@ mac_codesign_ensure_build_bundle_signed() {
 
   if [ "$need" -eq 1 ]; then
     printf '[%s] codesign: build bundle stale or invalid — running codesign-dev\n' "$(date +%H:%M:%S)"
+    # Fingerprint or Resources changes after the stamp can break the seal; ninja may no-op
+    # if only sealed resources changed — drop the stamp so codesign-dev must re-run.
+    rm -f "$stamp"
     "$ninja" -C "$build_dir" codesign-dev
   fi
   mac_codesign_assert_valid "$bundle" "build-pro/bin/Deskflow.app"

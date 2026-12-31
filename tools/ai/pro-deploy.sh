@@ -54,15 +54,17 @@ CTEST_BIN="$(dirname "$CMAKE")/ctest"
   --output-on-failure
 
 if [ -d "$BUILD/bin/Deskflow.app" ]; then
+  FP_DIR="$BUILD/bin/Deskflow.app/Contents/Resources"
+  mkdir -p "$FP_DIR"
+  bash "$ROOT/tools/ai/build-fingerprint.sh" --export >"$FP_DIR/build-fingerprint.txt"
+  log "wrote build-fingerprint.txt in build bundle (before ditto — post-install writes break sealed resources)"
+  mac_codesign_ensure_build_bundle_signed "$BUILD" "$NINJA"
+
   log "install Mac app → $PRO_APP"
   rm -rf "$PRO_APP"
   ditto "$BUILD/bin/Deskflow.app" "$PRO_APP"
   mac_codesign_assert_valid "$PRO_APP" "$PRO_APP"
   log "installed app codesign verify OK"
-  FP_DIR="$PRO_APP/Contents/Resources"
-  mkdir -p "$FP_DIR"
-  bash "$ROOT/tools/ai/build-fingerprint.sh" --export >"$FP_DIR/build-fingerprint.txt"
-  log "wrote $FP_DIR/build-fingerprint.txt"
 fi
 
 log "start Mac server (Deskflow-Pro.app)"
