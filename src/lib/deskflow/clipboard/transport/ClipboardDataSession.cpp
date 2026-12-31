@@ -234,7 +234,7 @@ void ClipboardDataSession::handleInputReady()
   while (readMessageCode(m_stream, code)) {
     if (std::memcmp(code, "CDPN", 4) == 0) {
       std::string remoteName;
-      if (!ProtocolUtil::readf(m_stream, kMsgDDataPing, &remoteName)) {
+      if (!ProtocolUtil::readf(m_stream, kMsgDDataPing + 4, &remoteName)) {
         LOG_WARN("clipboard data: malformed CDPN");
         close();
         return;
@@ -252,11 +252,6 @@ void ClipboardDataSession::handleInputReady()
       }
       pumpDclpReceive();
     } else if (std::memcmp(code, "CDPO", 4) == 0) {
-      if (!ProtocolUtil::readf(m_stream, kMsgDDataPong)) {
-        LOG_WARN("clipboard data: malformed CDPO");
-        close();
-        return;
-      }
       m_ready = true;
       LOG_INFO("clipboard data: session ready (pong, peer \"%s\")", m_peerLabel.c_str());
       pumpDclpReceive();
