@@ -65,6 +65,16 @@ bool ServerClipboardHost::fileClipPortSupportsPromise() const
   return m_server.m_computer != nullptr && m_server.m_computer->fileClipPortSupportsPromise();
 }
 
+deskflow::clipboard::IClipboardEchoPolicy &ServerClipboardHost::clipboardEchoPolicy()
+{
+  return m_server.clipboardEchoPolicy();
+}
+
+const deskflow::clipboard::IClipboardEchoPolicy &ServerClipboardHost::clipboardEchoPolicy() const
+{
+  return m_server.clipboardEchoPolicy();
+}
+
 IEventQueue *ServerClipboardHost::eventQueue()
 {
   return m_server.m_events;

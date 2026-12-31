@@ -7,6 +7,7 @@
 #include "deskflow/clipboard/ClipboardOrchestrator.h"
 
 #include "base/Log.h"
+#include "deskflow/clipboard/IClipboardEchoPolicy.h"
 #include "deskflow/Clipboard.h"
 #include "deskflow/clipboard/ClipboardOwnership.h"
 
@@ -17,6 +18,10 @@ namespace deskflow::clipboard {
 bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, ClipboardID id, uint32_t seqNum)
 {
   if (!m_host.clipboardEnabled() || m_host.maximumClipboardSizeKb() == 0) {
+    return false;
+  }
+  if (m_host.clipboardEchoPolicy().shouldSuppressGrab(id)) {
+    LOG_DEBUG("clipboard echo suppressed id=%d", static_cast<int>(id));
     return false;
   }
   if (!m_host.knowsClient(grabber)) {
@@ -60,6 +65,10 @@ bool ClipboardOrchestrator::onClipboardGrabbed(BaseClientProxy *grabber, Clipboa
         static_cast<int>(id), seqNum
     );
     return false;
+  }
+
+  if (grabber == primary) {
+    m_host.clipboardEchoPolicy().noteLocalGrab(id);
   }
 
   LOG_DEBUG(

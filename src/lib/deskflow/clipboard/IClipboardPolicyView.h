@@ -9,6 +9,8 @@
 
 namespace deskflow::clipboard {
 
+class IClipboardEchoPolicy;
+
 class IClipboardPolicyView
 {
 public:
@@ -16,6 +18,8 @@ public:
   virtual bool clipboardEnabled() const = 0;
   virtual size_t maximumClipboardSizeKb() const = 0;
   virtual bool fileClipPortSupportsPromise() const = 0;
+  virtual IClipboardEchoPolicy &clipboardEchoPolicy() = 0;
+  [[nodiscard]] virtual const IClipboardEchoPolicy &clipboardEchoPolicy() const = 0;
 };
 
 } // namespace deskflow::clipboard

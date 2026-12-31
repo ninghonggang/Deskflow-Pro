@@ -11,6 +11,7 @@
 #include "base/IEventQueue.h"
 #include "base/Log.h"
 #include "client/Client.h"
+#include "deskflow/clipboard/IClipboardEchoPolicy.h"
 #include "deskflow/Clipboard.h"
 #include "deskflow/ClipboardChunk.h"
 #include "deskflow/DeskflowException.h"
@@ -430,19 +431,17 @@ void ServerProxy::onInfoChanged()
 bool ServerProxy::onGrabClipboard(ClipboardID id)
 {
   LOG_VERBOSE("sending clipboard %d changed", id);
-  ProtocolUtil::writef(m_stream, kMsgCClipboard, id, ++m_clipboardSeqNum);
+  const uint32_t seq = m_outboundSeq.next(id);
+  ProtocolUtil::writef(m_stream, kMsgCClipboard, id, seq);
   return true;
 }
 
 bool ServerProxy::relayGrabClipboard(ClipboardID id, uint32_t seq)
 {
-  if (seq > m_clipboardSeqNum) {
-    m_clipboardSeqNum = seq;
-  } else {
-    ++m_clipboardSeqNum;
-  }
-  LOG_DEBUG("mesh clipboard relay: grab clipboard %d seq=%u", static_cast<int>(id), m_clipboardSeqNum);
-  ProtocolUtil::writef(m_stream, kMsgCClipboard, id, m_clipboardSeqNum);
+  m_outboundSeq.adopt(id, seq);
+  const uint32_t wireSeq = m_outboundSeq.next(id);
+  LOG_DEBUG("mesh clipboard relay: grab clipboard %d seq=%u", static_cast<int>(id), wireSeq);
+  ProtocolUtil::writef(m_stream, kMsgCClipboard, id, wireSeq);
   return true;
 }
 
@@ -453,13 +452,17 @@ void ServerProxy::relayClipboardMarshalled(ClipboardID id, uint32_t seq, std::st
   }
   relayGrabClipboard(id, seq);
   if (clipboardDataChannelEnabled()) {
-    m_stagedSend[id] = StagedClipboard{std::move(marshalled), m_clipboardSeqNum};
+    const uint32_t wireSeq = m_outboundSeq.current(id);
+    if (!m_changeNotifier.shouldNotify(id, wireSeq)) {
+      return;
+    }
+    m_stagedSend[id] = StagedClipboard{std::move(marshalled), wireSeq};
     LOG_DEBUG(
-        "mesh clipboard relay: CLCH clipboard %d seq=%u (%zu bytes)", static_cast<int>(id), m_clipboardSeqNum,
+        "mesh clipboard relay: CLCH clipboard %d seq=%u (%zu bytes)", static_cast<int>(id), wireSeq,
         m_stagedSend[id]->marshalled.size()
     );
     ProtocolUtil::writef(
-        m_stream, kMsgCClipboardChanged, static_cast<int>(id), static_cast<uint32_t>(m_clipboardSeqNum)
+        m_stream, kMsgCClipboardChanged, static_cast<int>(id), static_cast<uint32_t>(wireSeq)
     );
     m_stream->flush();
     return;
@@ -468,7 +471,7 @@ void ServerProxy::relayClipboardMarshalled(ClipboardID id, uint32_t seq, std::st
       "mesh clipboard relay: sending marshalled clipboard %d seq=%u (%zu bytes)", static_cast<int>(id), seq,
       marshalled.size()
   );
-  m_clipboardSender.sendClipboard(std::move(marshalled), id, m_clipboardSeqNum);
+  m_clipboardSender.sendClipboard(std::move(marshalled), id, m_outboundSeq.current(id));
 }
 
 void ServerProxy::setPeerProtocolMinor(int16_t minor)
@@ -484,21 +487,29 @@ bool ServerProxy::clipboardDataChannelEnabled() const
 void ServerProxy::onClipboardChanged(ClipboardID id, const IClipboard *clipboard)
 {
   std::string data = IClipboard::marshall(clipboard);
-  LOG_DEBUG("sending clipboard %d seqnum=%d", id, m_clipboardSeqNum);
+  const uint32_t seq = m_outboundSeq.next(id);
+  LOG_DEBUG("sending clipboard %d seqnum=%u", static_cast<int>(id), seq);
 
   if (clipboardDataChannelEnabled()) {
-    m_stagedSend[id] = StagedClipboard{data, m_clipboardSeqNum};
-    ProtocolUtil::writef(m_stream, kMsgCClipboardChanged, static_cast<int>(id), static_cast<uint32_t>(m_clipboardSeqNum));
+    if (!m_changeNotifier.shouldNotify(id, seq)) {
+      return;
+    }
+    m_stagedSend[id] = StagedClipboard{data, seq};
+    ProtocolUtil::writef(m_stream, kMsgCClipboardChanged, static_cast<int>(id), static_cast<uint32_t>(seq));
     m_stream->flush();
     return;
   }
 
-  m_clipboardSender.sendClipboard(std::move(data), id, m_clipboardSeqNum);
+  m_clipboardSender.sendClipboard(std::move(data), id, seq);
 }
 
 void ServerProxy::onClipboardDataReceived(ClipboardID id, uint32_t seq, std::string payload)
 {
-  Q_UNUSED(seq);
+  if (!m_inboundSeq.accept(id, seq)) {
+    LOG_DEBUG("clipboard data: stale seq id=%d seq=%u", static_cast<int>(id), seq);
+    return;
+  }
+  m_client->clipboardEchoPolicy().noteRemoteWrite(id, seq);
   Clipboard clipboard;
   clipboard.unmarshall(payload, 0);
   m_client->setClipboard(id, &clipboard);
@@ -515,6 +526,10 @@ void ServerProxy::recvClipboardChanged()
     return;
   }
   if (id >= kClipboardEnd) {
+    return;
+  }
+  if (!m_inboundSeq.accept(id, seq)) {
+    LOG_DEBUG("clipboard changed: stale seq id=%d seq=%u from server", static_cast<int>(id), seq);
     return;
   }
   LOG_DEBUG("clipboard changed notify: id=%d seq=%u from server", static_cast<int>(id), seq);
@@ -541,17 +556,13 @@ void ServerProxy::recvClipboardFetch()
     return;
   }
   deskflow::clipboard::transport::ClipboardDataSession *session = m_client->clipboardDataSession();
-  if (session == nullptr || !session->isReady()) {
+  if (session == nullptr) {
     LOG_WARN("clipboard fetch: data session not ready");
     return;
   }
-  if (session->transferInFlight()) {
-    LOG_DEBUG("clipboard fetch: transfer in progress, skip");
-    return;
-  }
   std::string payload = staged->marshalled;
+  session->enqueueClipboardPayload(id, seq, std::move(payload));
   m_stagedSend[id].reset();
-  session->sendClipboardPayload(std::move(payload), id, seq);
 }
 
 void ServerProxy::sendInputSwitchHint(const QString &targetScreenName)

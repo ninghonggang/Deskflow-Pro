@@ -7,13 +7,16 @@
 
 #include "deskflow/ClipboardChunk.h"
 #include "deskflow/ClipboardSender.h"
+#include "deskflow/clipboard/ClipboardTransferGate.h"
 
 #include <QString>
 #include "deskflow/ClipboardTypes.h"
 #include "deskflow/clipboard/transport/IClipboardDataSession.h"
 
+#include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 
 class IEventQueue;
@@ -43,20 +46,27 @@ public:
   }
 
   [[nodiscard]] bool transferInFlight() const;
+  [[nodiscard]] bool transferInFlight(ClipboardID lane) const;
   [[nodiscard]] const std::string &peerLabel() const
   {
     return m_peerLabel;
   }
 
+  void setMaxReceiveBytes(size_t bytes)
+  {
+    m_maxReceiveBytes = bytes;
+  }
+
   void setOnClipboardReceived(ClipboardDataReceivedFn handler);
+  void setOnClosed(std::function<void()> handler);
 
   using PeerIdentifiedFn = std::function<void(const std::string &peerName)>;
   void setOnPeerIdentified(PeerIdentifiedFn handler);
 
   void finishOutbound();
 
-  /** Send DCLP chunks on the data connection (after CLBF on control). */
   void sendClipboardPayload(std::string marshalled, ClipboardID id, uint32_t sequence);
+  void enqueueClipboardPayload(ClipboardID id, uint32_t seq, std::string marshalled);
 
   static std::unique_ptr<ClipboardDataSession> connectClient(
       IEventQueue *events, ISocketFactory *socketFactory, const NetworkAddress &controlAddress, int dataPort,
@@ -72,6 +82,9 @@ private:
   void sendPing();
   void handleInputReady();
   void pumpDclpReceive();
+  void flushDeferred();
+  void dispatchGateSend(ClipboardID lane, uint32_t seq, std::string payload);
+  void onLaneSendFinished(ClipboardID lane);
   void close();
 
   deskflow::IStream *m_stream = nullptr;
@@ -79,12 +92,16 @@ private:
   std::string m_peerLabel;
   bool m_isServer = false;
   bool m_ready = false;
+  bool m_closed = false;
   bool m_pingSent = false;
   std::unique_ptr<ClipboardSender> m_sender;
+  deskflow::clipboard::ClipboardTransferGate m_gate;
   std::string m_receiveCache;
   ClipboardChunkAssemblyState m_receiveAssembly;
   ClipboardDataReceivedFn m_onReceived;
   PeerIdentifiedFn m_onPeerIdentified;
+  std::function<void()> m_onClosed;
+  std::array<std::optional<deskflow::clipboard::ClipboardTransferJob>, kClipboardEnd> m_deferred{};
   size_t m_maxReceiveBytes = 32 * 1024 * 1024;
 };
 

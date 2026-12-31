@@ -54,6 +54,11 @@ void ClipboardSender::sendRemaining()
   sendNextChunk();
 }
 
+void ClipboardSender::setOnFinished(FinishedFn handler)
+{
+  m_onFinished = std::move(handler);
+}
+
 void ClipboardSender::beginTransfer(ClipboardID id, Transfer transfer)
 {
   m_current = std::move(transfer);
@@ -103,8 +108,13 @@ void ClipboardSender::sendNextChunk()
     LOG_DEBUG("sent clipboard %d: %s", m_currentId, transfer.constData());
     ipcSendToClient(QStringLiteral("clipboardSent"), m_peerName);
 
+    const ClipboardID finishedId = m_currentId;
+    const uint32_t finishedSeq = m_current.sequence;
     m_sending = false;
     m_current = {};
+    if (m_onFinished) {
+      m_onFinished(finishedId, finishedSeq);
+    }
 
     const auto next = std::ranges::find_if(m_queued, [](const auto &queued) { return queued.has_value(); });
     if (next != m_queued.end()) {

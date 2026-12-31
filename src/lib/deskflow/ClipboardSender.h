@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 
@@ -36,6 +37,9 @@ public:
 
   void sendClipboard(std::string data, ClipboardID id, uint32_t sequence);
   void sendRemaining();
+
+  using FinishedFn = std::function<void(ClipboardID id, uint32_t seq)>;
+  void setOnFinished(FinishedFn handler);
 
   [[nodiscard]] bool isSending() const
   {
@@ -65,4 +69,5 @@ private:
   bool m_currentIsFile = false;
   std::array<std::optional<Transfer>, kClipboardEnd> m_queued;
   QElapsedTimer m_sinceStart;
+  FinishedFn m_onFinished;
 };

@@ -45,7 +45,10 @@ void ClientProxy1_6::setClipboard(ClipboardID id, const IClipboard *clipboard)
     LOG_DEBUG("sending clipboard %d to \"%s\"", static_cast<int>(id), getName().c_str());
 
     if (clipboardDataChannelEnabled()) {
-      const uint32_t seq = ++m_outboundClipSeq[id];
+      const uint32_t seq = m_outboundSeq.next(id);
+      if (!m_changeNotifier.shouldNotify(id, seq)) {
+        return;
+      }
       m_stagedSend[id] = StagedClipboard{data, seq};
       ProtocolUtil::writef(getStream(), kMsgCClipboardChanged, static_cast<int>(id), static_cast<uint32_t>(seq));
       getStream()->flush();
@@ -76,6 +79,13 @@ void ClientProxy1_6::onClipboardPayloadFromDataChannel(ClipboardID id, uint32_t 
 
 void ClientProxy1_6::applyReceivedClipboard(ClipboardID id, uint32_t seq, std::string &payload)
 {
+  if (!m_inboundSeq.accept(id, seq)) {
+    LOG_DEBUG(
+        "clipboard data: stale seq id=%d seq=%u from \"%s\"", static_cast<int>(id), seq, getName().c_str()
+    );
+    return;
+  }
+  m_server->clipboardEchoPolicy().noteRemoteWrite(id, seq);
   LOG_DEBUG("received clipboard %d from \"%s\", sequence: %u", static_cast<int>(id), getName().c_str(), seq);
   m_clipboard[id].m_clipboard.unmarshall(payload, 0);
   m_clipboard[id].m_sequenceNumber = seq;
@@ -165,6 +175,12 @@ bool ClientProxy1_6::recvClipboardChanged()
   if (id >= kClipboardEnd) {
     return false;
   }
+  if (!m_inboundSeq.accept(id, seq)) {
+    LOG_DEBUG(
+        "clipboard changed: stale seq id=%d seq=%u from \"%s\"", static_cast<int>(id), seq, getName().c_str()
+    );
+    return true;
+  }
   LOG_DEBUG("clipboard changed notify: id=%d seq=%u from \"%s\"", static_cast<int>(id), seq, getName().c_str());
   // Fetcher will dial dataPort on its client core; we answer CLBF then DCLP when session is linked.
   ProtocolUtil::writef(getStream(), kMsgCClipboardFetch, static_cast<int>(id), static_cast<uint32_t>(seq));
@@ -184,7 +200,7 @@ void ClientProxy1_6::retryPendingClipboardDataFetch()
       continue;
     }
     auto *session = m_server->clipboardDataSessionFor(getName());
-    if (session == nullptr || !session->isReady() || session->transferInFlight()) {
+    if (session == nullptr) {
       continue;
     }
     std::string payload = m_stagedSend[id]->marshalled;
@@ -213,7 +229,7 @@ bool ClientProxy1_6::recvClipboardFetch()
     return true;
   }
   auto *session = m_server->clipboardDataSessionFor(getName());
-  if (session == nullptr || !session->isReady()) {
+  if (session == nullptr) {
     m_pendingDataFetchSeq[id] = seq;
     LOG_DEBUG(
         "clipboard fetch: data session not ready for \"%s\", pending id=%d seq=%u", getName().c_str(),
@@ -221,14 +237,10 @@ bool ClientProxy1_6::recvClipboardFetch()
     );
     return true;
   }
-  m_pendingDataFetchSeq[id].reset();
-  if (session->transferInFlight()) {
-    LOG_DEBUG("clipboard fetch: transfer in progress for \"%s\", skip", getName().c_str());
-    return true;
-  }
   std::string payload = staged->marshalled;
+  session->enqueueClipboardPayload(id, seq, std::move(payload));
+  m_pendingDataFetchSeq[id].reset();
   m_stagedSend[id].reset();
-  session->sendClipboardPayload(std::move(payload), id, seq);
   return true;
 }
 

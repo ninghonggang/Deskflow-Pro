@@ -21,6 +21,7 @@
 #include "net/SecurityLevel.h"
 
 #include <cstring>
+#include <utility>
 
 namespace deskflow::clipboard::transport {
 
@@ -50,11 +51,28 @@ ClipboardDataSession::ClipboardDataSession(
 ClipboardDataSession::~ClipboardDataSession()
 {
   close();
+  delete m_stream;
+  m_stream = nullptr;
+}
+
+void ClipboardDataSession::setOnClosed(std::function<void()> handler)
+{
+  m_onClosed = std::move(handler);
 }
 
 bool ClipboardDataSession::transferInFlight() const
 {
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    if (m_gate.inFlight(id)) {
+      return true;
+    }
+  }
   return m_sender != nullptr && m_sender->isSending();
+}
+
+bool ClipboardDataSession::transferInFlight(ClipboardID lane) const
+{
+  return m_gate.inFlight(lane) || (m_sender != nullptr && m_sender->isSending());
 }
 
 void ClipboardDataSession::setOnClipboardReceived(ClipboardDataReceivedFn handler)
@@ -74,27 +92,56 @@ void ClipboardDataSession::finishOutbound()
   }
 }
 
-void ClipboardDataSession::sendClipboardPayload(std::string marshalled, ClipboardID id, uint32_t sequence)
+void ClipboardDataSession::dispatchGateSend(ClipboardID id, uint32_t sequence, std::string marshalled)
 {
   if (!m_ready || m_stream == nullptr) {
-    LOG_WARN("clipboard data: send before session ready");
-    return;
-  }
-  if (transferInFlight()) {
-    LOG_DEBUG("clipboard data: transfer in progress, skip send id=%d", static_cast<int>(id));
     return;
   }
   if (marshalled.size() <= 4) {
+    onLaneSendFinished(id);
     return;
   }
   if (!m_sender) {
     m_sender = std::make_unique<ClipboardSender>(m_events, m_stream, QString::fromStdString(m_peerLabel));
+    m_sender->setOnFinished([this](ClipboardID lane, uint32_t seq) {
+      Q_UNUSED(seq);
+      onLaneSendFinished(lane);
+    });
   }
   LOG_DEBUG(
       "clipboard data: DCLP id=%d seq=%u bytes=%zu to \"%s\"", static_cast<int>(id), sequence, marshalled.size(),
       m_peerLabel.c_str()
   );
   m_sender->sendClipboard(std::move(marshalled), id, sequence);
+}
+
+void ClipboardDataSession::onLaneSendFinished(ClipboardID lane)
+{
+  if (const auto next = m_gate.onSendFinished(lane)) {
+    dispatchGateSend(next->lane, next->seq, std::move(next->payload));
+  }
+}
+
+void ClipboardDataSession::sendClipboardPayload(std::string marshalled, ClipboardID id, uint32_t sequence)
+{
+  enqueueClipboardPayload(id, sequence, std::move(marshalled));
+}
+
+void ClipboardDataSession::enqueueClipboardPayload(ClipboardID id, uint32_t seq, std::string marshalled)
+{
+  if (id >= kClipboardEnd) {
+    return;
+  }
+  if (!m_ready) {
+    m_deferred[id] = deskflow::clipboard::ClipboardTransferJob{id, seq, std::move(marshalled)};
+    LOG_DEBUG("clipboard data: deferred send id=%d seq=%u (session not ready)", static_cast<int>(id), seq);
+    return;
+  }
+  if (auto job = m_gate.requestSend(id, seq, std::move(marshalled))) {
+    dispatchGateSend(job->lane, job->seq, std::move(job->payload));
+    return;
+  }
+  LOG_DEBUG("clipboard data: lane %d send queued behind in-flight transfer", static_cast<int>(id));
 }
 
 std::unique_ptr<ClipboardDataSession> ClipboardDataSession::adoptServer(
@@ -194,6 +241,18 @@ void ClipboardDataSession::sendPing()
   LOG_DEBUG("clipboard data: sent CDPN (%s)", m_peerLabel.c_str());
 }
 
+void ClipboardDataSession::flushDeferred()
+{
+  for (ClipboardID id = 0; id < kClipboardEnd; ++id) {
+    if (!m_deferred[id]) {
+      continue;
+    }
+    auto job = std::move(*m_deferred[id]);
+    m_deferred[id].reset();
+    enqueueClipboardPayload(job.lane, job.seq, std::move(job.payload));
+  }
+}
+
 void ClipboardDataSession::pumpDclpReceive()
 {
   if (!m_ready || m_stream == nullptr || !m_onReceived) {
@@ -250,10 +309,12 @@ void ClipboardDataSession::handleInputReady()
       if (m_onPeerIdentified) {
         m_onPeerIdentified(m_peerLabel);
       }
+      flushDeferred();
       pumpDclpReceive();
     } else if (std::memcmp(code, "CDPO", 4) == 0) {
       m_ready = true;
       LOG_INFO("clipboard data: session ready (pong, peer \"%s\")", m_peerLabel.c_str());
+      flushDeferred();
       pumpDclpReceive();
     } else {
       LOG_WARN(
@@ -269,7 +330,17 @@ void ClipboardDataSession::handleInputReady()
 
 void ClipboardDataSession::close()
 {
+  if (m_closed) {
+    return;
+  }
+  m_closed = true;
   m_sender.reset();
+  m_gate.reset();
+  m_deferred.fill(std::nullopt);
+  m_ready = false;
+  if (m_onClosed) {
+    m_onClosed();
+  }
   if (m_stream == nullptr) {
     return;
   }
@@ -282,9 +353,7 @@ void ClipboardDataSession::close()
     m_events->removeHandler(EventTypes::DataSocketConnectionFailed, m_stream->getEventTarget());
   }
   m_stream->close();
-  delete m_stream;
   m_stream = nullptr;
-  m_ready = false;
 }
 
 } // namespace deskflow::clipboard::transport

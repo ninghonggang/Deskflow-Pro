@@ -9,6 +9,7 @@
 |------|------|------|
 | **[USER_GOALS.md](./USER_GOALS.md)** | **用户 P0 目标 + Out of scope + 实施顺序** | **真源** |
 | **[CLIPBOARD_AND_DATA_TRANSPORT.md](./CLIPBOARD_AND_DATA_TRANSPORT.md)** | **剪贴板：控制/数据双 TLS、CLCH/CLBF、Epic CT** | **真源 · 2026-12-30** |
+| [CLIPBOARD_TRANSPORT_CT_SPEC.md](./CLIPBOARD_TRANSPORT_CT_SPEC.md) | **Epic CT 实施规格（CT-2.5→CT-5）：回声闸门/单航班/序号/能力位/数据面文件** | 实施规格 · 2026-12-31 |
 | [DESKFLOW_PRO_PRODUCT_DESIGN.md](./DESKFLOW_PRO_PRODUCT_DESIGN.md) | 产品背景、流程图（次要） | 0.2 修订；已清 `[DECISION]`/「未冻结」冲突口径，以 USER_GOALS 为准 |
 | [../architecture/DESKFLOW_PRO_ARCHITECTURE.md](../architecture/DESKFLOW_PRO_ARCHITECTURE.md) | 技术架构、剪贴板端口、§6 多机 mesh | §1–4/7–8 草案；§3.2/§6 标 partial；状态见 [ARCH_STATUS](../architecture/ARCH_STATUS.md) |
 | [ui/MAIN_WINDOW_REDESIGN.md](./ui/MAIN_WINDOW_REDESIGN.md) | 主窗口信息架构、线框、Qt 映射 | **已冻结 · UI-1b 已施工** |

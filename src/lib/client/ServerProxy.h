@@ -12,6 +12,8 @@
 #include "deskflow/ClipboardChunk.h"
 #include "deskflow/ClipboardSender.h"
 #include "deskflow/ClipboardTypes.h"
+#include "deskflow/clipboard/ClipboardChangeNotifier.h"
+#include "deskflow/clipboard/ClipboardSequence.h"
 #include "deskflow/KeyTypes.h"
 
 #include <array>
@@ -67,7 +69,7 @@ public:
   //! Sequence number attached to the most recent clipboard grab sent to the server.
   uint32_t clipboardSequence() const
   {
-    return m_clipboardSeqNum;
+    return m_outboundSeq.current(0);
   }
 
   //! Offer the local files of clipboard \p id as a metadata-only offer (protocol 1.9).
@@ -162,7 +164,9 @@ private:
   // changes when the mouse moves to another screen, which would leave a
   // client that is not the active screen reporting a stale number and having
   // its clipboard updates dropped as mis-sequenced by the server.
-  uint32_t m_clipboardSeqNum = 0;
+  deskflow::clipboard::ClipboardSequenceSource m_outboundSeq;
+  deskflow::clipboard::ClipboardSequenceValidator m_inboundSeq;
+  deskflow::clipboard::ClipboardChangeNotifier m_changeNotifier;
 
   bool m_compressMouse = false;
   bool m_compressMouseRelative = false;

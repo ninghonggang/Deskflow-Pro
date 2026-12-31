@@ -40,6 +40,8 @@ public:
   bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *grabber) override;
 
   bool fileClipPortSupportsPromise() const override;
+  deskflow::clipboard::IClipboardEchoPolicy &clipboardEchoPolicy() override;
+  const deskflow::clipboard::IClipboardEchoPolicy &clipboardEchoPolicy() const override;
   IEventQueue *eventQueue() override;
 
   void failPrimaryReceive() override;

@@ -236,6 +236,8 @@
 |----|------|------|------|
 | CT-1 | 24802 listen + Hello `dataPort` + `IClipboardDataSession` | `done` | CDPT/CDPN·CDPO；协议 1.10；`core/dataPort` 默认 24802 |
 | CT-2 | CLCH/CLBF + 数据面 DCLP；24800 停 eager DCLP（新 peer） | `done` | 代码已接线；Win 需 commit+push 后 win-deploy 复验 |
+| CT-2.5 | 回声闸门·per-lane 单航班·seq·CLCH 合并·会话重建 | `done` | `CLIPBOARD_TRANSPORT_CT_SPEC.md` §CT-2.5；`arch-lint`+`pro-test` 2026-12-31 |
+| CT-2.6 | CDPT 能力位·数据通道 TLS·监听器硬化·文档 | `todo` | 规格 §CT-2.6 |
 | CT-3 | FCHK/FFIN 迁数据面 | `todo` | COFR/CFET 仍在 24800 |
 | CT-4 | 移除 mesh eager relay；lint 禁止控制连接大块 DCLP | `todo` | 对称 mesh 单路径 |
 | CT-5 | 旧 peer 降级 + 设置默认强制数据通道 | `todo` | |

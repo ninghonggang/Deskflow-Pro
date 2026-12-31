@@ -9,6 +9,8 @@
 #include "deskflow/ClipboardChunk.h"
 #include "deskflow/ClipboardSender.h"
 #include "deskflow/ClipboardTypes.h"
+#include "deskflow/clipboard/ClipboardChangeNotifier.h"
+#include "deskflow/clipboard/ClipboardSequence.h"
 #include "server/ClientProxy1_5.h"
 
 #include <array>
@@ -65,6 +67,8 @@ private:
   //! Whether the transfer being received carries files: -1 unknown yet, 0 no, 1 yes
   int m_clipboardReceiveIsFile = -1;
   std::array<std::optional<StagedClipboard>, kClipboardEnd> m_stagedSend;
-  std::array<uint32_t, kClipboardEnd> m_outboundClipSeq{};
   std::array<std::optional<uint32_t>, kClipboardEnd> m_pendingDataFetchSeq{};
+  deskflow::clipboard::ClipboardSequenceSource m_outboundSeq;
+  deskflow::clipboard::ClipboardSequenceValidator m_inboundSeq;
+  deskflow::clipboard::ClipboardChangeNotifier m_changeNotifier;
 };

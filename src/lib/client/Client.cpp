@@ -36,6 +36,7 @@
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/CoreIpc.h"
+#include "deskflow/clipboard/PlatformClipboardEchoPolicy.h"
 #include "deskflow/clipboard/transport/ClipboardDataSession.h"
 #include "net/IDataSocket.h"
 #include "net/ISocketFactory.h"
@@ -74,7 +75,8 @@ Client::Client(
       m_computer(computer),
       m_events(events),
       m_useSecureNetwork(Settings::value(Settings::Security::TlsEnabled).toBool()),
-      m_meshOutboundSession(Settings::value(Settings::Core::MeshOutboundSession).toBool())
+      m_meshOutboundSession(Settings::value(Settings::Core::MeshOutboundSession).toBool()),
+      m_clipboardEchoPolicy(deskflow::clipboard::makeProcessClipboardEchoPolicy())
 {
   assert(m_socketFactory != nullptr);
   assert(m_computer != nullptr);
@@ -196,6 +198,7 @@ void Client::handshakeComplete()
   m_ready = true;
   // Control reconnect drops the peer server's inbound data-session mapping; must re-dial 24802.
   resetClipboardDataSession();
+  m_clipboardDataRedialAttempt = 0;
   ensureClipboardDataSession();
   if (m_stream != nullptr) {
     deskflow::mesh::wire::requestLayoutPullIfConfigured(m_stream);
@@ -678,11 +681,46 @@ void Client::cleanup()
   cleanupConnection();
 }
 
+deskflow::clipboard::IClipboardEchoPolicy &Client::clipboardEchoPolicy()
+{
+  return *m_clipboardEchoPolicy;
+}
+
+const deskflow::clipboard::IClipboardEchoPolicy &Client::clipboardEchoPolicy() const
+{
+  return *m_clipboardEchoPolicy;
+}
+
 void Client::ensureClipboardDataSession()
 {
   if (m_advertisedClipboardDataPort > 0) {
     onServerClipboardDataPort(m_advertisedClipboardDataPort);
   }
+}
+
+void Client::scheduleClipboardDataRedial()
+{
+  if (m_clipboardDataRedialAttempt >= 3 || m_advertisedClipboardDataPort <= 0) {
+    return;
+  }
+  static constexpr int kDelaysMs[] = {500, 1000, 2000};
+  const int delayMs = kDelaysMs[m_clipboardDataRedialAttempt];
+  ++m_clipboardDataRedialAttempt;
+  if (m_clipboardDataRedialTimer != nullptr) {
+    m_events->removeHandler(EventTypes::Timer, m_clipboardDataRedialTimer);
+    m_events->deleteTimer(m_clipboardDataRedialTimer);
+    m_clipboardDataRedialTimer = nullptr;
+  }
+  m_clipboardDataRedialTimer = m_events->newOneShotTimer(static_cast<double>(delayMs) / 1000.0, nullptr);
+  m_events->addHandler(EventTypes::Timer, m_clipboardDataRedialTimer, [this](const auto &) {
+    handleClipboardDataRedialTimer();
+  });
+}
+
+void Client::handleClipboardDataRedialTimer()
+{
+  m_clipboardDataRedialTimer = nullptr;
+  ensureClipboardDataSession();
 }
 
 void Client::onServerClipboardDataPort(int port)
@@ -700,6 +738,10 @@ void Client::onServerClipboardDataPort(int port)
       m_events, m_socketFactory, m_serverAddress, port, m_name, m_useSecureNetwork
   );
   if (m_clipboardDataSession != nullptr) {
+    m_clipboardDataSession->setOnClosed([this]() {
+      resetClipboardDataSession();
+      scheduleClipboardDataRedial();
+    });
     m_clipboardDataSession->setOnClipboardReceived(
         [this](ClipboardID id, uint32_t seq, std::string payload) {
           if (m_server != nullptr) {
@@ -886,6 +928,12 @@ void Client::handleClipboardGrabbed(const Event &event)
   }
 
   const auto *info = static_cast<const IComputer::ClipboardInfo *>(event.getData());
+
+  if (m_clipboardEchoPolicy->shouldSuppressGrab(info->m_id)) {
+    LOG_DEBUG("clipboard echo suppressed id=%d", static_cast<int>(info->m_id));
+    return;
+  }
+  m_clipboardEchoPolicy->noteLocalGrab(info->m_id);
 
   m_ownClipboard[info->m_id] = true;
   m_sentClipboard[info->m_id] = false;

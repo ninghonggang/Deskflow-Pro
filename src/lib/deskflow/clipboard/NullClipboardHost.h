@@ -7,6 +7,7 @@
 #pragma once
 
 #include "deskflow/clipboard/IClipboardHost.h"
+#include "deskflow/clipboard/TimeWindowEchoPolicy.h"
 
 #include <chrono>
 #include <climits>
@@ -45,6 +46,8 @@ public:
   bool markPrimaryClipboardStaleIfGrabbedWhileInactive(BaseClientProxy *) override { return false; }
 
   bool fileClipPortSupportsPromise() const override { return false; }
+  IClipboardEchoPolicy &clipboardEchoPolicy() override { return m_echoPolicy; }
+  const IClipboardEchoPolicy &clipboardEchoPolicy() const override { return m_echoPolicy; }
   IEventQueue *eventQueue() override { return nullptr; }
 
   void failPrimaryReceive() override {}
@@ -112,6 +115,7 @@ private:
   ClipboardOwnershipOrigin m_dummyOwnershipOrigin = ClipboardOwnershipOrigin::Unknown;
   ClipboardPathResolution m_dummyPathResolution = ClipboardPathResolution::Ready;
   std::mutex m_mutex;
+  TimeWindowEchoPolicy m_echoPolicy;
 };
 
 } // namespace deskflow::clipboard

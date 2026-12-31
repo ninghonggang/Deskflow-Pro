@@ -62,6 +62,8 @@
 #include "deskflow/platform/ServerPlatformDefaults.h"
 #include "server/ServerClipboardHost.h"
 
+#include "deskflow/clipboard/PlatformClipboardEchoPolicy.h"
+
 #include <algorithm>
 #include <vector>
 #ifdef _WIN32
@@ -99,6 +101,7 @@ Server::Server(
       m_inputFilter(config.getInputFilter()),
       m_computer(computer),
       m_events(events),
+      m_clipboardEchoPolicy(deskflow::clipboard::makeProcessClipboardEchoPolicy()),
       m_clipboardHost(*this),
       m_clipboardOrchestrator(m_clipboardCapabilities, m_clipboardHost),
       m_platformEventPump(
@@ -274,6 +277,28 @@ size_t Server::getMaximumClipboardSizeBytes() const
   return m_maximumClipboardSize * 1024;
 }
 
+void Server::dropClipboardDataSession(
+    const std::string &peerName, const deskflow::clipboard::transport::ClipboardDataSession *session
+)
+{
+  const auto it = m_clipboardDataSessions.find(peerName);
+  if (it == m_clipboardDataSessions.end() || it->second.get() != session) {
+    return;
+  }
+  m_clipboardDataSessions.erase(it);
+  LOG_DEBUG("clipboard data: dropped session for \"%s\"", peerName.c_str());
+}
+
+deskflow::clipboard::IClipboardEchoPolicy &Server::clipboardEchoPolicy()
+{
+  return *m_clipboardEchoPolicy;
+}
+
+const deskflow::clipboard::IClipboardEchoPolicy &Server::clipboardEchoPolicy() const
+{
+  return *m_clipboardEchoPolicy;
+}
+
 void Server::adoptClipboardDataSession(
     std::string peerName, std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> session
 )
@@ -286,6 +311,11 @@ void Server::adoptClipboardDataSession(
     LOG_WARN("clipboard data: no control client \"%s\" for data session", peerName.c_str());
     return;
   }
+
+  session->setMaxReceiveBytes(getMaximumClipboardSizeBytes());
+  deskflow::clipboard::transport::ClipboardDataSession *sessionRaw = session.get();
+  const std::string peerKey = peerName;
+  session->setOnClosed([this, peerKey, sessionRaw]() { dropClipboardDataSession(peerKey, sessionRaw); });
 
   BaseClientProxy *proxy = clientIt->second;
   session->setOnClipboardReceived([proxy](ClipboardID id, uint32_t seq, std::string payload) {

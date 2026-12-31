@@ -15,6 +15,7 @@
 #include "deskflow/ClipboardTypes.h"
 #include "deskflow/FileDrag.h"
 #include "deskflow/clipboard/ClipboardOrchestrator.h"
+#include "deskflow/clipboard/IClipboardEchoPolicy.h"
 #include "deskflow/clipboard/IClipboardHost.h"
 #include "deskflow/clipboard/ServerClipboardSlotStore.h"
 #include "deskflow/input/ForegroundWindowSwitchProbe.h"
@@ -258,6 +259,11 @@ public:
   [[nodiscard]] deskflow::clipboard::transport::ClipboardDataSession *clipboardDataSessionFor(
       const std::string &peerName
   );
+  void dropClipboardDataSession(
+      const std::string &peerName, const deskflow::clipboard::transport::ClipboardDataSession *session
+  );
+  deskflow::clipboard::IClipboardEchoPolicy &clipboardEchoPolicy();
+  [[nodiscard]] const deskflow::clipboard::IClipboardEchoPolicy &clipboardEchoPolicy() const;
 
   //@}
 
@@ -512,6 +518,7 @@ private:
   std::string m_lastBorderBlockDetail;
 
   deskflow::clipboard::CapabilityRegistry m_clipboardCapabilities;
+  std::unique_ptr<deskflow::clipboard::IClipboardEchoPolicy> m_clipboardEchoPolicy;
   ServerClipboardHost m_clipboardHost;
   deskflow::clipboard::ClipboardOrchestrator m_clipboardOrchestrator;
 

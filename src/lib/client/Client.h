@@ -27,6 +27,7 @@ class ClipboardDataSession;
 }
 
 namespace deskflow::clipboard {
+class IClipboardEchoPolicy;
 class IFilePromiseProvider;
 }
 
@@ -152,6 +153,8 @@ public:
   void ensureClipboardDataSession();
 
   [[nodiscard]] deskflow::clipboard::transport::ClipboardDataSession *clipboardDataSession() const;
+  deskflow::clipboard::IClipboardEchoPolicy &clipboardEchoPolicy();
+  [[nodiscard]] const deskflow::clipboard::IClipboardEchoPolicy &clipboardEchoPolicy() const;
 
   //@}
   //! @name accessors
@@ -281,6 +284,8 @@ private:
   void sendClipboardThread(void *);
   void bindNetworkInterface(IDataSocket *socket) const;
   void resetClipboardDataSession();
+  void scheduleClipboardDataRedial();
+  void handleClipboardDataRedialTimer();
 
 private:
   std::string m_name;
@@ -319,4 +324,7 @@ private:
   size_t m_resolvedAddressesCount = 0;
   int m_advertisedClipboardDataPort = 0;
   std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> m_clipboardDataSession;
+  std::unique_ptr<deskflow::clipboard::IClipboardEchoPolicy> m_clipboardEchoPolicy;
+  EventQueueTimer *m_clipboardDataRedialTimer = nullptr;
+  int m_clipboardDataRedialAttempt = 0;
 };

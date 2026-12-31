@@ -103,6 +103,9 @@ void ClipboardDataListener::handleAccepted(IDataSocket *socket)
   if (!session) {
     return;
   }
+  if (m_server != nullptr) {
+    session->setMaxReceiveBytes(m_server->getMaximumClipboardSizeBytes());
+  }
   deskflow::clipboard::transport::ClipboardDataSession *raw = session.get();
   raw->setOnPeerIdentified([this, raw](const std::string &peerName) {
     if (m_server == nullptr || peerName.empty()) {

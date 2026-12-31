@@ -104,6 +104,17 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   clipboard/SafeClipboardFilePort.h
   clipboard/TransferPolicy.cpp
   clipboard/TransferPolicy.h
+  clipboard/IClipboardEchoPolicy.h
+  clipboard/TimeWindowEchoPolicy.cpp
+  clipboard/TimeWindowEchoPolicy.h
+  clipboard/PlatformClipboardEchoPolicy.cpp
+  clipboard/PlatformClipboardEchoPolicy.h
+  clipboard/ClipboardTransferGate.cpp
+  clipboard/ClipboardTransferGate.h
+  clipboard/ClipboardSequence.cpp
+  clipboard/ClipboardSequence.h
+  clipboard/ClipboardChangeNotifier.cpp
+  clipboard/ClipboardChangeNotifier.h
   IApp.h
   IClient.h
   IClipboard.cpp
