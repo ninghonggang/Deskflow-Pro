@@ -59,6 +59,10 @@ public:
 
   void setOnClipboardReceived(ClipboardDataReceivedFn handler);
   void setOnClosed(std::function<void()> handler);
+  void clearOnClosed()
+  {
+    m_onClosed = nullptr;
+  }
 
   using PeerIdentifiedFn = std::function<void(const std::string &peerName)>;
   void setOnPeerIdentified(PeerIdentifiedFn handler);

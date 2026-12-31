@@ -15,6 +15,7 @@
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
 #include "io/IStream.h"
+#include "base/EventQueueTimer.h"
 #include "net/IDataSocket.h"
 #include "net/ISocketFactory.h"
 #include "net/NetworkAddress.h"
@@ -338,10 +339,23 @@ void ClipboardDataSession::close()
   m_gate.reset();
   m_deferred.fill(std::nullopt);
   m_ready = false;
+  std::function<void()> closedHandler;
   if (m_onClosed) {
-    m_onClosed();
+    closedHandler = std::move(m_onClosed);
+    m_onClosed = nullptr;
   }
   if (m_stream == nullptr) {
+    if (closedHandler && m_events) {
+      EventQueueTimer *timer = m_events->newOneShotTimer(0.0, nullptr);
+      IEventQueue *events = m_events;
+      events->addHandler(EventTypes::Timer, timer, [events, timer, closedHandler = std::move(closedHandler)](
+                                                      const auto &
+                                                  ) mutable {
+        events->removeHandler(EventTypes::Timer, timer);
+        events->deleteTimer(timer);
+        closedHandler();
+      });
+    }
     return;
   }
   if (m_events != nullptr) {
@@ -354,6 +368,17 @@ void ClipboardDataSession::close()
   }
   m_stream->close();
   m_stream = nullptr;
+  if (closedHandler && m_events) {
+    EventQueueTimer *timer = m_events->newOneShotTimer(0.0, nullptr);
+    IEventQueue *events = m_events;
+    events->addHandler(EventTypes::Timer, timer, [events, timer, closedHandler = std::move(closedHandler)](
+                                                    const auto &
+                                                ) mutable {
+      events->removeHandler(EventTypes::Timer, timer);
+      events->deleteTimer(timer);
+      closedHandler();
+    });
+  }
 }
 
 } // namespace deskflow::clipboard::transport

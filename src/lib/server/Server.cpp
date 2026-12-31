@@ -2508,7 +2508,16 @@ bool Server::removeClient(BaseClientProxy *client)
 
   cleanupFileClipboardForClient(client);
 
-  m_clipboardDataSessions.erase(getName(client));
+  {
+    const std::string peer = getName(client);
+    const auto clipIt = m_clipboardDataSessions.find(peer);
+    if (clipIt != m_clipboardDataSessions.end()) {
+      if (clipIt->second) {
+        clipIt->second->clearOnClosed();
+      }
+      m_clipboardDataSessions.erase(clipIt);
+    }
+  }
 
   if (client != m_primaryClient) {
     m_clipboardOrchestrator.unregisterPeer(getName(client));
