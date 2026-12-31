@@ -194,6 +194,8 @@ void Client::sendInputSwitchHint(const QString &targetScreen)
 void Client::handshakeComplete()
 {
   m_ready = true;
+  // Control reconnect drops the peer server's inbound data-session mapping; must re-dial 24802.
+  resetClipboardDataSession();
   ensureClipboardDataSession();
   if (m_stream != nullptr) {
     deskflow::mesh::wire::requestLayoutPullIfConfigured(m_stream);
@@ -827,6 +829,7 @@ void Client::handleDisconnected()
   cleanupTimer();
   cleanupComputer();
   cleanupConnection();
+  resetClipboardDataSession();
   LOG_VERBOSE("disconnected");
   sendEvent(EventTypes::ClientDisconnected);
 }
