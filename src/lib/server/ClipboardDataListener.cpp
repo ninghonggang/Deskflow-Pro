@@ -8,6 +8,7 @@
 #include "server/Server.h"
 
 #include "arch/Arch.h"
+#include "base/EventQueueTimer.h"
 #include "base/EventTypes.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
@@ -17,6 +18,28 @@
 #include "net/IListenSocket.h"
 #include "net/ISocketFactory.h"
 #include "net/SocketException.h"
+
+#include <memory>
+
+namespace {
+
+void deferDestroyClipboardDataSession(
+    IEventQueue *events, std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> session
+)
+{
+  if (!session || events == nullptr) {
+    return;
+  }
+  auto held = std::make_shared<std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession>>(std::move(session));
+  EventQueueTimer *timer = events->newOneShotTimer(0.0, nullptr);
+  events->addHandler(EventTypes::Timer, timer, [events, timer, held](const auto &) mutable {
+    events->removeHandler(EventTypes::Timer, timer);
+    events->deleteTimer(timer);
+    held->reset();
+  });
+}
+
+} // namespace
 
 ClipboardDataListener::ClipboardDataListener(
     const NetworkAddress &address, std::unique_ptr<ISocketFactory> socketFactory, IEventQueue *events,
@@ -115,8 +138,11 @@ void ClipboardDataListener::handleAccepted(IDataSocket *socket)
       if (it->get() != raw) {
         continue;
       }
-      m_server->adoptClipboardDataSession(peerName, std::move(*it));
+      std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> pending = std::move(*it);
       m_sessions.erase(it);
+      if (auto leftover = m_server->adoptClipboardDataSession(peerName, std::move(pending))) {
+        deferDestroyClipboardDataSession(m_events, std::move(leftover));
+      }
       return;
     }
   });

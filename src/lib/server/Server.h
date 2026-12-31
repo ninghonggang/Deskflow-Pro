@@ -253,7 +253,8 @@ public:
   void onFileClipboardCancel(BaseClientProxy *client, ClipboardID id, uint32_t seq, uint8_t reason);
 
   //! Epic CT: attach inbound clipboard data TLS session to a control peer by screen name.
-  void adoptClipboardDataSession(
+  //! Returns leftover session when the control peer is not connected (caller must close later).
+  [[nodiscard]] std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> adoptClipboardDataSession(
       std::string peerName, std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> session
   );
   [[nodiscard]] deskflow::clipboard::transport::ClipboardDataSession *clipboardDataSessionFor(

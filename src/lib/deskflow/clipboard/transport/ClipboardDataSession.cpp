@@ -310,6 +310,9 @@ void ClipboardDataSession::handleInputReady()
       if (m_onPeerIdentified) {
         m_onPeerIdentified(m_peerLabel);
       }
+      if (m_closed || m_stream == nullptr) {
+        return;
+      }
       flushDeferred();
       pumpDclpReceive();
     } else if (std::memcmp(code, "CDPO", 4) == 0) {

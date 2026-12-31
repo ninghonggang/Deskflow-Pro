@@ -299,17 +299,17 @@ const deskflow::clipboard::IClipboardEchoPolicy &Server::clipboardEchoPolicy() c
   return *m_clipboardEchoPolicy;
 }
 
-void Server::adoptClipboardDataSession(
+std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> Server::adoptClipboardDataSession(
     std::string peerName, std::unique_ptr<deskflow::clipboard::transport::ClipboardDataSession> session
 )
 {
   if (session == nullptr || peerName.empty()) {
-    return;
+    return session;
   }
   const auto clientIt = m_clients.find(peerName);
   if (clientIt == m_clients.end()) {
     LOG_WARN("clipboard data: no control client \"%s\" for data session", peerName.c_str());
-    return;
+    return session;
   }
 
   session->setMaxReceiveBytes(getMaximumClipboardSizeBytes());
@@ -334,6 +334,7 @@ void Server::adoptClipboardDataSession(
       client16->retryPendingClipboardDataFetch();
     }
   }
+  return nullptr;
 }
 
 deskflow::clipboard::transport::ClipboardDataSession *Server::clipboardDataSessionFor(const std::string &peerName)
