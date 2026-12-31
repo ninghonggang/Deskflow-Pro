@@ -36,6 +36,7 @@ public:
   void sendFileClipboardCancel(ClipboardID id, uint32_t seq, uint8_t reason) override;
 
   void onClipboardPayloadFromDataChannel(ClipboardID id, uint32_t seq, std::string payload);
+  void retryPendingClipboardDataFetch();
 
 protected:
   bool parseMessage(const uint8_t *code) override;
@@ -65,4 +66,5 @@ private:
   int m_clipboardReceiveIsFile = -1;
   std::array<std::optional<StagedClipboard>, kClipboardEnd> m_stagedSend;
   std::array<uint32_t, kClipboardEnd> m_outboundClipSeq{};
+  std::array<std::optional<uint32_t>, kClipboardEnd> m_pendingDataFetchSeq{};
 };

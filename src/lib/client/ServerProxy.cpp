@@ -451,6 +451,18 @@ void ServerProxy::relayClipboardMarshalled(ClipboardID id, uint32_t seq, std::st
     return;
   }
   relayGrabClipboard(id, seq);
+  if (clipboardDataChannelEnabled()) {
+    m_stagedSend[id] = StagedClipboard{std::move(marshalled), m_clipboardSeqNum};
+    LOG_DEBUG(
+        "mesh clipboard relay: CLCH clipboard %d seq=%u (%zu bytes)", static_cast<int>(id), m_clipboardSeqNum,
+        m_stagedSend[id]->marshalled.size()
+    );
+    ProtocolUtil::writef(
+        m_stream, kMsgCClipboardChanged, static_cast<int>(id), static_cast<uint32_t>(m_clipboardSeqNum)
+    );
+    m_stream->flush();
+    return;
+  }
   LOG_DEBUG(
       "mesh clipboard relay: sending marshalled clipboard %d seq=%u (%zu bytes)", static_cast<int>(id), seq,
       marshalled.size()
@@ -505,6 +517,9 @@ void ServerProxy::recvClipboardChanged()
     return;
   }
   LOG_DEBUG("clipboard changed notify: id=%d seq=%u from server", static_cast<int>(id), seq);
+  if (clipboardDataChannelEnabled()) {
+    m_client->ensureClipboardDataSession();
+  }
   ProtocolUtil::writef(m_stream, kMsgCClipboardFetch, static_cast<int>(id), static_cast<uint32_t>(seq));
   m_stream->flush();
 }

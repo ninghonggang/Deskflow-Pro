@@ -259,6 +259,7 @@ void ClipboardDataSession::handleInputReady()
       }
       m_ready = true;
       LOG_INFO("clipboard data: session ready (pong, peer \"%s\")", m_peerLabel.c_str());
+      pumpDclpReceive();
     } else {
       LOG_WARN(
           "clipboard data: unexpected message %c%c%c%c", code[0], code[1], code[2], code[3]

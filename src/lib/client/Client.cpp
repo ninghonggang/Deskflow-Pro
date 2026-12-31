@@ -675,9 +675,16 @@ void Client::cleanup()
   cleanupConnection();
 }
 
+void Client::ensureClipboardDataSession()
+{
+  if (m_advertisedClipboardDataPort > 0) {
+    onServerClipboardDataPort(m_advertisedClipboardDataPort);
+  }
+}
+
 void Client::onServerClipboardDataPort(int port)
 {
-  if (port <= 0 || m_meshOutboundSession) {
+  if (port <= 0) {
     return;
   }
   if (m_advertisedClipboardDataPort == port && m_clipboardDataSession != nullptr) {
@@ -685,6 +692,7 @@ void Client::onServerClipboardDataPort(int port)
   }
   m_advertisedClipboardDataPort = port;
   resetClipboardDataSession();
+  LOG_INFO("clipboard data: opening session to %s:%d", m_serverAddress.getHostname().c_str(), port);
   m_clipboardDataSession = deskflow::clipboard::transport::ClipboardDataSession::connectClient(
       m_events, m_socketFactory, m_serverAddress, port, m_name, m_useSecureNetwork
   );

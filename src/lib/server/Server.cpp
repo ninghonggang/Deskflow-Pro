@@ -299,6 +299,11 @@ void Server::adoptClipboardDataSession(
   m_clipboardDataSessions.erase(peerName);
   m_clipboardDataSessions.emplace(peerName, std::move(session));
   LOG_INFO("clipboard data: linked data session for \"%s\"", peerName.c_str());
+  if (const auto clientIt = m_clients.find(peerName); clientIt != m_clients.end()) {
+    if (auto *client16 = dynamic_cast<ClientProxy1_6 *>(clientIt->second)) {
+      client16->retryPendingClipboardDataFetch();
+    }
+  }
 }
 
 deskflow::clipboard::transport::ClipboardDataSession *Server::clipboardDataSessionFor(const std::string &peerName)

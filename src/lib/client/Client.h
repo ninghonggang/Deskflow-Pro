@@ -148,6 +148,8 @@ public:
 
   /** Control channel CDPT (protocol 1.10+). */
   void onServerClipboardDataPort(int port);
+  /** Dial peer dataPort if CDPT was received but the TLS session is not up yet (Epic CT). */
+  void ensureClipboardDataSession();
 
   [[nodiscard]] deskflow::clipboard::transport::ClipboardDataSession *clipboardDataSession() const;
 
